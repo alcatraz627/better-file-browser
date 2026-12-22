@@ -3,7 +3,7 @@
 // and the one for a website's form both draw it from here.
 import { clock } from './dp-capture-cards';
 import { UI_ICON } from './control-icons';
-import { listen, type Hearing, type Listening } from './voice-mic';
+import { listen, type Hearing, type Listening, type ListenWith } from './voice-mic';
 import { esc } from './utils';
 
 export type SaidAct = 'undo' | 'keep' | 'copy' | 'again' | 'stop' | 'close';
@@ -31,7 +31,7 @@ export const saidList = (rows: SaidRow[]): string => rows.length ? `<ul class="f
   `<li><button type="button" class="row" data-go="${esc(r.id)}"><span class="fe-dp-said-item">${esc(r.item)}</span><span class="fe-dp-said-now">${r.was ? `<s>${esc(r.was)}</s> ` : ''}${r.quoted ? `<q>${esc(r.now)}</q>` : esc(r.now)}</span></button></li>`).join('')}</ul>` : '';
 
 /** Listen, with the card showing that it hears. `acts` are the buttons beside the clock. */
-export function listenInto(card: HTMLElement, to: { state(s: Listening): void; words(said: string): void; failed(why: string): void }, acts: SaidAct[] = [], ...how: [mic?: Parameters<typeof listen>[1], warm?: Parameters<typeof listen>[2]]): Hearing {
+export function listenInto(card: HTMLElement, to: { state(s: Listening): void; words(said: string): void; failed(why: string): void }, acts: SaidAct[], how: ListenWith): Hearing {
   card.innerHTML = `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span>${acts.map(actHtml).join('')}</p>`;
   const bar = card.querySelector<HTMLElement>('.fe-talk-live')!, time = card.querySelector<HTMLElement>('.fe-dp-said-time')!;
   return listen({
@@ -39,5 +39,5 @@ export function listenInto(card: HTMLElement, to: { state(s: Listening): void; w
     level: (v, seconds) => { bar.style.setProperty('--lv', String(Math.sqrt(v))); time.textContent = clock(seconds); },
     words: to.words,
     failed: to.failed,
-  }, ...how);
+  }, { form: true, ...how });
 }

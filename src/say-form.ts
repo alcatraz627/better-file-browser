@@ -15,7 +15,7 @@ import { SAY_PORT, type FromFrame, type ToFrame } from './say-wire';
 import { localMic, type Mic } from './mic';
 import { unseenMic } from './mic-frame';
 import type { Hearing } from './voice-mic';
-import { notes } from './notes';
+import { macEars } from './ears';
 
 const key = location.hash.slice(1);
 
@@ -42,7 +42,7 @@ function start(port: chrome.runtime.Port): (m: ToFrame) => void {
       state: s => { busy = s === 'starting' || s === 'writing'; if (s === 'off') on = null; },
       words: text => { said = text; busy = true; show('Filling in'); tell({ k: 'read', n: ++round }); },
       failed: stopped,
-    }, ['stop', 'close'], mic ??= micHere(), () => notes.hearWarm(true));
+    }, ['stop', 'close'], { mic: mic ??= micHere() });
   };
   const toggle = () => { if (on) on.stop(); else if (!busy) listenNow(); };
   const close = () => { round++; on?.cancel(); tell({ k: 'close' }); };
@@ -54,7 +54,7 @@ function start(port: chrome.runtime.Port): (m: ToFrame) => void {
     else if (m.n !== round) return;
     else if (m.k === 'fields') {
       if (!m.fields.length) { stopped('No form here'); return; }
-      notes.hearForm(m.fields, said).then(
+      macEars.fill(m.fields, said).then(
         got => { if (m.n === round) { left = got.left; tell({ k: 'fill', n: round, fills: got.fills }); } },
         e => { if (m.n === round) stopped(errorText(e, 'Filling in')); },
       );

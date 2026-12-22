@@ -4,16 +4,14 @@
 // named or filled. Nothing here submits, and a page that submits because a
 // field changed is stopped while one is being filled.
 
-export type Kind = 'text' | 'longtext' | 'email' | 'url' | 'tel' | 'number' | 'date' | 'month' | 'time' | 'datetime' | 'yesno' | 'choice' | 'many';
-export type Value = string | boolean | string[];
-/** One field in the shape `lm hear form` reads. */
-export interface SayField { id: string; label: string; type: Kind; value: Value; group?: string; options?: { value: string; label: string }[] }
+import type { SayField, SayKind as Kind, SayValue as Value } from './ears';
+
 /** A field with its place on the page. */
 export interface Handle { field: SayField; el: HTMLElement; get(): Value; set(v: Value): void }
 /** A value that went in: what the field held, and what it holds now. */
 export interface Filled { id: string; was: Value; now: Value }
 
-/** The most `lm hear form` takes at once. */
+/** The most `lm hear form` takes at once (ears.ts, which would bring the whole notes client onto every website). */
 const MOST = 60;
 const SETTLE_MS = 120;
 const KIND: Record<string, Kind> = { '': 'text', text: 'text', search: 'text', email: 'email', url: 'url', tel: 'tel', number: 'number', range: 'number', date: 'date', month: 'month', time: 'time', 'datetime-local': 'datetime' };

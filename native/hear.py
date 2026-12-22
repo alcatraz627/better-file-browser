@@ -7,7 +7,8 @@ back. `warm` loads the speech model while the person is still talking, so the
 words come quickly after they stop.
 
 The notes host calls this for bfb. Another server can run it as a command: one
-JSON request on stdin ({"base64", "mime"} or {"warm": true}), one JSON answer.
+JSON request on stdin ({"base64", "mime"}, {"fields", "text"} or {"warm": true}),
+one JSON answer.
 
 BFB_LM_BIN names another `lm`; the tests point it at a stand-in.
 """
@@ -116,8 +117,8 @@ KINDS = {'note': 'note', 'reminder': 'note', 'question': 'ask', 'agent_command':
 
 def meant(text):
     """What a spoken line asks for, by the local model behind `lm hear intent`: where it goes, its words without the
-    asking, and a time when one was said. A kind with no place in bfb answers with none, and the page keeps its own guess."""
-    out = answer(run(['hear', 'intent', '--text', str(text or '')[:4000], '--json'], 60))
+    asking, and a time when one was said. The words go in on stdin and are not kept. A kind with no place in bfb answers with none, and the page keeps its own guess."""
+    out = answer(run(['hear', 'intent', '--text', '-', '--no-save', '--json'], 60, str(text or '')[:4000]))
     it = out.get('intent') if out.get('ok') else None
     if not isinstance(it, dict):
         return {'to': '', 'text': '', 'when': ''}
@@ -139,7 +140,8 @@ def form(fields, text):
 def main():
     try:
         msg = json.load(sys.stdin)
-        out, code = ({'t': 'warmed', 'ok': warm()} if msg.get('warm') else {'t': 'heard', 'text': words(msg.get('base64'), msg.get('mime'))}), 0
+        out, code = ({'t': 'warmed', 'ok': warm(bool(msg.get('form')))} if msg.get('warm') else {'t': 'formFilled', **form(msg['fields'], msg.get('text'))} if 'fields' in msg
+                     else {'t': 'heard', 'text': words(msg.get('base64'), msg.get('mime'))}), 0
     except HearError as e:
         out, code = {'t': 'error', 'code': e.code, 'message': str(e)}, 1
     except (ValueError, AttributeError, OSError) as e:

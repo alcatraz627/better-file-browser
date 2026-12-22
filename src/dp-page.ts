@@ -363,10 +363,10 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   }, toast);
 
   const endNotes = () => { const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes'); end?.scrollIntoView({ block: 'center' }); end?.focus(); };
-  const speak = wireSpeak(cfg, box, { state: () => state, set: s => { state = s; save(); paint(); }, go: id => { if (id) goTo(id); else endNotes(); } });
+  const speak = wireSpeak(cfg, box, { state: () => state, set: s => { state = s; save(); paint(); }, go: id => { if (id) goTo(id); else endNotes(); }, at: () => current?.dataset.id ?? '', toast });
 
   const live = () => !box.hidden;
-  bind('dp-speak', speak.toggle, () => live() && speak.ready);
+  bind('dp-speak', speak.toggle, live);
   bind('dp-next', () => step(1), live);
   bind('dp-prev', () => step(-1), live);
   bind('dp-one', toggleOne, live);

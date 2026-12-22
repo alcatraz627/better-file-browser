@@ -20683,364 +20683,17 @@ ${t}`)) say2("Note title saved");
     if (!e.isComposing) fn(e);
   });
 
-  // src/llm.ts
-  var localOnly = () => getSettings().localOnly === true;
-  function openProxyPort() {
-    try {
-      return chrome.runtime.connect({ name: "bfb-llm" });
-    } catch {
-      return null;
-    }
-  }
-  function llmAvailability() {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (res) => {
-        if (done) return;
-        done = true;
-        resolve(res);
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ kind: "unavailable", reason: "extension messaging unavailable" });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ kind: "unavailable", reason: "status check timed out" });
-      }, 5e3);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "status" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        if (msg.t === "status" && msg.data?.server === "up") {
-          settle2({ kind: "ready", cold: msg.data.latency_class !== "warm", status: msg.data });
-        } else if (msg.t === "status") {
-          settle2({ kind: "down", status: msg.data });
-        } else {
-          settle2({ kind: "unavailable", reason: msg.message || "lm host not found" });
-        }
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ kind: "unavailable", reason: chrome.runtime.lastError?.message || "lm host not found" });
-      });
-      port.postMessage({ op: "status" });
-    });
-  }
-  function defaultTier(tiers, def) {
-    const bare3 = (x2) => x2.replace(/:latest$/, "");
-    const d = bare3(def);
-    if (!d) return -1;
-    const byName = tiers.findIndex((t) => bare3(t.alias) === d);
-    return byName >= 0 ? byName : tiers.findIndex((t) => bare3(t.model) === d);
-  }
-  var REMOTE = /^(gemini|gpt):/;
-  var isRemote = (value2) => REMOTE.test(value2);
-  var bareModel = (value2) => value2.replace(REMOTE, "");
-  function otherLocal(list4, extra = []) {
-    const bare3 = (m) => m.replace(/:latest$/, "");
-    const taken = new Set(list4.tiers.flatMap((t) => [t.alias, bare3(t.model)]));
-    return [...new Set([...list4.installed, ...extra].map(bare3))].filter((m) => !taken.has(m) && !isOff(list4.config, m)).sort();
-  }
-  var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
-  var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
-  function answersBy(c, own3) {
-    const id = c.default || getSettings().aiModel || "";
-    return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own3;
-  }
-  var heard = [];
-  var onAiChange = (fn) => {
-    heard.push(fn);
-  };
-  var aiChanged = () => heard.forEach((fn) => fn());
-  function aiChange(change) {
-    return new Promise((resolve) => {
-      const port = openProxyPort();
-      const no = (message, code2 = "unavailable") => resolve({ ok: false, code: code2, message });
-      if (!port) {
-        no("the AI host is not installed");
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        no("the AI host did not answer");
-      }, 2e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "aiConfig" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        if (msg.t === "aiConfig") {
-          resolve({ ok: true, config: msg.config });
-          aiChanged();
-        } else no(msg.message || "the AI host stopped", msg.t === "error" ? msg.code : void 0);
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        no("the AI host stopped");
-      });
-      port.postMessage({ op: "aiSet", change });
-    });
-  }
-  function llmModels(all2 = false) {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (done) return;
-        done = true;
-        const l = { tiers: [], gemini: [], gpt: [], installed: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
-        const on = (id) => all2 || !isOff(l.config, id) && !(localOnly() && isRemote(id));
-        resolve({ ...l, tiers: l.tiers.filter((t) => on(t.alias)), gemini: l.gemini.filter((g) => on(`gemini:${g.name}`)), gpt: l.gpt.filter((g) => on(`gpt:${g.name}`)) });
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({});
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({});
-      }, 2e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], installed: msg.installed ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({});
-      });
-      port.postMessage({ op: "models" });
-    });
-  }
-  var ASK_FILES_MAX = 8;
-  var NO_ANSWER = { stop() {
-  }, leave() {
-  } };
-  function llmQuery(opts, cb, job) {
-    if (localOnly() && opts.model && isRemote(opts.model)) {
-      cb.onError("local_only", "");
-      return NO_ANSWER;
-    }
-    const port = openProxyPort();
-    if (!port) {
-      cb.onError("unavailable", "AI host not installed");
-      return NO_ANSWER;
-    }
-    const answer2 = follow(port, cb, job?.id);
-    port.postMessage({
-      op: "query",
-      ctx: opts.ctx,
-      ctxName: opts.ctxName,
-      intent: opts.intent,
-      question: opts.question,
-      timeout: opts.timeout ?? 120,
-      model: opts.model,
-      files: opts.files,
-      path: opts.path,
-      edits: opts.edits,
-      ...job ? { job } : {}
-    });
-    return answer2;
-  }
-  function llmAttach(id, cb) {
-    const port = openProxyPort();
-    if (!port) {
-      cb.onGone();
-      return NO_ANSWER;
-    }
-    const answer2 = follow(port, cb, id, cb);
-    port.postMessage({ op: "attach", id });
-    return answer2;
-  }
-  function llmRunning() {
-    return oneFrame({ op: "running" }, "running", (m) => m.jobs ?? [], []);
-  }
-  function llmOrphans() {
-    return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
-  }
-  function llmFiled(ids) {
-    const port = ids.length ? openProxyPort() : null;
-    if (!port) return;
-    port.postMessage({ op: "filed", ids });
-    setTimeout(() => {
-      try {
-        port.disconnect();
-      } catch {
-      }
-    }, 1e3);
-  }
-  function oneFrame(msg, t, read3, empty) {
-    return new Promise((resolve) => {
-      const port = openProxyPort();
-      if (!port) {
-        resolve(empty);
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        resolve(empty);
-      }, 3e3);
-      port.onMessage.addListener((m) => {
-        if (m?.t !== t) return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        resolve(read3(m));
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        resolve(empty);
-      });
-      port.postMessage(msg);
-    });
-  }
-  function follow(port, cb, jobId, attach2) {
-    let finished = false;
-    let gotFrame = false;
-    const finish = () => {
-      finished = true;
-      try {
-        port.disconnect();
-      } catch {
-      }
-    };
-    port.onMessage.addListener((msg) => {
-      if (finished || !msg) return;
-      if (msg.t === "replay") {
-        gotFrame = true;
-        attach2?.onReplay(msg.text ?? "", msg.steps ?? []);
-      } else if (msg.t === "gone") {
-        finish();
-        attach2?.onGone();
-      } else if (msg.t === "chunk") {
-        gotFrame = true;
-        cb.onChunk(msg.text ?? "");
-      } else if (msg.t === "step") {
-        gotFrame = true;
-        cb.onStep?.(msg.text ?? "");
-      } else if (msg.t === "done") {
-        finish();
-        cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
-      } else if (msg.t === "error") {
-        finish();
-        cb.onError(msg.code ?? "unknown", msg.message ?? "");
-      } else if (msg.t === "native-gone") {
-        finish();
-        cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
-      }
-    });
-    port.onDisconnect.addListener(() => {
-      if (!finished) {
-        finished = true;
-        cb.onError("disconnected", "AI host disconnected");
-      }
-    });
-    return {
-      stop: () => {
-        if (jobId && !finished) try {
-          port.postMessage({ op: "cancel", id: jobId });
-        } catch {
-        }
-        finish();
-      },
-      leave: finish
-    };
-  }
-  function llmWarm(on) {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (!done) {
-          done = true;
-          resolve(r);
-        }
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ ok: false, message: "AI host not installed" });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ ok: false, message: "timed out" });
-      }, 3e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "warm" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2(msg.t === "warm" ? { ok: !!msg.ok } : { ok: false, message: msg.message });
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ ok: false, message: chrome.runtime.lastError?.message });
-      });
-      port.postMessage({ op: "warm", on });
-    });
-  }
-  var LLM_ERROR_TEXT = {
-    server_down: "The local model is not running. Start it with lm in a terminal, then try again.",
-    model_missing: "The model is not available on the server.",
-    ctx_too_large: "This file is too large for the model.",
-    timeout: "The model took too long and was stopped.",
-    invalid_args: "Invalid request.",
-    cancelled: "Cancelled.",
-    empty: "The model sent back nothing. Ask again, or pick a larger one.",
-    host_no_lm: "The lm CLI was not found on this machine.",
-    unavailable: "Local AI is not set up. Settings, AI shows how.",
-    disconnected: "The AI host disconnected unexpectedly.",
-    gemini_unavailable: "Gemini did not answer. Check lm gemini in a terminal, or pick a local model.",
-    gpt_unavailable: "GPT did not answer. Check codex login in a terminal, or pick another model.",
-    local_only: "Only on this Mac is on, so nothing was sent online. Pick a local model, or turn it off in Settings, AI."
-  };
+  // src/ears.ts
+  var MOST_FIELDS = 60;
+  var macEars = { hear: notes.hear, warm: notes.hearWarm, fill: notes.hearForm };
 
   // src/dp-io.ts
-  var fillHere = (form2, ask) => new Promise((resolve, reject) => {
-    let text2 = "";
-    llmQuery({ ctx: form2, ctxName: "form", intent: "qa", question: ask, model: "small" }, {
-      onChunk: (t) => {
-        text2 += t;
-      },
-      onDone: () => resolve(text2),
-      onError: (code2, message) => reject(Object.assign(new Error(message), { code: code2 }))
-    });
-  });
   var io = {
     text: (url) => fetchFileText(url),
     exists: fileExists,
     dp: notes.dp,
     server: "http://127.0.0.1:5106",
-    fill: fillHere,
+    ears: macEars,
     captures: ({ path }) => ({
       list: () => notes.captures(path),
       add: (id, item2) => notes.captureSave(path, { do: "add", id, ...item2 }),
@@ -23949,13 +23602,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var CROPS = [["", "Whole picture"], ["2.3333", "21:9"], ["1.7778", "16:9"], ["1.5", "3:2"], ["1.3333", "4:3"], ["1", "Square"], ["0.75", "3:4"], ["0.5625", "9:16"]].map(([value2, label]) => ({ value: value2, label, hint: value2 ? "from the top" : "" }));
   var pref = jsonPref("bfb-decision-look-v1", PLAIN, (v) => !!v && typeof v === "object");
   var getLook = () => ({ ...PLAIN, ...pref.get() });
-  var follow2 = () => {
+  var follow = () => {
   };
   var lookCard = { open: () => {
   } };
   function setLook(change) {
     pref.set({ ...getLook(), ...change });
-    follow2();
+    follow();
   }
   var lookControls = (id, size = "md") => ({
     pic: sliderHtml(`${id}-pic`, PICS, "", "Picture size", PIC_NAMES),
@@ -23993,10 +23646,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         else c.dataset.sized = pic2 < 100 ? "small" : "big";
       }
     };
-    follow2 = () => {
+    follow = () => {
       if (box2.isConnected) apply2();
     };
-    pref.onChange(follow2);
+    pref.onChange(follow);
     let from = 0, right = 0, was = 100, full = 0;
     for (const c of box2.querySelectorAll(".fe-dp-card")) {
       const id = c.dataset.id;
@@ -24318,7 +23971,7 @@ ${added}`;
   var mic;
   var pageMic = () => mic ??= location.protocol === "file:" ? frameMic() : navigator.mediaDevices && "MediaRecorder" in window ? localMic() : null;
   var current4 = null;
-  function listen(to, m = pageMic(), warm = () => notes.hearWarm()) {
+  function listen(to, { mic: m = pageMic(), ears = macEars, form: form2 = false } = {}) {
     current4?.cancel();
     let dropped = false, stopAsked = false, live3 = false, from = 0;
     const end = () => {
@@ -24331,7 +23984,7 @@ ${added}`;
       try {
         const take = await m.stop();
         if (dropped) return;
-        const text2 = await notes.hear(take.base64, take.mime);
+        const text2 = await ears.hear(take.base64, take.mime);
         if (dropped) return;
         end();
         if (text2) to.words(text2);
@@ -24366,7 +24019,7 @@ ${added}`;
       return me;
     }
     to.state("starting");
-    void warm().catch(() => {
+    void ears.warm(form2).catch(() => {
     });
     m.start(micPref.get(), {
       level: (v) => {
@@ -24782,108 +24435,39 @@ ${added}`;
     return t.length > most ? `${t.slice(0, most - 1)}\u2026` : t;
   };
   var optionsOf = (d) => [...d.options.map((o) => ({ code: o.code, label: o.label })), ...d.none ? [{ code: noneCode(d), label: d.noneLabel || "None of these" }] : []];
-  function formText(cfg, s) {
-    const out = [];
-    for (const d of cfg.decisions ?? []) {
-      out.push(`${d.id}. ${flat(d.question, 200)}`);
-      optionsOf(d).forEach((o, i3) => out.push(`  ${o.code} (option ${i3 + 1}): ${flat(o.label, 120)}${s.picks[d.id] === o.code ? " (chosen now)" : ""}`));
-    }
-    for (const x2 of cfg.sections ?? []) out.push(`${x2.id}. ${flat([x2.title, x2.read].filter(Boolean).join(": ") || x2.id, 260)} ${s.agree[x2.id] === false ? "(disagreed now)" : "(agreed unless they object)"}`);
-    return out.join("\n");
-  }
-  var askText = (cfg, said2) => {
-    const d = !!cfg.decisions?.length, x2 = !!cfg.sections?.length;
-    const set3 = [d && '{"id": "ITEM", "pick": "CODE", "note": "their reason"}', x2 && '{"id": "ITEM", "agree": false, "note": "their reason"}'].filter(Boolean).join(", ");
-    return `Someone answered this form by voice. Their words:
-"${said2.replace(/"/g, "'")}"
-
-List what they decided, as JSON only, no other words, shaped like this:
-{"set": [${set3}], "rest": "anything they said that belongs to no item"}
-
-Rules:
-- Only items they spoke about. Leave out every other item.
-${d ? '- "pick" is the code of an option of that item.\n' : ""}${x2 ? '- "agree" is true or false, only for the items without options. Asking for something to be different is false.\n' : ""}- Each thing they said goes on one item, the one it fits best. Never repeat a note.
-- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
-- People name items by number or by what they are about, and options by code, position or words.
-- If they change their mind, keep the last thing they said.
-- "rest" is empty when everything they said belongs to an item.`;
-  };
-  var wordsIn2 = (s) => [...s.matchAll(/[\p{L}\p{N}'’]+/gu)].map((m) => ({ w: m[0].toLowerCase().replace(/’/g, "'"), at: m.index, end: m.index + m[0].length }));
-  var NOT = /^(not|no|never|none|without|cannot|\w+n't)$/;
-  function clauseSaid(line2, said2) {
-    const own3 = wordsIn2(line2), all2 = wordsIn2(said2);
-    let best = { n: 0, from: 0, to: 0 };
-    for (let from2 = 0; from2 < all2.length; from2++) {
-      if (!own3.some((o, x2) => x2 <= 2 && o.w === all2[from2].w)) continue;
-      let k = 0, n = 0, to = from2;
-      for (let i3 = from2; i3 < Math.min(all2.length, from2 + own3.length * 2) && k < own3.length; i3++) {
-        const hit = own3.findIndex((o, x2) => x2 >= k && o.w === all2[i3].w);
-        if (hit >= 0 && hit - k <= 2) {
-          k = hit + 1;
-          n++;
-          to = i3;
-        }
-      }
-      if (n > best.n) best = { n, from: from2, to };
-    }
-    if (!own3.length || best.n < own3.length * 0.7) return "";
-    let from = best.from;
-    for (let i3 = best.from - 1; i3 >= Math.max(0, best.from - 3) && !/[.,;:!?]/.test(said2.slice(all2[i3].end, all2[i3 + 1].at)); i3--) if (NOT.test(all2[i3].w)) from = i3;
-    const lost = all2.slice(from, best.to + 1).filter((x2) => NOT.test(x2.w)).length > own3.filter((x2) => NOT.test(x2.w)).length;
-    return lost ? said2.slice(all2[from].at, all2[best.to].end) : line2;
-  }
-  function asSaid(line2, said2) {
-    const parts2 = line2.split(/(?<=[.,;:!?])\s+/), got = parts2.map((x2) => clauseSaid(x2, said2));
-    return got.every((x2, i3) => x2 === parts2[i3]) ? line2 : got.filter(Boolean).join(" ");
+  var NOTE = "/note";
+  function speakFields(cfg, s, at2 = "") {
+    const withNotes = cfg.notes !== false;
+    const cards2 = [...(cfg.decisions ?? []).map((d) => ({ id: d.id, d, name: flat(d.question, 200) })), ...(cfg.sections ?? []).map((x2) => ({ id: x2.id, d: null, name: flat(x2.title || x2.read || x2.id, 200) }))];
+    const most = MOST_FIELDS / (withNotes ? 2 : 1), here2 = Math.max(0, cards2.findIndex((c) => c.id === at2));
+    const from = Math.max(0, Math.min(here2 - Math.floor(most / 2), cards2.length - most));
+    return cards2.slice(from, from + most).flatMap(({ id, d, name: name2 }) => {
+      const hint = id === at2 ? { hint: "the one they are looking at" } : {};
+      return [
+        d ? { id, label: name2, type: "choice", value: s.picks[id] ?? "", options: optionsOf(d).map((o) => ({ value: o.code, label: flat(o.label, 120) })), ...hint } : { id, label: `Agree with: ${name2}`, type: "yesno", value: s.agree[id] !== false, ...hint },
+        ...withNotes ? [{ id: id + NOTE, label: `Comment on: ${name2}`, type: "longtext", value: "", ...hint }] : []
+      ];
+    });
   }
   var joined = (had, more) => had.trim() ? `${had.trimEnd()}
 ${more}` : more;
-  function onceEach(cfg, out) {
-    const notes2 = [...out].filter((e) => e[1].kind === "note").reverse();
-    const cardWords = (id) => {
+  function readFills(cfg, s, got) {
+    const out = [];
+    for (const { id: field, value: value2 } of got.fills) {
+      const note2 = field.endsWith(NOTE), id = note2 ? field.slice(0, -NOTE.length) : field;
       const d = cfg.decisions?.find((x3) => x3.id === id), x2 = cfg.sections?.find((y) => y.id === id);
-      return new Set(wordsIn2([d?.question, d?.context, ...(d?.options ?? []).map((o) => o.label), x2?.title, x2?.read].filter(Boolean).join(" ")).map((w) => w.w));
-    };
-    const fits = (c) => {
-      const has = cardWords(c.id), own3 = [...new Set(wordsIn2(c.said).map((w) => w.w))];
-      return own3.filter((w) => w.length > 3 && has.has(w)).length / own3.length;
-    };
-    const text2 = (c) => wordsIn2(c.said).map((w) => w.w).join(" ");
-    for (const [key, c] of notes2) {
-      const twin = notes2.find(([k, o]) => k !== key && out.has(k) && (text2(o).includes(text2(c)) || text2(c).includes(text2(o))));
-      if (twin && (fits(twin[1]) > fits(c) || fits(twin[1]) === fits(c) && notes2.indexOf(twin) < notes2.findIndex((n) => n[0] === key))) out.delete(key);
+      if (!d && !x2) continue;
+      if (note2) {
+        const said2 = String(value2).trim(), had = s.notes[id] ?? "";
+        if (said2 && !had.includes(said2)) out.push({ kind: "note", id, from: had, to: joined(had, said2), said: said2 });
+      } else if (d) {
+        const to = String(value2);
+        if (to !== s.picks[id] && optionsOf(d).some((o) => o.code === to)) out.push({ kind: "pick", id, from: s.picks[id] ?? "", to });
+      } else if (typeof value2 === "boolean" && value2 !== (s.agree[id] !== false)) out.push({ kind: "agree", id, from: !value2, to: value2 });
     }
-  }
-  function readFill(cfg, s, raw, said2) {
-    let got;
-    try {
-      got = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-    } catch {
-      return null;
-    }
-    if (!got || !Array.isArray(got.set)) return null;
-    const same2 = (a, b) => String(a ?? "").trim().toLowerCase() === b.toLowerCase();
-    const notes2 = cfg.notes !== false, out = /* @__PURE__ */ new Map();
-    for (const it of got.set) {
-      if (!it || typeof it !== "object") continue;
-      const d = cfg.decisions?.find((x3) => same2(it.id, x3.id)), x2 = cfg.sections?.find((y) => same2(it.id, y.id));
-      const id = d?.id ?? x2?.id;
-      if (!id) continue;
-      if (d) {
-        const opts = optionsOf(d), o = opts.find((y) => same2(it.pick, y.code)) ?? opts.find((y) => same2(it.pick, y.label)) ?? (/^\d+$/.test(String(it.pick ?? "")) ? opts[Number(it.pick) - 1] : void 0);
-        out.delete(`${id} pick`);
-        if (o && o.code !== s.picks[id]) out.set(`${id} pick`, { kind: "pick", id, from: s.picks[id] ?? "", to: o.code });
-      } else if (typeof it.agree === "boolean") {
-        out.delete(`${id} agree`);
-        if (it.agree !== (s.agree[id] !== false)) out.set(`${id} agree`, { kind: "agree", id, from: s.agree[id] !== false, to: it.agree });
-      }
-      const note2 = typeof it.note === "string" ? asSaid(it.note.trim(), said2) : "";
-      if (notes2 && note2 && !(s.notes[id] ?? "").includes(note2)) out.set(`${id} note`, { kind: "note", id, from: s.notes[id] ?? "", to: joined(s.notes[id] ?? "", note2), said: note2 });
-    }
-    onceEach(cfg, out);
-    const rest = typeof got.rest === "string" ? asSaid(got.rest.trim(), said2) : "";
-    if (notes2 && rest) out.set("end", { kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
-    return [...out.values()];
+    const left = got.left.trim();
+    if (left && cfg.notes !== false) out.push(asNote(s, left));
+    return out;
   }
   var asNote = (s, said2) => ({ kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, said2), said: said2 });
   function withChanges(s, changes, back = false) {
@@ -24924,7 +24508,7 @@ ${more}` : more;
   var saidHead = (words5, acts = []) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${[...acts, "close"].map(actHtml).join("")}</p>`;
   var saidWords = (said2) => said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : "";
   var saidList = (rows2) => rows2.length ? `<ul class="fe-dp-said-list">${rows2.map((r) => `<li><button type="button" class="row" data-go="${esc(r.id)}"><span class="fe-dp-said-item">${esc(r.item)}</span><span class="fe-dp-said-now">${r.was ? `<s>${esc(r.was)}</s> ` : ""}${r.quoted ? `<q>${esc(r.now)}</q>` : esc(r.now)}</span></button></li>`).join("")}</ul>` : "";
-  function listenInto(card5, to, acts = [], ...how) {
+  function listenInto(card5, to, acts, how) {
     card5.innerHTML = `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span>${acts.map(actHtml).join("")}</p>`;
     const bar2 = card5.querySelector(".fe-talk-live"), time = card5.querySelector(".fe-dp-said-time");
     return listen({
@@ -24938,7 +24522,7 @@ ${more}` : more;
       },
       words: to.words,
       failed: to.failed
-    }, ...how);
+    }, { form: true, ...how });
   }
 
   // src/dp-speak.ts
@@ -24946,9 +24530,8 @@ ${more}` : more;
   var saidHtml = () => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
   function wireSpeak(cfg, box2, host3) {
     const btn2 = box2.querySelector("#fe-dp-speak"), card5 = box2.querySelector("#fe-dp-said");
-    const fill = dpIo().fill, items = (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0);
-    if (!fill || !items || !pageMic()) return { toggle() {
-    }, ready: false };
+    const { ears } = dpIo(), items = (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0);
+    if (!items || !pageMic()) return { toggle: () => host3.toast(items ? "This address cannot use the microphone" : "Nothing here to answer") };
     btn2.hidden = false;
     let on = null, freeEsc = () => {
     }, round = 0;
@@ -24979,9 +24562,9 @@ ${more}` : more;
       const mine2 = ++round;
       dress2("filling");
       show(said2, saidHead("Filling in"));
-      fill(formText(cfg, host3.state()), askText(cfg, said2)).then(
-        (raw) => {
-          if (mine2 === round) apply2(said2, readFill(cfg, host3.state(), raw, said2));
+      ears.fill(speakFields(cfg, host3.state(), host3.at()), said2).then(
+        (got) => {
+          if (mine2 === round) apply2(said2, readFills(cfg, host3.state(), got));
         },
         () => {
           if (mine2 === round) apply2(said2, null, "The local model did not answer");
@@ -25021,7 +24604,7 @@ ${more}` : more;
         },
         words: heard2,
         failed: (why) => show("", saidHead(why))
-      });
+      }, [], { ears });
     };
     const toggle = () => {
       if (on) on.stop();
@@ -25036,7 +24619,7 @@ ${more}` : more;
       else if (b && "go" in b.dataset) host3.go(b.dataset.go);
     });
     dress2("off");
-    return { toggle, ready: true };
+    return { toggle };
   }
 
   // src/dp-answer.ts
@@ -25604,9 +25187,9 @@ ${more}` : more;
     }, go: (id) => {
       if (id) goTo(id);
       else endNotes();
-    } });
+    }, at: () => current5?.dataset.id ?? "", toast });
     const live3 = () => !box2.hidden;
-    bind("dp-speak", speak.toggle, () => live3() && speak.ready);
+    bind("dp-speak", speak.toggle, live3);
     bind("dp-next", () => step2(1), live3);
     bind("dp-prev", () => step2(-1), live3);
     bind("dp-one", toggleOne, live3);
@@ -43482,6 +43065,347 @@ ${answer2}
 ${body}
 `;
   }
+
+  // src/llm.ts
+  var localOnly = () => getSettings().localOnly === true;
+  function openProxyPort() {
+    try {
+      return chrome.runtime.connect({ name: "bfb-llm" });
+    } catch {
+      return null;
+    }
+  }
+  function llmAvailability() {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (res) => {
+        if (done) return;
+        done = true;
+        resolve(res);
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ kind: "unavailable", reason: "extension messaging unavailable" });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ kind: "unavailable", reason: "status check timed out" });
+      }, 5e3);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "status" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        if (msg.t === "status" && msg.data?.server === "up") {
+          settle2({ kind: "ready", cold: msg.data.latency_class !== "warm", status: msg.data });
+        } else if (msg.t === "status") {
+          settle2({ kind: "down", status: msg.data });
+        } else {
+          settle2({ kind: "unavailable", reason: msg.message || "lm host not found" });
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ kind: "unavailable", reason: chrome.runtime.lastError?.message || "lm host not found" });
+      });
+      port.postMessage({ op: "status" });
+    });
+  }
+  function defaultTier(tiers, def) {
+    const bare3 = (x2) => x2.replace(/:latest$/, "");
+    const d = bare3(def);
+    if (!d) return -1;
+    const byName = tiers.findIndex((t) => bare3(t.alias) === d);
+    return byName >= 0 ? byName : tiers.findIndex((t) => bare3(t.model) === d);
+  }
+  var REMOTE = /^(gemini|gpt):/;
+  var isRemote = (value2) => REMOTE.test(value2);
+  var bareModel = (value2) => value2.replace(REMOTE, "");
+  function otherLocal(list4, extra = []) {
+    const bare3 = (m) => m.replace(/:latest$/, "");
+    const taken = new Set(list4.tiers.flatMap((t) => [t.alias, bare3(t.model)]));
+    return [...new Set([...list4.installed, ...extra].map(bare3))].filter((m) => !taken.has(m) && !isOff(list4.config, m)).sort();
+  }
+  var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
+  var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
+  function answersBy(c, own3) {
+    const id = c.default || getSettings().aiModel || "";
+    return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own3;
+  }
+  var heard = [];
+  var onAiChange = (fn) => {
+    heard.push(fn);
+  };
+  var aiChanged = () => heard.forEach((fn) => fn());
+  function aiChange(change) {
+    return new Promise((resolve) => {
+      const port = openProxyPort();
+      const no = (message, code2 = "unavailable") => resolve({ ok: false, code: code2, message });
+      if (!port) {
+        no("the AI host is not installed");
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        no("the AI host did not answer");
+      }, 2e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "aiConfig" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        if (msg.t === "aiConfig") {
+          resolve({ ok: true, config: msg.config });
+          aiChanged();
+        } else no(msg.message || "the AI host stopped", msg.t === "error" ? msg.code : void 0);
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        no("the AI host stopped");
+      });
+      port.postMessage({ op: "aiSet", change });
+    });
+  }
+  function llmModels(all2 = false) {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (done) return;
+        done = true;
+        const l = { tiers: [], gemini: [], gpt: [], installed: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
+        const on = (id) => all2 || !isOff(l.config, id) && !(localOnly() && isRemote(id));
+        resolve({ ...l, tiers: l.tiers.filter((t) => on(t.alias)), gemini: l.gemini.filter((g) => on(`gemini:${g.name}`)), gpt: l.gpt.filter((g) => on(`gpt:${g.name}`)) });
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({});
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({});
+      }, 2e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], installed: msg.installed ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({});
+      });
+      port.postMessage({ op: "models" });
+    });
+  }
+  var ASK_FILES_MAX = 8;
+  var NO_ANSWER = { stop() {
+  }, leave() {
+  } };
+  function llmQuery(opts, cb, job) {
+    if (localOnly() && opts.model && isRemote(opts.model)) {
+      cb.onError("local_only", "");
+      return NO_ANSWER;
+    }
+    const port = openProxyPort();
+    if (!port) {
+      cb.onError("unavailable", "AI host not installed");
+      return NO_ANSWER;
+    }
+    const answer2 = follow2(port, cb, job?.id);
+    port.postMessage({
+      op: "query",
+      ctx: opts.ctx,
+      ctxName: opts.ctxName,
+      intent: opts.intent,
+      question: opts.question,
+      timeout: opts.timeout ?? 120,
+      model: opts.model,
+      files: opts.files,
+      path: opts.path,
+      edits: opts.edits,
+      ...job ? { job } : {}
+    });
+    return answer2;
+  }
+  function llmAttach(id, cb) {
+    const port = openProxyPort();
+    if (!port) {
+      cb.onGone();
+      return NO_ANSWER;
+    }
+    const answer2 = follow2(port, cb, id, cb);
+    port.postMessage({ op: "attach", id });
+    return answer2;
+  }
+  function llmRunning() {
+    return oneFrame({ op: "running" }, "running", (m) => m.jobs ?? [], []);
+  }
+  function llmOrphans() {
+    return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
+  }
+  function llmFiled(ids) {
+    const port = ids.length ? openProxyPort() : null;
+    if (!port) return;
+    port.postMessage({ op: "filed", ids });
+    setTimeout(() => {
+      try {
+        port.disconnect();
+      } catch {
+      }
+    }, 1e3);
+  }
+  function oneFrame(msg, t, read3, empty) {
+    return new Promise((resolve) => {
+      const port = openProxyPort();
+      if (!port) {
+        resolve(empty);
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(empty);
+      }, 3e3);
+      port.onMessage.addListener((m) => {
+        if (m?.t !== t) return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(read3(m));
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        resolve(empty);
+      });
+      port.postMessage(msg);
+    });
+  }
+  function follow2(port, cb, jobId, attach2) {
+    let finished = false;
+    let gotFrame = false;
+    const finish = () => {
+      finished = true;
+      try {
+        port.disconnect();
+      } catch {
+      }
+    };
+    port.onMessage.addListener((msg) => {
+      if (finished || !msg) return;
+      if (msg.t === "replay") {
+        gotFrame = true;
+        attach2?.onReplay(msg.text ?? "", msg.steps ?? []);
+      } else if (msg.t === "gone") {
+        finish();
+        attach2?.onGone();
+      } else if (msg.t === "chunk") {
+        gotFrame = true;
+        cb.onChunk(msg.text ?? "");
+      } else if (msg.t === "step") {
+        gotFrame = true;
+        cb.onStep?.(msg.text ?? "");
+      } else if (msg.t === "done") {
+        finish();
+        cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
+      } else if (msg.t === "error") {
+        finish();
+        cb.onError(msg.code ?? "unknown", msg.message ?? "");
+      } else if (msg.t === "native-gone") {
+        finish();
+        cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      if (!finished) {
+        finished = true;
+        cb.onError("disconnected", "AI host disconnected");
+      }
+    });
+    return {
+      stop: () => {
+        if (jobId && !finished) try {
+          port.postMessage({ op: "cancel", id: jobId });
+        } catch {
+        }
+        finish();
+      },
+      leave: finish
+    };
+  }
+  function llmWarm(on) {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (!done) {
+          done = true;
+          resolve(r);
+        }
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ ok: false, message: "AI host not installed" });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ ok: false, message: "timed out" });
+      }, 3e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "warm" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2(msg.t === "warm" ? { ok: !!msg.ok } : { ok: false, message: msg.message });
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ ok: false, message: chrome.runtime.lastError?.message });
+      });
+      port.postMessage({ op: "warm", on });
+    });
+  }
+  var LLM_ERROR_TEXT = {
+    server_down: "The local model is not running. Start it with lm in a terminal, then try again.",
+    model_missing: "The model is not available on the server.",
+    ctx_too_large: "This file is too large for the model.",
+    timeout: "The model took too long and was stopped.",
+    invalid_args: "Invalid request.",
+    cancelled: "Cancelled.",
+    empty: "The model sent back nothing. Ask again, or pick a larger one.",
+    host_no_lm: "The lm CLI was not found on this machine.",
+    unavailable: "Local AI is not set up. Settings, AI shows how.",
+    disconnected: "The AI host disconnected unexpectedly.",
+    gemini_unavailable: "Gemini did not answer. Check lm gemini in a terminal, or pick a local model.",
+    gpt_unavailable: "GPT did not answer. Check codex login in a terminal, or pick another model.",
+    local_only: "Only on this Mac is on, so nothing was sent online. Pick a local model, or turn it off in Settings, AI."
+  };
 
   // src/ask-list.ts
   var everywhere = flagPref("bfb-ask-everywhere-v1", false);

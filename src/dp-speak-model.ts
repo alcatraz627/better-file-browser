@@ -1,8 +1,8 @@
-// Spoken answers to a decision page, as data: the form and the words in the
-// shape a local model reads, and what it understood turned into changes this
-// page really has. Anything it names that is not on the page is dropped, and a
-// note must be made of words that were said. No DOM, so it is unit-tested.
+// Spoken answers to a decision page, as data: the cards as the fields of a form
+// for `lm hear form`, and what it filled in turned into changes this page
+// really has. lm checks each value against the words. No DOM, so it is unit-tested.
 import { noneCode, type DpConfig, type DpDecision, type DpState } from './dp-form';
+import { MOST_FIELDS, type SayField, type SayFills } from './ears';
 
 export type Change =
   | { kind: 'pick'; id: string; from: string; to: string }
@@ -12,108 +12,41 @@ export type Change =
 
 const flat = (s: string, most: number): string => { const t = s.replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(); return t.length > most ? `${t.slice(0, most - 1)}…` : t; };
 const optionsOf = (d: DpDecision) => [...d.options.map(o => ({ code: o.code, label: o.label })), ...(d.none ? [{ code: noneCode(d), label: d.noneLabel || 'None of these' }] : [])];
+const NOTE = '/note';
 
-/** The page's questions in a few lines each, with what is chosen now. */
-export function formText(cfg: DpConfig, s: DpState): string {
-  const out: string[] = [];
-  for (const d of cfg.decisions ?? []) {
-    out.push(`${d.id}. ${flat(d.question, 200)}`);
-    optionsOf(d).forEach((o, i) => out.push(`  ${o.code} (option ${i + 1}): ${flat(o.label, 120)}${s.picks[d.id] === o.code ? ' (chosen now)' : ''}`));
-  }
-  for (const x of cfg.sections ?? []) out.push(`${x.id}. ${flat([x.title, x.read].filter(Boolean).join(': ') || x.id, 260)} ${s.agree[x.id] === false ? '(disagreed now)' : '(agreed unless they object)'}`);
-  return out.join('\n');
+/** Each card as what it asks and a comment on it. A page with more cards than fit gives those around `at`, the card being
+ *  read, since that is what a person talks about; words on any other go to the notes at the end. */
+export function speakFields(cfg: DpConfig, s: DpState, at = ''): SayField[] {
+  const withNotes = cfg.notes !== false;
+  const cards = [...(cfg.decisions ?? []).map(d => ({ id: d.id, d, name: flat(d.question, 200) })), ...(cfg.sections ?? []).map(x => ({ id: x.id, d: null, name: flat(x.title || x.read || x.id, 200) }))];
+  const most = MOST_FIELDS / (withNotes ? 2 : 1), here = Math.max(0, cards.findIndex(c => c.id === at));
+  const from = Math.max(0, Math.min(here - Math.floor(most / 2), cards.length - most));
+  return cards.slice(from, from + most).flatMap(({ id, d, name }): SayField[] => {
+    const hint = id === at ? { hint: 'the one they are looking at' } : {};
+    return [
+      d ? { id, label: name, type: 'choice', value: s.picks[id] ?? '', options: optionsOf(d).map(o => ({ value: o.code, label: flat(o.label, 120) })), ...hint }
+        : { id, label: `Agree with: ${name}`, type: 'yesno', value: s.agree[id] !== false, ...hint },
+      ...(withNotes ? [{ id: id + NOTE, label: `Comment on: ${name}`, type: 'longtext' as const, value: '', ...hint }] : []),
+    ];
+  });
 }
 
-/** What the model is asked to do with the words. */
-export const askText = (cfg: DpConfig, said: string): string => {
-  // The example names no real item, so a model that only repeats it changes nothing.
-  const d = !!cfg.decisions?.length, x = !!cfg.sections?.length;
-  const set = [d && '{"id": "ITEM", "pick": "CODE", "note": "their reason"}', x && '{"id": "ITEM", "agree": false, "note": "their reason"}'].filter(Boolean).join(', ');
-  return `Someone answered this form by voice. Their words:
-"${said.replace(/"/g, "'")}"
-
-List what they decided, as JSON only, no other words, shaped like this:
-{"set": [${set}], "rest": "anything they said that belongs to no item"}
-
-Rules:
-- Only items they spoke about. Leave out every other item.
-${d ? '- "pick" is the code of an option of that item.\n' : ''}${x ? '- "agree" is true or false, only for the items without options. Asking for something to be different is false.\n' : ''}- Each thing they said goes on one item, the one it fits best. Never repeat a note.
-- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
-- People name items by number or by what they are about, and options by code, position or words.
-- If they change their mind, keep the last thing they said.
-- "rest" is empty when everything they said belongs to an item.`;
-};
-
-interface Word { w: string; at: number; end: number }
-const wordsIn = (s: string): Word[] => [...s.matchAll(/[\p{L}\p{N}'’]+/gu)].map(m => ({ w: m[0].toLowerCase().replace(/’/g, "'"), at: m.index, end: m.index + m[0].length }));
-const NOT = /^(not|no|never|none|without|cannot|\w+n't)$/;
-/** One clause as it was really said: itself when its words were said in that order, the stretch they came from
- *  when the line lost a "not" on the way, and nothing when a model made it up. */
-function clauseSaid(line: string, said: string): string {
-  const own = wordsIn(line), all = wordsIn(said);
-  let best = { n: 0, from: 0, to: 0 };
-  for (let from = 0; from < all.length; from++) {
-    if (!own.some((o, x) => x <= 2 && o.w === all[from].w)) continue;
-    let k = 0, n = 0, to = from;
-    for (let i = from; i < Math.min(all.length, from + own.length * 2) && k < own.length; i++) {
-      const hit = own.findIndex((o, x) => x >= k && o.w === all[i].w);
-      if (hit >= 0 && hit - k <= 2) { k = hit + 1; n++; to = i; }
-    }
-    if (n > best.n) best = { n, from, to };
-  }
-  if (!own.length || best.n < own.length * 0.7) return '';
-  // A "not" up to three words before counts, unless a comma or a full stop parts them.
-  let from = best.from;
-  for (let i = best.from - 1; i >= Math.max(0, best.from - 3) && !/[.,;:!?]/.test(said.slice(all[i].end, all[i + 1].at)); i--) if (NOT.test(all[i].w)) from = i;
-  const lost = all.slice(from, best.to + 1).filter(x => NOT.test(x.w)).length > own.filter(x => NOT.test(x.w)).length;
-  return lost ? said.slice(all[from].at, all[best.to].end) : line;
-}
-/** The clauses of a line that were said, since a model may join two from different places. */
-function asSaid(line: string, said: string): string {
-  const parts = line.split(/(?<=[.,;:!?])\s+/), got = parts.map(x => clauseSaid(x, said));
-  return got.every((x, i) => x === parts[i]) ? line : got.filter(Boolean).join(' ');
-}
 const joined = (had: string, more: string) => had.trim() ? `${had.trimEnd()}\n${more}` : more;
 
-/** One remark put on several cards stays only on the card whose own words it shares most. */
-function onceEach(cfg: DpConfig, out: Map<string, Change>): void {
-  const notes = [...out].filter((e): e is [string, Change & { kind: 'note' }] => e[1].kind === 'note').reverse();
-  const cardWords = (id: string) => { const d = cfg.decisions?.find(x => x.id === id), x = cfg.sections?.find(y => y.id === id); return new Set(wordsIn([d?.question, d?.context, ...(d?.options ?? []).map(o => o.label), x?.title, x?.read].filter(Boolean).join(' ')).map(w => w.w)); };
-  const fits = (c: Change & { kind: 'note' }) => { const has = cardWords(c.id), own = [...new Set(wordsIn(c.said).map(w => w.w))]; return own.filter(w => w.length > 3 && has.has(w)).length / own.length; };
-  const text = (c: Change & { kind: 'note' }) => wordsIn(c.said).map(w => w.w).join(' ');
-  for (const [key, c] of notes) {
-    const twin = notes.find(([k, o]) => k !== key && out.has(k) && (text(o).includes(text(c)) || text(c).includes(text(o))));
-    if (twin && (fits(twin[1]) > fits(c) || (fits(twin[1]) === fits(c) && notes.indexOf(twin) < notes.findIndex(n => n[0] === key)))) out.delete(key);
+/** The changes that what was filled in comes to on this page. */
+export function readFills(cfg: DpConfig, s: DpState, got: SayFills): Change[] {
+  const out: Change[] = [];
+  for (const { id: field, value } of got.fills) {
+    const note = field.endsWith(NOTE), id = note ? field.slice(0, -NOTE.length) : field;
+    const d = cfg.decisions?.find(x => x.id === id), x = cfg.sections?.find(y => y.id === id);
+    if (!d && !x) continue;
+    if (note) { const said = String(value).trim(), had = s.notes[id] ?? ''; if (said && !had.includes(said)) out.push({ kind: 'note', id, from: had, to: joined(had, said), said }); }
+    else if (d) { const to = String(value); if (to !== s.picks[id] && optionsOf(d).some(o => o.code === to)) out.push({ kind: 'pick', id, from: s.picks[id] ?? '', to }); }
+    else if (typeof value === 'boolean' && value !== (s.agree[id] !== false)) out.push({ kind: 'agree', id, from: !value, to: value });
   }
-}
-
-/** The changes a model's answer comes to on this page. Null when it cannot be read at all. */
-export function readFill(cfg: DpConfig, s: DpState, raw: string, said: string): Change[] | null {
-  let got: { set?: unknown; rest?: unknown };
-  try { got = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as typeof got; } catch { return null; }
-  if (!got || !Array.isArray(got.set)) return null;
-  const same = (a: unknown, b: string) => String(a ?? '').trim().toLowerCase() === b.toLowerCase();
-  const notes = cfg.notes !== false, out = new Map<string, Change>();
-  for (const it of got.set as Record<string, unknown>[]) {
-    if (!it || typeof it !== 'object') continue;
-    const d = cfg.decisions?.find(x => same(it.id, x.id)), x = cfg.sections?.find(y => same(it.id, y.id));
-    const id = d?.id ?? x?.id;
-    if (!id) continue;
-    if (d) {
-      const opts = optionsOf(d), o = opts.find(y => same(it.pick, y.code)) ?? opts.find(y => same(it.pick, y.label)) ?? (/^\d+$/.test(String(it.pick ?? '')) ? opts[Number(it.pick) - 1] : undefined);
-      out.delete(`${id} pick`);
-      if (o && o.code !== s.picks[id]) out.set(`${id} pick`, { kind: 'pick', id, from: s.picks[id] ?? '', to: o.code });
-    } else if (typeof it.agree === 'boolean') {
-      out.delete(`${id} agree`);
-      if (it.agree !== (s.agree[id] !== false)) out.set(`${id} agree`, { kind: 'agree', id, from: s.agree[id] !== false, to: it.agree });
-    }
-    const note = typeof it.note === 'string' ? asSaid(it.note.trim(), said) : '';
-    if (notes && note && !(s.notes[id] ?? '').includes(note)) out.set(`${id} note`, { kind: 'note', id, from: s.notes[id] ?? '', to: joined(s.notes[id] ?? '', note), said: note });
-  }
-  onceEach(cfg, out);
-  const rest = typeof got.rest === 'string' ? asSaid(got.rest.trim(), said) : '';
-  if (notes && rest) out.set('end', { kind: 'end', id: '', from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
-  return [...out.values()];
+  const left = got.left.trim();
+  if (left && cfg.notes !== false) out.push(asNote(s, left));
+  return out;
 }
 
 /** The words kept whole in the notes, for when nothing could be made of them. */

@@ -4,6 +4,7 @@
 
 import type { NetDisk } from './network-disks';
 import PROTOCOL from '../native/protocol.json';
+import type { SayField, SayFills } from './ears';
 import type { CaptureList } from './dp-capture-cards';
 import { crc32 } from './crc32';
 import { parseNote, parseTagList, hasClash, settle, validId, newId, deriveTitle, KNOWN_KEYS, type Keep as FmtKeep } from './notefmt';
@@ -194,7 +195,7 @@ export const notes = {
   /** What a spoken line asks for, by the local model: where it goes ('' when it cannot tell), its words, and a time said. */
   hearMeant: (text: string) => call<{ to: string; text: string; when: string }>({ op: 'hearMeant', text }),
   /** Which of a form's fields each part of a spoken line fills, by the local model, and the words that fit none. */
-  hearForm: (fields: unknown[], text: string) => call<{ fills: { id: string; value: unknown }[]; left: string }>({ op: 'hearForm', fields, text }),
+  hearForm: (fields: SayField[], text: string) => call<SayFills>({ op: 'hearForm', fields, text }),
   /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
   find: (q: unknown) => call<{ files: FoundFile[]; names: FoundName[]; end: SearchEnd }>({ op: 'find', q }),
   /// The text about one line of a file, for the preview beside search results.

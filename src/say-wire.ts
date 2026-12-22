@@ -1,7 +1,7 @@
 // What a web page's side of the spoken form and its frame say to each other,
 // over a port only the extension can open. The words that were heard stay in
 // the frame; the page's side is only ever given values for its fields.
-import type { SayField } from './form-fields';
+import type { SayField } from './ears';
 import type { SaidRow } from './said-card';
 
 export const SAY_PORT = 'bfb-say:';

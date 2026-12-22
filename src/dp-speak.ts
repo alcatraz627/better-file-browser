@@ -1,9 +1,9 @@
 // Speak: say your answers to a decision page and it fills them in. The words
-// are made on this Mac and read by the small local model, what changed is
-// listed with an Undo, and nothing is ever submitted. Words no card could be
-// read out of go to the notes; words that change nothing offer to.
+// are made and read by lm on this Mac, what changed is listed with an Undo,
+// and nothing is ever submitted. Words that fit no card go to the notes; words
+// that change nothing offer to.
 import type { DpConfig, DpState } from './dp-form';
-import { askText, asNote, changeWords, editedSince, formText, readFill, withChanges, type Change } from './dp-speak-model';
+import { asNote, changeWords, editedSince, readFills, speakFields, withChanges, type Change } from './dp-speak-model';
 import { dpIo } from './dp-io';
 import { pageMic, type Hearing } from './voice-mic';
 import { listenInto, saidHead, saidList, saidWords, type SaidAct } from './said-card';
@@ -17,16 +17,19 @@ export interface SpeakHost {
   set(s: DpState): void;
   /** Go to a card; an empty id is the notes at the end. */
   go(id: string): void;
+  /** The card being read. */
+  at(): string;
+  toast(words: string): void;
 }
 
 export const speakBtnHtml = (): string => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers (v)" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
 export const saidHtml = (): string => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
 
-/** Wire the Speak button. Returns what its key does; the button stays hidden where a page cannot listen or ask. */
-export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { toggle(): void; ready: boolean } {
+/** Wire the Speak button. Returns what its key does, which says why where the button is hidden because nothing can be said. */
+export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { toggle(): void } {
   const btn = box.querySelector<HTMLButtonElement>('#fe-dp-speak')!, card = box.querySelector<HTMLElement>('#fe-dp-said')!;
-  const fill = dpIo().fill, items = (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0);
-  if (!fill || !items || !pageMic()) return { toggle() {}, ready: false };
+  const { ears } = dpIo(), items = (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0);
+  if (!items || !pageMic()) return { toggle: () => host.toast(items ? 'This address cannot use the microphone' : 'Nothing here to answer') };
   btn.hidden = false;
   let on: Hearing | null = null, freeEsc = () => {}, round = 0;
 
@@ -45,7 +48,7 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
 
   let changes: Change[] = [], unread = '';
   const apply = (said: string, got: Change[] | null, why = '') => {
-    // Not one card could be read out of it, so the words themselves are kept.
+    // Nothing could read it, so the words themselves are kept.
     changes = got ?? (cfg.notes === false ? [] : [asNote(host.state(), said)]);
     if (changes.length) host.set(withChanges(host.state(), changes));
     const n = changes.length, acts: SaidAct[] = n ? ['undo'] : cfg.notes !== false ? ['keep'] : [];
@@ -56,8 +59,8 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
     const mine = ++round;
     dress('filling');
     show(said, saidHead('Filling in'));
-    fill(formText(cfg, host.state()), askText(cfg, said)).then(
-      raw => { if (mine === round) apply(said, readFill(cfg, host.state(), raw, said)); },
+    ears.fill(speakFields(cfg, host.state(), host.at()), said).then(
+      got => { if (mine === round) apply(said, readFills(cfg, host.state(), got)); },
       () => { if (mine === round) apply(said, null, 'The local model did not answer'); },
     ).finally(() => { if (mine === round) dress('off'); });
   };
@@ -77,7 +80,7 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
       state: s => { dress(s); if (s === 'off') { on = null; freeEsc(); } },
       words: heard,
       failed: why => show('', saidHead(why)),
-    });
+    }, [], { ears });
   };
   const toggle = () => { if (on) on.stop(); else if (btn.getAttribute('aria-busy') !== 'true') start(); };
 
@@ -90,5 +93,5 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
     else if (b && 'go' in b.dataset) host.go(b.dataset.go!);
   });
   dress('off');
-  return { toggle, ready: true };
+  return { toggle };
 }

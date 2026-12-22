@@ -4,7 +4,7 @@
 // The words are made on this Mac (native/hear.py); nothing said is sent on.
 import { localMic, type Mic } from './mic';
 import { frameMic } from './mic-frame';
-import { notes } from './notes';
+import { macEars, type Ears } from './ears';
 import { textPref } from './storage';
 import { errorText } from './errors';
 
@@ -34,13 +34,15 @@ export interface Listener {
   failed(why: string): void;
 }
 export interface Hearing { stop(): void; cancel(): void }
+/** Another microphone or other ears than the page's usual ones, and whether the words are for a form. */
+export interface ListenWith { mic?: Mic | null; ears?: Ears; form?: boolean }
 
 let current: Hearing | null = null;
 /** Whether something on this page is listening or writing down what it heard. */
 export const isHearing = (): boolean => !!current;
 
 /** Listen until told to stop, then hand over the words. Starting again elsewhere drops the one before. */
-export function listen(to: Listener, m = pageMic(), warm: () => Promise<unknown> = () => notes.hearWarm()): Hearing {
+export function listen(to: Listener, { mic: m = pageMic(), ears = macEars, form = false }: ListenWith = {}): Hearing {
   current?.cancel();
   let dropped = false, stopAsked = false, live = false, from = 0;
   const end = () => { if (current === me) current = null; to.state('off'); };
@@ -50,7 +52,7 @@ export function listen(to: Listener, m = pageMic(), warm: () => Promise<unknown>
     try {
       const take = await m!.stop();
       if (dropped) return;
-      const text = await notes.hear(take.base64, take.mime);
+      const text = await ears.hear(take.base64, take.mime);
       if (dropped) return;
       end();
       if (text) to.words(text); else to.failed('Nothing heard');
@@ -69,7 +71,7 @@ export function listen(to: Listener, m = pageMic(), warm: () => Promise<unknown>
   if (!m) { end(); to.failed('This page cannot use a microphone.'); return me; }
   to.state('starting');
   // The model loads while they talk, so the words come soon after they stop.
-  void warm().catch(() => { /* it loads on the first words instead */ });
+  void ears.warm(form).catch(() => { /* it loads on the first words instead */ });
   m.start(micPref.get(), {
     level: v => { if (live) to.level(v, (performance.now() - from) / 1000); },
     ended: () => { if (live) void finish(); },

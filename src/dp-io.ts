@@ -4,7 +4,7 @@
 // against gcc's page server, so one page draws the same in both places.
 import { fetchFileText, fileExists } from './file-fetch';
 import { notes } from './notes';
-import { llmQuery } from './llm';
+import { macEars, type Ears } from './ears';
 import type { CaptureList } from './dp-capture-cards';
 
 export type DpVerb = 'compose' | 'submit' | 'seen' | 'parse';
@@ -36,21 +36,13 @@ export interface DpIo {
    * extension, '' (this origin) on the web at loopback, null where no board can be reached.
    */
   server: string | null;
-  /** Ask the small model on this Mac to read spoken answers against the form; absent where there is no model. */
-  fill?: (form: string, ask: string) => Promise<string>;
+  /** Hears spoken answers and reads them against the page. */
+  ears: Ears;
   /** Where recordings and files for this page go; absent where nothing can be kept. */
   captures?: (page: { path: string; slug?: string }) => CaptureStore;
 }
 
-/** The small model by its own name, whatever Ask's default is: what is said here never leaves the Mac. */
-const fillHere = (form: string, ask: string): Promise<string> => new Promise((resolve, reject) => {
-  let text = '';
-  llmQuery({ ctx: form, ctxName: 'form', intent: 'qa', question: ask, model: 'small' }, {
-    onChunk: t => { text += t; }, onDone: () => resolve(text), onError: (code, message) => reject(Object.assign(new Error(message), { code })),
-  });
-});
-
-let io: DpIo = { text: url => fetchFileText(url), exists: fileExists, dp: notes.dp, server: 'http://127.0.0.1:5106', fill: fillHere,
+let io: DpIo = { text: url => fetchFileText(url), exists: fileExists, dp: notes.dp, server: 'http://127.0.0.1:5106', ears: macEars,
   captures: ({ path }) => ({
     list: () => notes.captures(path),
     add: (id, item) => notes.captureSave(path, { do: 'add', id, ...item }),

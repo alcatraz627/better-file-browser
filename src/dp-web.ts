@@ -8,6 +8,7 @@ import { UI_CSS } from './styles-ui';
 import { SHELL_CSS } from './styles-shell';
 import { decisionPageView } from './dp-page';
 import { setDpIo, type DpVerb } from './dp-io';
+import type { SayFills } from './ears';
 import { NotesError } from './notes';
 import type { CaptureList } from './dp-capture-cards';
 import { makeToast } from './toast';
@@ -98,6 +99,16 @@ async function captures(slug: string, ask: Record<string, unknown>): Promise<Cap
   return j;
 }
 
+/** This Mac's ears through gcc's page server, which hands each request to native/hear.py. A server from before it could answers 404. */
+async function ears(slug: string, ask: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const r = await fetch(`/api/dp-hear/${encodeURIComponent(slug)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) })
+    .catch(() => { throw new NotesError('dp_unavailable', "gcc's page server is not answering"); });
+  if (r.status === 404) throw new NotesError('hear_missing', 'the page server cannot listen yet');
+  const j = await r.json().catch(() => ({})) as Record<string, unknown>;
+  if (!r.ok || j.t === 'error') throw new NotesError(String(j.code ?? 'hear_failed'), String(j.message ?? `the server answered ${r.status}`));
+  return j;
+}
+
 async function start(): Promise<void> {
   document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1">');
   const style = document.createElement('style');
@@ -127,6 +138,11 @@ async function start(): Promise<void> {
     dp,
     // gcc's boards are served on its loopback listener only, so over the tailnet there is nothing to link to.
     server: ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) ? '' : null,
+    ears: {
+      hear: (base64, mime) => ears(slug, { base64, mime }).then(j => String(j.text ?? '')),
+      warm: form => ears(slug, { warm: true, form }),
+      fill: (fields, text) => ears(slug, { fields, text }) as Promise<unknown> as Promise<SayFills>,
+    },
     captures: () => ({
       list: () => captures(slug, { do: 'list' }),
       add: (id, item) => captures(slug, { do: 'add', id, ...item }),

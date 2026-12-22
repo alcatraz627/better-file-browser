@@ -49,6 +49,19 @@ const input = await Bun.stdin.text();
 console.log(JSON.stringify(verb === 'compose' ? { answer: compose(cfg, JSON.parse(input).state ?? null) } : { state: parse(JSON.parse(input).answer, cfg) }));
 `);
 
+// Speech for the served page: the real native/hear.py over a stand-in lm that hears one line and fills one card.
+const fakeLm = join(scratch, 'lm');
+writeFileSync(fakeLm, `#!/usr/bin/env python3
+import json, sys
+a = sys.argv[1:]
+if '--warm' in a: print(json.dumps({'ok': True}))
+elif a[:2] == ['hear', 'form']:
+    ask = json.loads(sys.stdin.read())
+    print(json.dumps({'ok': True, 'fills': [{'id': 'D2', 'value': 'b'}] if ask['text'] == 'Ship on Friday.' else [], 'left': ''}))
+else: print(json.dumps({'ok': True, 'text': 'Ship on Friday.'}))
+`, { mode: 0o755 });
+let hears = false;
+
 // The stand-in server: gcc's routes, logging every request.
 const seen = [];
 const send = (res, status, body, type = 'application/json') => { res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
@@ -73,6 +86,10 @@ const server = http.createServer((req, res) => {
     }
     if (req.method === 'POST' && p === '/api/dp-captures/boxes') {
       const r = spawnSync('python3', [join(ROOT, 'native/dp_captures.py')], { input: JSON.stringify({ ...JSON.parse(body), root: join(scratch, 'boxes') }), encoding: 'utf8', env: { ...process.env, BFB_TRASH_DIR: join(scratch, 'trash') } });
+      return send(res, r.status === 0 ? 200 : 400, r.stdout);
+    }
+    if (req.method === 'POST' && p === `/api/dp-hear/${SLUG}` && hears) {
+      const r = spawnSync('python3', [join(ROOT, 'native/hear.py')], { input: body, encoding: 'utf8', env: { ...process.env, BFB_LM_BIN: fakeLm } });
       return send(res, r.status === 0 ? 200 : 400, r.stdout);
     }
     const route = /^\/api\/dp-(compose|parse|submit|seen)\/([^/]+)$/.exec(p);
@@ -126,6 +143,25 @@ try {
   check(paths.join() === 'file:///Users/walker/notes/plan.md,file:///Users/walker/notes/b.md', `paths under home in a card are links, ~/ ones too: ${JSON.stringify(paths)}`);
   const classes = p => p.evaluate(() => [...new Set([...document.querySelectorAll('#fe-dp *')].flatMap(e => [...e.classList]))].sort());
   const web = await classes(tab);
+
+  // Speak by its key: first with a server from before it could listen, then with one that can.
+  const said = () => tab.$eval('#fe-dp-said', c => c.innerText.replace(/\s+/g, ' ').trim());
+  const speak = async () => {
+    await tab.keyboard.press('v');
+    await tab.waitForFunction(() => document.getElementById('fe-dp-speak').dataset.state === 'listening', { timeout: 5000 });
+    await new Promise(r => setTimeout(r, 500));
+    await tab.keyboard.press('v');
+    await tab.waitForFunction(() => document.getElementById('fe-dp-speak').dataset.state === 'off' && !/^(Listening ?\d|Listening$|Writing|Filling)/.test(document.getElementById('fe-dp-said').innerText.trim()), { timeout: 8000 });
+  };
+  await speak();
+  check(/cannot listen yet/.test(await said()), `a server that cannot listen says so: ${await said()}`);
+  hears = true;
+  await speak();
+  const ship = await tab.$eval('.fe-dp-card[data-id="D2"] input:checked', i => i.value);
+  check(ship === 'b' && /^1 filled in/.test(await said()), `v fills in the served page from what was said: ${ship} ${await said()}`);
+  await tab.screenshot({ path: join(SHOTS, `dp-web-speak${THEME === 'light' ? '-light' : ''}.png`) });
+  await tab.click('#fe-dp-said [data-said="undo"]');
+  bad.length = errors.length = 0;
 
   // Keys, the panel and a submit, end to end over http.
   await tab.click('.fe-dp-card[data-id="D2"]');
