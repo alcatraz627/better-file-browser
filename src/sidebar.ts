@@ -5,34 +5,34 @@ import { lensOrder, lensShown } from './lens-list';
 import type { App } from './app';
 import type { NotesError } from './notes';
 import { el, els } from './el';
-import { esc, copyToClipboard, midHtml, fileHref, whenText, fileBase, isFileUrl } from './utils';
-import { copyLink, onPhone } from './phone';
-import { runOpenWith } from './open-with';
-import { PI, DISCLOSE } from './icons';
+import { esc, fileHref, fileBase, isFileUrl } from './utils';
+import { PI } from './icons';
 import { UI_ICON } from './control-icons';
-import { getSaved, saveSaved, removeSavedWithUndo, getTags, saveTags, saveSettings, getFoldedGroups, saveFoldedGroups, homeDir, textPref, setPref, flagPref, keptNotesList, keepNotesList, jsonPref, SAVED_KEY, TAGS_KEY, SETTINGS_KEY, notesFolder } from './storage';
+import { getSaved, saveSaved, removeSavedWithUndo, getTags, saveTags, saveSettings, getFoldedGroups, saveFoldedGroups, textPref, setPref, flagPref, keptNotesList, keepNotesList, SAVED_KEY, TAGS_KEY, SETTINGS_KEY, notesFolder } from './storage';
 import { kvGet, onKvChange } from './kv';
-import { samePlace, upsertPlace, renamePlace, movePlace, setTags, cycleTagColor, isWebPath } from './places';
+import { samePlace, upsertPlace, renamePlace, movePlace, setTags, cycleTagColor } from './places';
 import { renderSavedList } from './render';
-import { describeSync } from './sync-state';
-import { startSavedSync, savedWhere, onSavedWhere, enableSavedFolder, restoreBackup, settleSave } from './saved-sync';
+import { startSavedSync, settleSave } from './saved-sync';
 import type { Keep } from './notefmt';
-import { whenShort, openTagsMenu } from './note-meta-ui';
-import { notes, NOTE_COLORS, duplicateText, clipboardNote, splitNote, reminderState, isExpired, noteTitle, slugForTitle, retitle, nameIsId, sharedOrder, filterNotes, colorName, readProps, applyChange, changedKeys, frontmatterDrift, arrangeWrites, setPos, setPinned, type NoteMeta, createFree, type TrashedNote } from './notes';
-import { openPropsMenu } from './note-meta-ui';
-import { openNote, editingRel, settleNote, type NoteActions } from './preview';
+import { openTagsMenu } from './note-meta-ui';
+import { notes, NOTE_COLORS, noteTitle, sharedOrder, filterNotes, type NoteMeta } from './notes';
 import { isViewPath } from './find';
-import { fetchFileText } from './file-fetch';
-import { parseListing } from './parse';
-import { foldTo, foldingTo, flow, collapseOut, reduced, BASE, EASE } from './motion';
+import { foldTo, foldingTo, flow, reduced, BASE, EASE } from './motion';
 import { addPaletteSource } from './commands';
 import { keyCap } from './key-overrides';
-import { dismissOutside, openLayer, raise, rovingFocus, type Layer } from './layer';
+import { dismissOutside, openLayer, rovingFocus, type Layer } from './layer';
 import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
-
-/** Notes deleted on another device that the person chose to hide from the deleted list (they stay in git). */
-const hiddenHistory = jsonPref<string[]>('bfb-trash-hidden-v1', [], v => Array.isArray(v));
+import { inlineEdit } from './inline-edit';
+import { noteActs } from './note-acts';
+import { noteDrag } from './note-drag';
+import { noteMenu } from './note-menu';
+import { laneOpen, notePath, noteRows, type NotesShared } from './note-rows';
+import { noteTrash } from './note-trash';
+import { savedCard } from './saved-card';
+import { insideSaved } from './saved-inside';
+import { foldSections } from './side-fold';
+import { noteSync, showSavedWhere } from './side-where';
 
 // The rail of lenses: one panel at a time, the choice remembered across tabs.
 const lensPref = textPref('bfb-lens-v1', 'notes');
@@ -182,46 +182,7 @@ function initLenses(app: App): void {
 export function initSidebar(app: App): void {
   const { rawPath, settings, toast } = app;
   initLenses(app);
-  const collapsedPref = setPref('bfb-sidebar-collapsed-v1');
-  const sections = els<HTMLElement>('#fe-side .fe-sec[data-collapse]');
-  const collapsed = (): Set<string> => collapsedPref.get();
-  const applyCollapsed = (keys: Set<string>): void => {
-    for (const section of sections) {
-      const key = section.dataset.collapse!;
-      const isCollapsed = keys.has(key);
-      section.classList.toggle('fe-collapsed', isCollapsed);
-      const toggle = section.querySelector<HTMLButtonElement>('.fe-sh-collapse')!;
-      const label = toggle.dataset.label!;
-      toggle.setAttribute('aria-expanded', String(!isCollapsed));
-      toggle.setAttribute('aria-label', `${isCollapsed ? 'Expand' : 'Collapse'} ${label}`);
-      if (settings.tooltips !== false) toggle.title = `${isCollapsed ? 'Expand' : 'Collapse'} ${label}`;
-      else toggle.removeAttribute('title');
-    }
-  };
-  for (const section of sections) {
-    const header = section.querySelector<HTMLElement>(':scope > .fe-sh')!;
-    const labelNode = header.querySelector<HTMLElement>('.fe-sh-label')!;
-    const label = labelNode.textContent!.trim();
-    const key = section.dataset.collapse!;
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'fe-sh-collapse';
-    toggle.id = `fe-sec-toggle-${key}`;
-    toggle.dataset.label = label;
-    toggle.innerHTML = DISCLOSE;
-    toggle.append(labelNode);
-    toggle.addEventListener('click', () => {
-      const keys = collapsed(), open = keys.delete(key);
-      if (!open) keys.add(key);
-      // The choice is saved at once; only the look waits for the fold to finish.
-      collapsedPref.set(keys);
-      toggle.setAttribute('aria-expanded', String(open));   // the chevron turns as the fold starts
-      foldTo(section, open, o => { section.classList.toggle('fe-collapsed', !o); }, () => applyCollapsed(collapsed()));
-    });
-    header.prepend(toggle);
-  }
-  applyCollapsed(collapsed());
-  collapsedPref.onChange(() => applyCollapsed(collapsed()));
+  foldSections(settings.tooltips !== false);
   const svList = el('fe-sv-list');
   // One box searches whichever of Saved and Notes is open; the other list is whole meanwhile.
   const lensFilter = el<HTMLInputElement>('fe-lens-filter');
@@ -229,55 +190,7 @@ export function initSidebar(app: App): void {
   const queryIn = (lens: 'saved' | 'notes') => openLens() === lens ? lensFilter.value.trim() : '';
   // Saved places found by looking inside them, with the name that matched.
   let svHits = new Map<string, string>();
-  // Resting on a saved row shows a card with its path and tags. It sits over
-  // the listing, so it takes no clicks: the pointer passes through it to the
-  // row underneath, and it goes away once the pointer leaves the list.
-  const card = document.createElement('div');
-  card.id = 'fe-sv-card';
-  card.hidden = true;
-  el('fe').append(card);
-  let cardTimer: ReturnType<typeof setTimeout> | null = null, cardFor: HTMLElement | null = null;
-  function hideCard(): void {
-    if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
-    card.hidden = true; cardFor = null;
-  }
-  function showCard(item: HTMLElement): void {
-    const p = getSaved().find(x => x.path === item.dataset.path);
-    if (!p) return;
-    const colour = new Map(getTags().map(t => [t.name, t.color]));
-    const home = homeDir(rawPath);
-    const where = isViewPath(p.path) ? 'Saved view in ' + p.path.split('#')[0] : p.path;
-    card.innerHTML = `<b>${esc(p.label || where)}</b><span class="fe-svc-path">${esc(home && where.startsWith(home) ? '~' + where.slice(home.length) : where)}</span>`
-      + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags!.map(t => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour.get(t) ?? '#8b949e')}"></i>${esc(t)}</span>`).join('')}</span>` : '')
-      + `<span class="fe-svc-hint">Double-click to rename · drag to reorder</span>`;
-    const r = item.getBoundingClientRect();
-    card.hidden = false;
-    raise(card);
-    const h = card.offsetHeight, w = card.offsetWidth;
-    // Beside the sidebar, level with the row, so it never covers the rows a
-    // person moves on to; below the row only when the window is too narrow.
-    const sideRight = el('fe-side').getBoundingClientRect().right;
-    if (sideRight + 8 + w <= innerWidth - 8) {
-      card.style.left = `${Math.round(sideRight + 8)}px`;
-      card.style.top = `${Math.round(Math.max(8, Math.min(r.top - 4, innerHeight - h - 8)))}px`;
-    } else {
-      card.style.left = `${Math.round(r.left + 24)}px`;
-      card.style.top = `${Math.round(r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4)}px`;
-    }
-    cardFor = item;
-  }
-  svList.addEventListener('pointerover', e => {
-    const item = (e.target as Element).closest<HTMLElement>('.fe-pl-item');
-    if (item === cardFor) { if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; } return; }
-    if (cardTimer) clearTimeout(cardTimer);
-    if (!item || item.classList.contains('dragging') || item.querySelector('.editing')) { cardTimer = setTimeout(hideCard, 150); return; }
-    cardTimer = setTimeout(() => { cardTimer = null; hideCard(); showCard(item); }, card.hidden ? 450 : 120);
-  });
-  svList.addEventListener('pointerleave', () => { if (cardTimer) clearTimeout(cardTimer); cardTimer = setTimeout(hideCard, 200); });
-  svList.addEventListener('scroll', hideCard, true);
-  svList.addEventListener('pointerdown', hideCard);
-  svList.addEventListener('dragstart', hideCard);
-
+  const card = savedCard(svList, rawPath);
   let dragSrc: HTMLElement | null = null;
   let noteTags: string[] = [];   // filled when notes load; the saved list renders first
 
@@ -290,7 +203,7 @@ export function initSidebar(app: App): void {
     el('fe-bm-path').setAttribute('fill', on ? 'currentColor' : 'none');
   }
   function refreshSaved(): void {
-    hideCard();
+    card.hide();
     flow(svList, '.fe-pl-item', r => r.dataset.path, () => { svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, queryIn('saved'), foldedGroups(), svHits); });
     attachSavedEvents();
     syncStar();
@@ -320,40 +233,10 @@ export function initSidebar(app: App): void {
   const foldedGroups = getFoldedGroups;
   app.refreshSaved = refreshSaved;
 
-  // Inline edit of a label or a tag list: contentEditable on the span,
-  // Enter saves, Esc restores, blur saves.
-  function inlineEdit(target: HTMLElement, onSave: (val: string) => void, onCancel?: () => void): void {
-    const orig = target.textContent || '';
-    target.contentEditable = 'true';
-    target.classList.add('editing');
-    target.focus();
-    const range = document.createRange(); range.selectNodeContents(target);
-    const sel = window.getSelection(); sel?.removeAllRanges(); sel?.addRange(range);
-    let done = false;
-    const finish = (save: boolean) => {
-      if (done) return; done = true;
-      const val = (target.textContent || '').trim();
-      target.contentEditable = 'false'; target.classList.remove('editing');
-      if (save && val !== orig) onSave(val); else onCancel?.();
-      refreshSaved();
-    };
-    // Finishing by key leaves the row in focus, redrawn or not, so the next key acts on that row.
-    const holder = target.closest<HTMLElement>('[data-path],[data-rel]');
-    const rowKey = holder?.dataset.path ? `[data-path="${CSS.escape(holder.dataset.path)}"]` : holder?.dataset.rel ? `[data-rel="${CSS.escape(holder.dataset.rel)}"]` : '';
-    const backToRow = () => setTimeout(() => {
-      const on = document.activeElement;
-      if (rowKey && (!on || on === document.body)) document.querySelector<HTMLElement>(`#fe-lenses ${rowKey} .fe-si-link, #fe-lenses ${rowKey}.fe-si-link`)?.focus({ preventScroll: true });
-    }, 60);
-    target.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); backToRow(); }
-      else if (e.key === 'Escape') { e.preventDefault(); target.textContent = orig; finish(false); backToRow(); }
-      e.stopPropagation();
-    });
-    target.addEventListener('blur', () => finish(true), { once: true });
-  }
   // A Saved-row single click navigates, a double-click renames; defer the
   // navigation so the double-click can cancel it and rename instead.
-  let clickTimer: ReturnType<typeof setTimeout> | null = null;
+  let clickTimer: ReturnType<typeof setTimeout> | undefined;
+  const afterClick = { run(go: () => void) { clearTimeout(clickTimer); clickTimer = setTimeout(go, 250); }, cancel() { clearTimeout(clickTimer); } };
   function attachSavedEvents(): void {
     // A folded tag group stays folded across pages.
     // A filter opens every group on its own; those opens are not the person's.
@@ -377,9 +260,9 @@ export function initSidebar(app: App): void {
     els('.fe-pl-label', svList).forEach(lbl => {
       lbl.addEventListener('dblclick', e => {
         e.preventDefault(); e.stopPropagation();
-        if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+        afterClick.cancel();
         const path = lbl.closest<HTMLElement>('.fe-pl-item')!.dataset.path!;
-        inlineEdit(lbl, val => { if (val) saveSaved(renamePlace(getSaved(), path, val)); });
+        inlineEdit(lbl, refreshSaved, val => { if (val) saveSaved(renamePlace(getSaved(), path, val)); });
       });
     });
     els('.fe-tag-btn', svList).forEach(btn => {
@@ -447,7 +330,7 @@ export function initSidebar(app: App): void {
       const next = group[at + dir];
       if (!root || at < 0) return;
       if (!next) { toast(dir > 0 ? 'Already last' : 'Already first'); return; }
-      dropNote(root, rel, pinned, next.rel, dir > 0);
+      drag.drop(root, rel, pinned, next.rel, dir > 0);
       els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === rel)?.querySelector<HTMLElement>('.fe-si-link')?.focus();
       return;
     }
@@ -485,93 +368,14 @@ export function initSidebar(app: App): void {
   // about the old one is nobody's, and the newest of several lists is the one that counts.
   let allNotes: NoteMeta[] = [], notesOf = '', listing = 0;
   const still = (root: string) => root === notesRoot();
-  // Dragging a note places it in its group, and dropping it in the other group
-  // (or on the pin zone that shows while nothing is pinned) pins or unpins it.
-  // The list moves at once; the order keys reach the files after.
-  let ntDrag: string | null = null;
-  const clearDropMarks = () => els('.drop-before, .drop-after, .drop-in', ntList).forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-in'));
-  function dropNote(root: string, rel: string, toPinned: boolean, beforeRel: string | null, after: boolean): void {
-    const src = allNotes.find(n => n.rel === rel);
-    if (!src) return;
-    const group = allNotes.filter(n => !!n.pinned === toPinned && n.rel !== rel);
-    const t = beforeRel ? group.findIndex(n => n.rel === beforeRel) : -1;
-    const order = [...group];
-    order.splice(t < 0 ? 0 : t + (after ? 1 : 0), 0, src);
-    const writes = arrangeWrites(order, rel);
-    const pinChange = !!src.pinned !== toPinned;
-    if (!pinChange && order.every((n, i) => n === allNotes.filter(m => !!m.pinned === toPinned)[i])) return;
-    allNotes = sharedOrder(allNotes.map(n => {
-      const pos = writes.get(n.rel);
-      return pos || (n.rel === rel && pinChange) ? { ...n, ...(pos ? { pos } : {}), ...(n.rel === rel ? { pinned: toPinned } : {}) } : n;
-    }));
-    renderNotes(root);
-    if (pinChange) toast(toPinned ? 'Pinned' : 'Unpinned');
-    const rels = [...new Set([...writes.keys(), ...(pinChange ? [rel] : [])])];
-    arranging++;
-    // Moves write one after another, so a second quick move reads what the first wrote.
-    arrangeChain = arrangeChain.then(async () => {
-      for (const r of rels) {
-        const cur = await notes.read(root, r);
-        let next = cur.text;
-        if (writes.has(r)) next = setPos(next, writes.get(r)!);
-        if (r === rel && pinChange) next = setPinned(next, toPinned);
-        if (frontmatterDrift(cur.text, next, ['pos', 'pinned']).length) throw new Error('that would change other properties');
-        await notes.write(root, r, next, cur.mtime);
-      }
-    }).catch(err => { toast(errorText(err, 'Saving the new order')); })
-      .finally(() => { if (--arranging === 0) refreshNotes(); });
-  }
-  let arrangeChain: Promise<void> = Promise.resolve();
-  // While a drop's files are being written, a listing would see half the new
-  // order and jump a note back; refreshes wait until the last write lands.
-  let arranging = 0;
-  ntList.addEventListener('dragstart', e => {
-    const item = (e.target as Element).closest<HTMLElement>('.fe-nt-item[draggable="true"]');
-    if (!item) return;
-    ntDrag = item.dataset.rel!;
-    e.dataTransfer!.effectAllowed = 'move';
-    e.dataTransfer!.setData('text/plain', ntDrag);
-    setTimeout(() => item.classList.add('dragging'), 0);
-    if (!ntList.querySelector('.fe-nt-grp[data-grp="pinned"]')) {
-      ntList.insertAdjacentHTML('afterbegin', `<div class="fe-nt-pinzone"><span class="fe-nt-grp-pin">${UI_ICON.pin}</span><span>Drop here to pin</span></div>`);
-    }
-  });
-  ntList.addEventListener('dragend', () => {
-    ntDrag = null;
-    clearDropMarks();
-    els('.dragging', ntList).forEach(x => x.classList.remove('dragging'));
-    ntList.querySelector('.fe-nt-pinzone')?.remove();
-  });
-  // Where a drop would land: the upper half of a row puts the note above it, the
-  // lower half below it; a group header or the pin zone puts it at the top.
-  const dropAt = (e: DragEvent) => {
-    const t = e.target as Element;
-    const row = t.closest<HTMLElement>('.fe-nt-item');
-    if (row) { const r = row.getBoundingClientRect(); return { el: row, rel: row.dataset.rel!, pinned: row.classList.contains('pinned'), after: e.clientY > r.top + r.height / 2 }; }
-    const head = t.closest<HTMLElement>('.fe-nt-grp, .fe-nt-pinzone');
-    if (head) return { el: head, rel: null, pinned: head.classList.contains('fe-nt-pinzone') || head.dataset.grp === 'pinned', after: false };
-    return null;
+  const shared: NotesShared = {
+    list: ntList, toast, root: notesRoot, all: () => allNotes, set: next => { allNotes = next; }, shown: () => shownNotes(),
+    render: root => renderNotes(root), refresh: () => refreshNotes(),
   };
-  ntList.addEventListener('dragover', e => {
-    if (!ntDrag) return;
-    const at = dropAt(e);
-    clearDropMarks();
-    if (!at || at.rel === ntDrag) return;
-    e.preventDefault();
-    e.dataTransfer!.dropEffect = 'move';
-    at.el.classList.add(at.rel ? (at.after ? 'drop-after' : 'drop-before') : 'drop-in');
-  });
-  ntList.addEventListener('drop', e => {
-    if (!ntDrag) return;
-    e.preventDefault();
-    const at = dropAt(e), rel = ntDrag;
-    ntDrag = null;
-    clearDropMarks();
-    ntList.querySelector('.fe-nt-pinzone')?.remove();
-    if (at && at.rel !== rel) dropNote(notesRoot(), rel, at.pinned, at.rel, at.after);
-  });
-  // Lanes the owner did not write start folded; the set below keeps whichever groups were flipped from their start.
-  const LANES_FOLDED = new Set(['agents', 'expired']);
+  const drag = noteDrag(shared);
+  const trash = noteTrash(shared, ntHint);
+  const acts = noteActs(shared, { openSettings: app.openSettings, edited: refreshSaved, beforeRename: afterClick.cancel });
+  const openNtMenu = noteMenu(shared, acts, app.strip.go);
   const noteFoldsPref = setPref('bfb-notes-folded-v1');
   const noteFolds = (): Set<string> => noteFoldsPref.get();
   ntList.addEventListener('click', e => {
@@ -580,7 +384,7 @@ export function initSidebar(app: App): void {
     const body = g.nextElementSibling as HTMLElement;
     const folds = noteFolds(), key = g.dataset.grp!;
     if (folds.has(key)) folds.delete(key); else folds.add(key);
-    const open = LANES_FOLDED.has(key) ? folds.has(key) : !folds.has(key);
+    const open = laneOpen(key, folds);
     g.setAttribute('aria-expanded', String(open));
     g.title = `${open ? 'Fold' : 'Show'} ${g.dataset.label}`;
     noteFoldsPref.set(folds);
@@ -593,65 +397,12 @@ export function initSidebar(app: App): void {
     const byMeta = filterNotes(allNotes, queryIn('notes'));
     return [...byMeta, ...allNotes.filter(n => bodyHits.has(n.rel) && !byMeta.includes(n))];
   };
-  // The Trash view takes the list's place: what .trash holds, each note with a Restore button.
-  let trashOpen = false;
-  let trashed: TrashedNote[] = [];
-  const trashBtn = el<HTMLButtonElement>('fe-nt-trash');
-  function renderTrash(root: string): void {
-    ntHint.textContent = `Trash: ${trashed.length} deleted note${trashed.length !== 1 ? 's' : ''} in ${root}/.trash`;
-    const head = `<div class="sect fe-nt-trash-head" data-level="group">${UI_ICON.trash}Trash<span class="fe-grp-n">${trashed.length}</span></div>`;
-    ntList.innerHTML = head + (trashed.length ? trashed.map(t => `
-      <div class="row fe-bm-item fe-nt-trashed" data-trashed="${esc(t.trashed)}">
-        <span class="fe-si-link" title="${esc(t.name)}">${PI.docs ?? PI.folder}<span class="fe-nt-main"><span class="fe-nt-label">${midHtml(t.title || noteTitle(t.name))}</span><span class="fe-nt-when">Deleted ${t.history ? 'elsewhere ' : ''}${esc(whenText(t.deleted))}</span></span></span>
-        <button class="btn fe-nt-restore" data-size="sm" data-trashed="${esc(t.trashed)}" title="Put this note back in the notes folder" aria-label="Restore ${esc(t.title || noteTitle(t.name))}">${UI_ICON.reset}<span>Restore</span></button>
-        <button class="btn fe-nt-purge" data-icon data-size="sm" data-tone="danger" data-trashed="${esc(t.trashed)}" title="${t.history ? 'Hide this note from the list (it stays in the folder history)' : 'Remove this note for good (it goes to the macOS Trash)'}" aria-label="Remove ${esc(t.title || noteTitle(t.name))} for good">${UI_ICON.close}</button>
-      </div>`).join('')
-      : emptyHtml('empty', 'The trash is empty', { inline: true, hint: 'Deleted notes wait here until you restore them' }));
-  }
-  function showTrash(root: string, on: boolean): void {
-    trashOpen = on;
-    trashBtn.classList.toggle('on', on);
-    el('fe-lens-notes').classList.toggle('trashing', on);
-    trashBtn.setAttribute('aria-pressed', String(on));
-    trashBtn.title = on ? 'Back to the notes' : 'Trash: notes you deleted';
-    if (!on) { refreshNotes(); return; }
-    notes.trashList(root).then(list => { if (!still(root)) return; const hide = hiddenHistory.get(); trashed = list.filter(t => !(t.history && hide.includes(t.trashed))); if (trashOpen) renderTrash(root); })
-      .catch((err: NotesError) => toast(errorText(err, 'Listing the trash')));
-  }
-  trashBtn.addEventListener('click', () => { const root = notesRoot(); if (root) showTrash(root, !trashOpen); });
-  ntList.addEventListener('click', e => {
-    const p = (e.target as Element).closest<HTMLElement>('.fe-nt-purge');
-    if (p) {
-      const root = notesRoot(), item = trashed.find(t => t.trashed === p.dataset.trashed);
-      if (!root || !item) return;
-      const gone = () => { trashed = trashed.filter(t => t !== item); if (trashOpen && still(root)) renderTrash(root); };
-      if (item.history) {
-        // A note deleted on another device lives in the folder's git history: removing it only hides it here.
-        hiddenHistory.set([...hiddenHistory.get(), item.trashed]); gone(); toast('Hidden from the list');
-      } else {
-        notes.purge(root, item.trashed).then(() => { gone(); toast('Removed. It is in the macOS Trash if you change your mind'); })
-          .catch((err: NotesError) => toast(errorText(err, 'Removing the note')));
-      }
-      return;
-    }
-    const b = (e.target as Element).closest<HTMLElement>('.fe-nt-restore');
-    if (!b) return;
-    const root = notesRoot(), item = trashed.find(t => t.trashed === b.dataset.trashed);
-    if (!root || !item) return;
-    notes.restore(root, item.trashed).then(r => {
-      trashed = trashed.filter(t => t !== item);
-      if (trashOpen && still(root)) renderTrash(root);
-      refreshNotes();
-      toast(`Restored ${item.title || noteTitle(r.rel)}`);
-    }).catch((err: NotesError) => toast(errorText(err, 'Restoring the note')));
-  });
   function renderNotes(root: string): void {
-    if (trashOpen) return;   // the list is hidden behind the Trash view; leaving it redraws
+    if (trash.open()) return;   // the list is hidden behind the Trash view; leaving it redraws
     // A refresh landing while a title is being renamed would replace the box
     // under the cursor; the rename re-renders the list itself when it ends.
-    if (ntList.querySelector('.fe-nt-label.editing') || ntDrag) return;
+    if (ntList.querySelector('.fe-nt-label.editing') || drag.dragging()) return;
     keepNotes(root, allNotes);   // the next page starts from the list as drawn here, drags and pins included
-    // A filtered list shows only some of a group, so a drop there has no clear place; drag only unfiltered.
     const filtering = !!queryIn('notes');
     noteTags = [...new Set(allNotes.flatMap(n => n.tags ?? []))];
     syncLens();
@@ -659,43 +410,10 @@ export function initSidebar(app: App): void {
     ntHint.textContent = filtering
       ? `${shown.length} of ${allNotes.length} notes in ${root}`
       : `${allNotes.length} note${allNotes.length !== 1 ? 's' : ''} in ${root}`;
-    const row = (n: NoteMeta) => {
-      const c = colorName(n.color);
-      return `
-          <div class="row fe-bm-item fe-nt-item${n.pinned ? ' pinned' : ''}${c ? ' coloured' : ''}${(n.tags ?? []).length || n.agent || n.url || n.remindAt ? ' two' : ''}" data-rel="${esc(n.rel)}"${c ? ` style="--c:var(--nc-${c})"` : ''}${filtering ? '' : ' draggable="true"'}>
-            ${filtering ? '' : `<span class="fe-drag-h" aria-hidden="true">${PI.drag}</span>`}
-            <a href="${esc(fileHref(root + '/' + n.rel))}" class="fe-si-link" title="${esc(n.rel)}">
-              ${PI.docs ?? PI.folder}${noteRowText(n)}${bodyHits.has(n.rel) ? `<span class="fe-nt-hit" title="${esc(bodyHits.get(n.rel)!)}">${esc(bodyHits.get(n.rel)!)}</span>` : ''}
-            </a>
-            <span class="fe-nt-acts">
-              <button class="btn fe-nt-props" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Colour, pin and tags" aria-label="Colour, pin and tags for ${esc(n.title || noteTitle(n.rel))}">${UI_ICON.palette}</button>
-              <button class="btn fe-nt-tab" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Open in a page tab" aria-label="Open ${esc(n.title || noteTitle(n.rel))} in a page tab">${UI_ICON.tab}</button>
-              <button class="btn fe-rm-btn" data-icon data-size="sm" data-tone="danger" data-rel="${esc(n.rel)}" title="Move to .trash" aria-label="Move ${esc(n.title || noteTitle(n.rel))} to .trash">${UI_ICON.trash}</button>
-            </span>
-          </div>`;
-    };
-    // With any pinned note in view the list splits into Pinned and All notes,
-    // each folding on its header; with none it is one plain list.
-    // Agents' notes and expired ones sit in their own lanes, folded until opened (a pinned note stays in Pinned).
-    const pinned = shown.filter(n => n.pinned);
-    const lane = (n: NoteMeta) => !n.pinned && (n.agent ? 'agents' : isExpired(n) ? 'expired' : '');
-    const agents = shown.filter(n => lane(n) === 'agents'), expired = shown.filter(n => lane(n) === 'expired');
-    const rest = shown.filter(n => !n.pinned && !lane(n));
-    const folded = noteFolds();
-    const group = (key: string, label: string, list: NoteMeta[]) => {
-      // The folds set holds the groups the person flipped from their start: lanes start folded, the rest start open.
-      const open = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || filtering;
-      return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open}" title="${open ? 'Fold' : 'Show'} ${esc(label.toLowerCase())}">`
-        + `${DISCLOSE}${key === 'pinned' ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ''}${label}<span class="fe-grp-n">${list.length}</span></button>`
-        + `<div class="fe-nt-gbody"${open ? '' : ' hidden'}>${list.map(row).join('')}</div>`;
-    };
     // A redraw while the keyboard is on a row must not drop it.
     const heldRel = (document.activeElement as HTMLElement | null)?.matches('.fe-si-link') ? (document.activeElement as HTMLElement).closest<HTMLElement>('.fe-nt-item')?.dataset.rel : undefined;
     flow(ntList, '.fe-nt-item', r => r.dataset.rel, () => { ntList.innerHTML = shown.length
-      ? (pinned.length || agents.length || expired.length
-          ? (pinned.length ? group('pinned', 'Pinned', pinned) : '') + (pinned.length || rest.length ? group('all', 'All notes', rest) : '')
-            + (agents.length ? group('agents', 'Agents', agents) : '') + (expired.length ? group('expired', 'Expired', expired) : '')
-          : shown.map(row).join(''))
+      ? noteRows(shown, { root, filtering, hits: bodyHits, folds: noteFolds() })
       : allNotes.length
         ? emptyHtml('filtered', `No note matches "${queryIn('notes')}"`, { inline: true, actions: [CLEAR] })
         : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: keyCap('new-note') ? `Press ${keyCap('new-note')} or + to write one` : 'Press + to write one' }); });
@@ -737,25 +455,6 @@ export function initSidebar(app: App): void {
     refreshSaved();
     if (notesRoot()) renderNotes(notesRoot());
     searchInside();
-  };
-  // Deep search in Saved reads each saved folder's listing (one level, kept for
-  // a minute) and shows the folders holding a name with every typed word.
-  const listings = new Map<string, { at: number; names: Promise<string[]> }>();
-  const namesIn = (path: string): Promise<string[]> => {
-    const hit = listings.get(path);
-    if (hit && Date.now() - hit.at < 60_000) return hit.names;
-    const href = fileHref(path);
-    const names = fetchFileText(href).then(t => parseListing(t, href).map(e => e.name)).catch(() => [] as string[]);
-    listings.set(path, { at: Date.now(), names });
-    return names;
-  };
-  const insideSaved = async (q: string): Promise<Map<string, string>> => {
-    const words = q.toLowerCase().split(/\s+/), found = new Map<string, string>();
-    await Promise.all(getSaved().filter(p => p.path.endsWith('/') && !isViewPath(p.path) && !isWebPath(p.path)).map(async p => {
-      const name = (await namesIn(p.path)).find(n => words.every(w => n.toLowerCase().includes(w)));
-      if (name) found.set(p.path, name);
-    }));
-    return found;
   };
   // The deep half of the search, a moment after typing stops and only in the lens that is open.
   let insideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -814,8 +513,8 @@ export function initSidebar(app: App): void {
     const root = notesRoot(), asked = ++listing;
     if (root !== notesOf) {
       notesOf = root;
-      allNotes = []; bodyHits = new Map(); trashed = [];
-      if (trashOpen) { showTrash(root, false); return; }
+      allNotes = []; bodyHits = new Map();
+      if (trash.forget(root)) return;
     }
     if (!root) {
       noteTags = []; syncLens();
@@ -840,7 +539,7 @@ export function initSidebar(app: App): void {
       if (kept) { try { allNotes = kept; renderNotes(root); } catch { allNotes = []; } }
     }
     notes.list(root).then(unsorted => {
-      if (arranging || asked !== listing || !still(root)) return;
+      if (drag.writing() || asked !== listing || !still(root)) return;
       const next = sharedOrder(unsorted);
       const same = JSON.stringify(next) === JSON.stringify(allNotes);
       allNotes = next;
@@ -856,206 +555,6 @@ export function initSidebar(app: App): void {
     });
   }
   app.refreshNotes = refreshNotes;
-  function noteRowText(n: NoteMeta): string {
-    const colour = new Map(getTags().map(t => [t.name, t.color]));
-// The title owns the row: a tag you gave a colour is its dot, every tag's name is on hover and beside it only where a wide sidebar has room.
-    const hued = (n.tags ?? []).filter(t => colour.has(t));
-    const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags!.map(t => '#' + t).join('  '))}">${hued.map(t => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t)!)}"></i><b>${esc(t)}</b></span>`).join('')}</span>` : '';
-    const pin = n.pinned ? `<span class="fe-nt-pin" title="Pinned">${UI_ICON.pin}</span>` : '';
-    const rs = reminderState(n);
-    const marks = [
-      n.agent ? `<span class="fe-nt-mark agent" title="By ${esc(n.agent)}">${UI_ICON.ai}</span>` : '',
-      rs !== 'none' ? `<span class="fe-nt-mark rem${rs === 'missed' ? ' missed' : ''}" title="${rs === 'missed' ? 'Missed' : 'Reminder'} ${esc(whenShort(n.remindAt!))}${n.remindOn === 'phone' ? ', on the phone' : ''}">${UI_ICON.clock}</span>` : '',
-      n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : '',
-    ].join('');
-    const marked = marks ? `<span class="fe-nt-marks">${marks}</span>` : '';
-    return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags}${marked}</span>${pin}`;
-  }
-  const noteName = (n: NoteMeta) => n.title || noteTitle(n.rel);
-  const notePath = (root: string, rel: string) => root.replace(/\/$/, '') + '/' + rel;
-  // The editor's arrows walk the list as the sidebar shows it, filter included.
-  function stepNote(root: string, rel: string, dir: 1 | -1): void {
-    const shown = shownNotes();
-    const pool = shown.some(n => n.rel === rel) ? shown : allNotes;
-    const at = pool.findIndex(n => n.rel === rel);
-    const next = at < 0 ? undefined : pool[at + dir];
-    if (!next) { toast(dir > 0 ? 'That is the last note' : 'That is the first note'); return; }
-    openNoteRel(root, next.rel);
-  }
-  // Rename keeps the file for a shared-store note (the title is a property) and renames the file otherwise.
-  // The list redraws once the disk answers, possibly under a new file name. Until it settles,
-  // focus that fell out of the list returns to this note's row, unless the person has moved on.
-  function keepFocusOnNote(rel: string): void {
-    const until = Date.now() + 1500;
-    const tick = () => {
-      const on = document.activeElement;
-      if (on && on !== document.body && !on.closest('#fe-nt-list')) return;
-      if (!on || on === document.body) ntList.querySelector<HTMLElement>(`.fe-nt-item[data-rel="${CSS.escape(rel)}"] .fe-si-link`)?.focus({ preventScroll: true });
-      if (Date.now() < until) setTimeout(tick, 100);
-    };
-    tick();
-  }
-
-  function renameNote(root: string, rel: string, reopen: boolean): void {
-    const row = els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === rel);
-    const label = row?.querySelector<HTMLElement>('.fe-nt-label');
-    if (!label) { toast('That note is not in the list. Clear the filter first.'); return; }
-    if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
-    row!.scrollIntoView({ block: 'nearest' });
-    const meta = allNotes.find(n => n.rel === rel);
-    label.textContent = meta ? noteName(meta) : noteTitle(rel);   // the box holds the whole title, every line of it
-    const back = () => { renderNotes(root); if (reopen) openNoteRel(root, rel); };
-    inlineEdit(label, val => {
-      // An emptied box means "never mind", not "call it untitled".
-      if (!val.trim()) { back(); return; }
-      notes.read(root, rel).then(async doc => {
-        // Rename puts the title where this note keeps it (its properties
-        // block, or else its first line). A note named after its title also
-        // takes the new title's file name, moved first so a name already
-        // taken changes nothing; a note whose name is its id keeps it.
-        const to = nameIsId(rel) ? rel : rel.replace(/[^/]+$/, slugForTitle(val));
-        if (to.toLowerCase() !== rel.toLowerCase() && allNotes.some(n => n.rel.toLowerCase() === to.toLowerCase())) {
-          toast(`A note named ${to.split('/').pop()} already exists. Pick another title.`);
-          back();
-          return;
-        }
-        let now = rel;
-        if (to !== rel) { await notes.rename(root, rel, to); now = to; }
-        const titled = retitle(doc.text, val);
-        if (titled !== null) await notes.write(root, now, titled, doc.mtime);
-        refreshNotes();
-        if (reopen) openNoteRel(root, now); else keepFocusOnNote(now);
-      }).catch((err: NotesError) => toast(errorText(err, 'Renaming the note')));
-    }, back);
-  }
-  async function deleteNote(root: string, rel: string): Promise<void> {
-    // Words typed in the last moment go with the note, so Undo brings them back too.
-    if (editingRel() === rel) {
-      const open = await settleNote();
-      if (open && !open.ok) { toast('Not moved: its last words are not saved yet'); return; }
-      if (open) { rel = open.rel; open.close(); }
-    }
-    notes.delete(root, rel).then(r => {
-      void collapseOut(ntList.querySelector<HTMLElement>(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(refreshNotes);
-      toast('Moved to .trash', 6000, { label: 'Undo', run: () => {
-        notes.restore(root, r.trashed, rel).then(() => { refreshNotes(); toast('Put back'); })
-          .catch((err: NotesError) => toast(errorText(err, 'Putting the note back')));
-      } });
-    }).catch((err: NotesError) => toast(errorText(err, 'Moving the note to .trash')));
-  }
-  /// A second note with the same words, tags, colour and link, named from its title and opened for editing.
-  async function duplicateNote(root: string, rel: string): Promise<void> {
-    try {
-      const doc = await notes.read(root, rel);
-      const text = duplicateText(doc.text);
-      const base = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, '');
-      const to = await createFree(root, base, text);
-      refreshNotes(); toast('Duplicated'); openNoteRel(root, to);
-    } catch (err) { toast(errorText(err as NotesError, 'Duplicating the note')); }
-  }
-  function openNoteRel(root: string, rel: string): void {
-    const actions: NoteActions = {
-      step: (r, dir) => stepNote(root, r, dir),
-      // The editor's scrim covers the sidebar, so close the editor, rename in the list, then reopen the note.
-      rename: r => { void settleNote().then(open => {
-        if (open && !open.ok) { toast('Not renamed: its last words are not saved yet'); return; }
-        open?.close();
-        renameNote(root, open?.rel ?? r, true);
-      }); },
-      del: r => void deleteNote(root, r),
-    };
-    notes.read(root, rel).then(doc => openNote(root, doc, refreshNotes, actions))
-      .catch((err: NotesError) => toast(errorText(err, 'Opening the note')));
-  }
-  app.editNoteProps = (rel, anchor) => { const root = notesRoot(); if (root) openProps(root, rel, anchor); };
-  function openProps(root: string, rel: string, anchor: HTMLElement): void {
-    notes.read(root, rel).then(doc => openPropsMenu(anchor, readProps(rel, doc.text), async c => {
-      const cur = await notes.read(root, rel);
-      const next = applyChange(cur.text, c);
-      if (frontmatterDrift(cur.text, next, changedKeys(c)).length) { toast('Not saved: that would change other properties'); return; }
-      try { await notes.write(root, rel, next, cur.mtime); } catch (err) { toast(errorText(err, 'Saving the change')); return; }
-      refreshNotes();
-      return readProps(rel, next);
-    })).catch((err: NotesError) => toast(errorText(err, 'Reading the note')));
-  }
-
-  // Right-click menu on a note row; the same actions the keys and the hover buttons carry.
-  const ntMenu = document.createElement('div');
-  ntMenu.id = 'fe-nt-ctx';
-  ntMenu.className = 'fe-ctx';
-  let ntLayer: Layer | null = null;
-  const closeNtMenu = () => ntLayer?.close('pick');
-  function openNtMenu(root: string, item: HTMLElement, x: number, y: number): void {
-    const rel = item.dataset.rel!;
-    ntMenu.innerHTML = [
-      `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span>${keyCap('side-open', 'fe-ctx-key', 'span')}</div>`,
-      `<div class="row fe-ctx-item" data-act="tab">${UI_ICON.tab}<span>Open in a page tab</span></div>`,
-      `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span>${keyCap('side-rename', 'fe-ctx-key', 'span')}</div>`,
-      `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span>${keyCap('side-props', 'fe-ctx-key', 'span')}</div>`,
-      `<div class="row fe-ctx-item" data-act="duplicate">${UI_ICON.copy}<span>Duplicate</span></div>`,
-      `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send…</span></div>`,
-      `<div class="row fe-ctx-item" data-act="pi">${UI_ICON.tab}<span>Show on the Pi screen</span></div>`,
-      `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span></div>`,
-      `<div class="row fe-ctx-item" data-act="cp-title">${UI_ICON.copy}<span>Copy title</span></div>`,
-      `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
-      `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
-      `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
-      ...(onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`]),
-      `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap('side-remove', 'fe-ctx-key', 'span')}</div>`,
-    ].join('');
-    ntMenu.dataset.rel = rel;
-    ntMenu.dataset.root = root;
-    ntLayer = openLayer(ntMenu, { kind: 'popover', place: 'point', point: { x, y }, origin: item, role: 'menu', group: 'menu' });
-  }
-  ntMenu.addEventListener('click', e => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>('.fe-ctx-item');
-    if (!item) return;
-    const { rel, root } = ntMenu.dataset as { rel: string; root: string };
-    closeNtMenu();
-    const row = els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === rel);
-    const meta = allNotes.find(n => n.rel === rel);
-    switch (item.dataset.act) {
-      case 'open': openNoteRel(root, rel); break;
-      case 'tab': app.strip.go(notePath(root, rel)); break;
-      case 'rename': renameNote(root, rel, false); break;
-      case 'props': if (row) openProps(root, rel, row.querySelector<HTMLElement>('.fe-nt-props')!); break;
-      case 'cp-path': void copyToClipboard(notePath(root, rel)).then(ok => toast(ok ? 'Copied path' : 'Copy failed')); break;
-      case 'cp-title': void copyToClipboard(meta ? noteName(meta) : noteTitle(rel)).then(ok => toast(ok ? 'Copied title' : 'Copy failed')); break;
-      case 'cp-link': void copyLink(notePath(root, rel), toast); break;
-      case 'cp-text': case 'cp-all': {
-        const all = item.dataset.act === 'cp-all';
-        void notes.read(root, rel).then(doc => {
-          const body = splitNote(doc.text).body.replace(/^\n+/, '').replace(/\s+$/, '');
-          const title = meta ? noteName(meta) : noteTitle(rel, doc.text);
-          return copyToClipboard(all ? [title, body].filter(Boolean).join('\n\n') : body);
-        }).then(ok => toast(ok ? (all ? 'Copied title and text' : 'Copied text') : 'Copy failed'))
-          .catch((err: NotesError) => toast(errorText(err, 'Reading the note')));
-        break;
-      }
-      case 'duplicate': void duplicateNote(root, rel); break;
-      case 'ow:finder': runOpenWith('ow:finder', notePath(root, rel), [], toast); break;
-      case 'pi':
-        toast('Sending to the Pi…');
-        notes.piShow(root, rel).then(r => toast(r.message)).catch((err: NotesError) => toast(errorText(err, 'Showing on the Pi')));
-        break;
-      case 'send':
-        // One explicit click puts the note's words in the system share menu; nothing here wakes an agent.
-        void notes.read(root, rel).then(async doc => {
-          const body = splitNote(doc.text).body.replace(/^\n+/, '').replace(/\s+$/, '');
-          const title = meta ? noteName(meta) : noteTitle(rel, doc.text);
-          const text = [title, body].filter(Boolean).join('\n\n');
-          if (typeof navigator.share === 'function') {
-            try { await navigator.share({ title, text }); } catch (e) { if ((e as Error).name !== 'AbortError') toast('Sharing failed'); }
-          } else toast(await copyToClipboard(text) ? 'This browser has no share menu, so the note’s text was copied' : 'This browser has no share menu');
-        }).catch((err: NotesError) => toast(errorText(err, 'Reading the note')));
-        break;
-      case 'delete': deleteNote(root, rel); break;
-    }
-  });
-
   function attachNoteEvents(root: string): void {
     els('.fe-nt-item', ntList).forEach(item => {
       const rel = item.dataset.rel!;
@@ -1064,8 +563,7 @@ export function initSidebar(app: App): void {
         e.preventDefault();
         if (e.detail > 1) return;   // a double-click renames; ignore the second click
         // Defer the editor open so a double-click can cancel it and rename.
-        if (clickTimer) clearTimeout(clickTimer);
-        clickTimer = setTimeout(() => { clickTimer = null; openNoteRel(root, rel); }, 250);
+        afterClick.run(() => acts.open(root, rel));
       });
       item.addEventListener('contextmenu', e => {
         e.preventDefault();
@@ -1073,15 +571,15 @@ export function initSidebar(app: App): void {
       });
       item.querySelector<HTMLElement>('.fe-nt-label')!.addEventListener('dblclick', e => {
         e.preventDefault(); e.stopPropagation();
-        renameNote(root, rel, false);
+        acts.rename(root, rel, false);
       });
       item.querySelector('.fe-rm-btn')!.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation();
-        deleteNote(root, rel);
+        void acts.remove(root, rel);
       });
       item.querySelector<HTMLElement>('.fe-nt-props')!.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation();
-        openProps(root, rel, e.currentTarget as HTMLElement);
+        acts.props(root, rel, e.currentTarget as HTMLElement);
       });
       item.querySelector('.fe-nt-tab')!.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation();
@@ -1089,35 +587,10 @@ export function initSidebar(app: App): void {
       });
     });
   }
-  function makeNote(copyPath: boolean): void {
-    const root = notesRoot();
-    if (!root) { app.openSettings('notes'); el<HTMLInputElement>('fe-st-notes-root').focus(); return; }
-    const d = new Date(), two = (n: number) => String(n).padStart(2, '0');
-    const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-    createFree(root, `untitled-${stamp}`, '')
-      .then(async rel => {
-        if (copyPath) toast(await copyToClipboard(notePath(root, rel)) ? 'Made a new note and copied its path' : 'Made a new note; copying its path failed');
-        openNoteRel(root, rel);
-      })
-      .catch((err: NotesError) => toast(errorText(err, 'Making the note')));
-  }
-  app.newNote = () => makeNote(false);
-  app.newNoteCopyPath = () => makeNote(true);
-  /// A new note holding whatever text is on the clipboard, named from its first line, opened for editing.
-  app.newNoteFromClipboard = () => {
-    const root = notesRoot();
-    if (!root) { app.openSettings('notes'); return; }
-    void (async () => {
-      let raw = '';
-      try { raw = await navigator.clipboard.readText(); } catch { /* blocked: say so below */ }
-      const made = clipboardNote(raw);
-      if (!made) { toast('The clipboard has no text to save'); return; }
-      try {
-        const to = await createFree(root, made.base, made.text);
-        refreshNotes(); toast('Saved the clipboard as a note'); openNoteRel(root, to);
-      } catch (err) { toast(errorText(err as NotesError, 'Making the note')); }
-    })();
-  };
+  app.editNoteProps = (rel, anchor) => { const root = notesRoot(); if (root) acts.props(root, rel, anchor); };
+  app.newNote = () => acts.make(false);
+  app.newNoteCopyPath = () => acts.make(true);
+  app.newNoteFromClipboard = acts.fromClipboard;
   app.pickNotesFolder = () => {
     notes.pick(notesRoot() || undefined).then(root => {
       if (!root) return;   // cancelled
@@ -1131,47 +604,14 @@ export function initSidebar(app: App): void {
   refreshNotes();
   // Another folder chosen in another tab: main.ts has taken the setting, and the list follows it.
   onKvChange(k => { if (k === SETTINGS_KEY && !still(notesOf)) refreshNotes(); });
-  // The sync state above the notes, in a word or a count. A conflict is a way to the note that has it.
-  const ntWhere = el('fe-nt-where');
-  let syncTimer: ReturnType<typeof setTimeout> | null = null;
-  const paintSync = (): void => {
-    const root = notesRoot();
-    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-    if (!root) { ntWhere.hidden = true; return; }
-    notes.syncState(root).then(r => {
-      if (!still(root)) return;
-      const v = describeSync(r);
-      const torn = allNotes.filter(n => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? '' : 's'}` : '';
-      ntWhere.hidden = false; ntWhere.dataset.state = more ? 'trouble' : v.level;
-      ntWhere.innerHTML = torn.length
-        ? `<button type="button" class="btn" data-size="sm" title="Open the note and choose a version">${UI_ICON.versions}<span>${esc([more, v.text].filter(Boolean).join(' · '))}</span></button>`
-        : `<span title="${esc(v.why)}">${esc(v.text)}</span>`;
-      ntWhere.querySelector('button')?.addEventListener('click', () => openNoteRel(root, torn[0].rel));
-    }, () => { ntWhere.hidden = false; ntWhere.dataset.state = 'off'; ntWhere.innerHTML = '<span title="No answer from the notes helper">Sync unknown</span>'; });
-    syncTimer = setTimeout(paintSync, 60_000);
-  };
+  const paintSync = noteSync(shared, acts);
   app.paintSync = paintSync;
   startSavedSync({ refresh: refreshSaved, toast: (m, ms, a) => toast(m, ms, a) });
   // A place saved or a tag changed in another tab shows here without a reload.
   // A key that was removed (a reset, an import) is left alone: reading Saved
   // while it is absent would rebuild it from the old rows and write that back.
   onKvChange(k => { if ((k === SAVED_KEY || k === TAGS_KEY) && kvGet(k) !== null) refreshSaved(); });
-  // One plain line under the Saved filter: where this list is kept, and what is wrong when it cannot reach the folder.
-  const svWhere = el('fe-sv-where');
-  const paintWhere = () => {
-    const { where, why, clashes, backup } = savedWhere();
-    svWhere.hidden = where === 'unknown';
-    svWhere.dataset.state = where;
-    const two = clashes ? ` · ${clashes} to settle` : '';
-    const back = backup ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-back" title="Rows from before the move, beside today's">${UI_ICON.versions}<span>Restore rows</span></button>` : '';
-    svWhere.innerHTML = where === 'folder' ? `In your notes folder${two}${back}`
-      : where === 'unreachable' ? `<span title="${esc(why)}">Last copy: folder not answering</span>`
-      : `<span title="${esc(why)}">Only in this browser</span>${why.includes('moved back') ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-on" title="Keep Saved in the notes folder">${UI_ICON.notes}<span>Move to Notes</span></button>` : ''}`;
-    document.getElementById('fe-sv-where-on')?.addEventListener('click', () => void enableSavedFolder());
-    document.getElementById('fe-sv-where-back')?.addEventListener('click', () => void restoreBackup());
-  };
-  onSavedWhere(paintWhere);
-  paintWhere();
+  showSavedWhere();
 
   // Sidebar rows are bookmarks: a plain click switches to the strip tab that
   // already holds the place, or keeps a new one, and goes there. Crumbs and
@@ -1191,8 +631,7 @@ export function initSidebar(app: App): void {
       if (e.detail > 1) return;
       if (a.closest('.fe-pl-item')) {
         // A Saved row renames on double-click; defer the go so a rename cancels it.
-        if (clickTimer) clearTimeout(clickTimer);
-        clickTimer = setTimeout(() => { clickTimer = null; app.strip.go(path); }, 250);
+        afterClick.run(() => app.strip.go(path));
       } else {
         app.strip.go(path);
       }

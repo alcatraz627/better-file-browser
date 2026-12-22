@@ -41466,40 +41466,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     document.addEventListener("pointerdown", hideHints, true);
   }
 
-  // src/sync-state.ts
-  var STALE_SECONDS = 10 * 60;
-  var plural2 = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-  function ago4(seconds) {
-    const m = Math.floor(seconds / 60);
-    if (m < 1) return "just now";
-    if (m < 60) return `${m} min ago`;
-    const h = Math.floor(m / 60);
-    if (h < 48) return `${h} h ago`;
-    return `${Math.floor(h / 24)} d ago`;
-  }
-  function describeSync(r) {
-    const none2 = { clashes: 0, cameBack: [] };
-    if (!r.repo) return { level: "off", text: "This Mac only", why: "The notes folder is not in a synced repository", ...none2 };
-    const s = r.state;
-    if (!s) return { level: "off", text: "Not syncing", why: "No report from Switchboard for this folder", ...none2 };
-    if (s.unreadable) return { level: "trouble", text: "Sync status damaged", why: "The state file Switchboard writes is unreadable", ...none2 };
-    const at2 = s.at ? Date.parse(s.at) / 1e3 : NaN;
-    const clashes2 = s.clashes ?? 0, cameBack = s.cameBack ?? [];
-    if (!isFinite(at2) || r.now - at2 > STALE_SECONDS) {
-      return { level: "off", text: "Not syncing", why: `${isFinite(at2) ? `Last report ${ago4(r.now - at2)}. ` : ""}Notes still save on this Mac`, clashes: clashes2, cameBack };
-    }
-    if (s.ok === false) return { level: "trouble", text: "Sync failed", why: s.problem || "No reason given", clashes: clashes2, cameBack };
-    const parts2 = [
-      clashes2 ? plural2(clashes2, "conflict") : "",
-      s.behind ? `${s.behind} to receive` : "",
-      s.ahead ? `${s.ahead} to send` : "",
-      cameBack.length ? `${cameBack.length} restored` : ""
-    ].filter(Boolean);
-    const why = [clashes2 ? "Same note changed on two devices" : "", cameBack.length ? "Deleted here, edited on another device" : ""].filter(Boolean).join(". ");
-    if (!parts2.length) return { level: "ok", text: `Synced ${ago4(r.now - at2)}`, why, clashes: clashes2, cameBack };
-    return { level: clashes2 ? "trouble" : "waiting", text: parts2.join(" \xB7 "), why: why || `Synced ${ago4(r.now - at2)}`, clashes: clashes2, cameBack };
-  }
-
   // src/saved-files.ts
   function placeUrl(path) {
     if (isWebPath(path)) return path;
@@ -41880,8 +41846,769 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return pullSavedNow();
   }
 
-  // src/sidebar.ts
+  // src/inline-edit.ts
+  function inlineEdit(target, ended, onSave, onCancel) {
+    const orig = target.textContent || "";
+    target.contentEditable = "true";
+    target.classList.add("editing");
+    target.focus();
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    let done = false;
+    const finish2 = (save2) => {
+      if (done) return;
+      done = true;
+      const val = (target.textContent || "").trim();
+      target.contentEditable = "false";
+      target.classList.remove("editing");
+      if (save2 && val !== orig) onSave(val);
+      else onCancel?.();
+      ended();
+    };
+    const holder = target.closest("[data-path],[data-rel]");
+    const rowKey = holder?.dataset.path ? `[data-path="${CSS.escape(holder.dataset.path)}"]` : holder?.dataset.rel ? `[data-rel="${CSS.escape(holder.dataset.rel)}"]` : "";
+    const backToRow = () => setTimeout(() => {
+      const on = document.activeElement;
+      if (rowKey && (!on || on === document.body)) document.querySelector(`#fe-lenses ${rowKey} .fe-si-link, #fe-lenses ${rowKey}.fe-si-link`)?.focus({ preventScroll: true });
+    }, 60);
+    target.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finish2(true);
+        backToRow();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        target.textContent = orig;
+        finish2(false);
+        backToRow();
+      }
+      e.stopPropagation();
+    });
+    target.addEventListener("blur", () => finish2(true), { once: true });
+  }
+
+  // src/note-rows.ts
+  var noteName = (n) => n.title || noteTitle(n.rel);
+  var notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
+  var LANES_FOLDED = /* @__PURE__ */ new Set(["agents", "expired"]);
+  var laneOpen = (key, folds3) => LANES_FOLDED.has(key) ? folds3.has(key) : !folds3.has(key);
+  function noteRowText(n) {
+    const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
+    const hued = (n.tags ?? []).filter((t) => colour2.has(t));
+    const tags2 = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags.map((t) => "#" + t).join("  "))}">${hued.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour2.get(t))}"></i><b>${esc(t)}</b></span>`).join("")}</span>` : "";
+    const pin = n.pinned ? `<span class="fe-nt-pin" title="Pinned">${UI_ICON.pin}</span>` : "";
+    const rs = reminderState(n);
+    const marks = [
+      n.agent ? `<span class="fe-nt-mark agent" title="By ${esc(n.agent)}">${UI_ICON.ai}</span>` : "",
+      rs !== "none" ? `<span class="fe-nt-mark rem${rs === "missed" ? " missed" : ""}" title="${rs === "missed" ? "Missed" : "Reminder"} ${esc(whenShort(n.remindAt))}${n.remindOn === "phone" ? ", on the phone" : ""}">${UI_ICON.clock}</span>` : "",
+      n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : ""
+    ].join("");
+    const marked3 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
+    return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags2}${marked3}</span>${pin}`;
+  }
+  function noteRows(shown3, o) {
+    const row4 = (n) => {
+      const c = colorName(n.color);
+      return `
+        <div class="row fe-bm-item fe-nt-item${n.pinned ? " pinned" : ""}${c ? " coloured" : ""}${(n.tags ?? []).length || n.agent || n.url || n.remindAt ? " two" : ""}" data-rel="${esc(n.rel)}"${c ? ` style="--c:var(--nc-${c})"` : ""}${o.filtering ? "" : ' draggable="true"'}>
+          ${o.filtering ? "" : `<span class="fe-drag-h" aria-hidden="true">${PI.drag}</span>`}
+          <a href="${esc(fileHref(o.root + "/" + n.rel))}" class="fe-si-link" title="${esc(n.rel)}">
+            ${PI.docs ?? PI.folder}${noteRowText(n)}${o.hits.has(n.rel) ? `<span class="fe-nt-hit" title="${esc(o.hits.get(n.rel))}">${esc(o.hits.get(n.rel))}</span>` : ""}
+          </a>
+          <span class="fe-nt-acts">
+            <button class="btn fe-nt-props" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Colour, pin and tags" aria-label="Colour, pin and tags for ${esc(n.title || noteTitle(n.rel))}">${UI_ICON.palette}</button>
+            <button class="btn fe-nt-tab" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Open in a page tab" aria-label="Open ${esc(n.title || noteTitle(n.rel))} in a page tab">${UI_ICON.tab}</button>
+            <button class="btn fe-rm-btn" data-icon data-size="sm" data-tone="danger" data-rel="${esc(n.rel)}" title="Move to .trash" aria-label="Move ${esc(n.title || noteTitle(n.rel))} to .trash">${UI_ICON.trash}</button>
+          </span>
+        </div>`;
+    };
+    const pinned = shown3.filter((n) => n.pinned);
+    const lane = (n) => !n.pinned && (n.agent ? "agents" : isExpired(n) ? "expired" : "");
+    const agents = shown3.filter((n) => lane(n) === "agents"), expired = shown3.filter((n) => lane(n) === "expired");
+    const rest = shown3.filter((n) => !n.pinned && !lane(n));
+    const folded = o.folds;
+    const group = (key, label, list4) => {
+      const open2 = laneOpen(key, folded) || o.filtering;
+      return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list4.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list4.map(row4).join("")}</div>`;
+    };
+    if (!(pinned.length || agents.length || expired.length)) return shown3.map(row4).join("");
+    return (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "");
+  }
+
+  // src/note-acts.ts
+  function noteActs(o, w) {
+    function stepNote(root2, rel, dir2) {
+      const shown3 = o.shown();
+      const pool = shown3.some((n) => n.rel === rel) ? shown3 : o.all();
+      const at2 = pool.findIndex((n) => n.rel === rel);
+      const next = at2 < 0 ? void 0 : pool[at2 + dir2];
+      if (!next) {
+        o.toast(dir2 > 0 ? "That is the last note" : "That is the first note");
+        return;
+      }
+      openNoteRel(root2, next.rel);
+    }
+    function keepFocusOnNote(rel) {
+      const until = Date.now() + 1500;
+      const tick2 = () => {
+        const on = document.activeElement;
+        if (on && on !== document.body && !on.closest("#fe-nt-list")) return;
+        if (!on || on === document.body) o.list.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"] .fe-si-link`)?.focus({ preventScroll: true });
+        if (Date.now() < until) setTimeout(tick2, 100);
+      };
+      tick2();
+    }
+    function renameNote(root2, rel, reopen) {
+      const row4 = els(".fe-nt-item", o.list).find((i3) => i3.dataset.rel === rel);
+      const label = row4?.querySelector(".fe-nt-label");
+      if (!label) {
+        o.toast("That note is not in the list. Clear the filter first.");
+        return;
+      }
+      w.beforeRename();
+      row4.scrollIntoView({ block: "nearest" });
+      const meta = o.all().find((n) => n.rel === rel);
+      label.textContent = meta ? noteName(meta) : noteTitle(rel);
+      const back = () => {
+        o.render(root2);
+        if (reopen) openNoteRel(root2, rel);
+      };
+      inlineEdit(label, w.edited, (val) => {
+        if (!val.trim()) {
+          back();
+          return;
+        }
+        notes.read(root2, rel).then(async (doc) => {
+          const to = nameIsId(rel) ? rel : rel.replace(/[^/]+$/, slugForTitle(val));
+          if (to.toLowerCase() !== rel.toLowerCase() && o.all().some((n) => n.rel.toLowerCase() === to.toLowerCase())) {
+            o.toast(`A note named ${to.split("/").pop()} already exists. Pick another title.`);
+            back();
+            return;
+          }
+          let now2 = rel;
+          if (to !== rel) {
+            await notes.rename(root2, rel, to);
+            now2 = to;
+          }
+          const titled = retitle(doc.text, val);
+          if (titled !== null) await notes.write(root2, now2, titled, doc.mtime);
+          o.refresh();
+          if (reopen) openNoteRel(root2, now2);
+          else keepFocusOnNote(now2);
+        }).catch((err) => o.toast(errorText(err, "Renaming the note")));
+      }, back);
+    }
+    async function deleteNote(root2, rel) {
+      if (editingRel() === rel) {
+        const open2 = await settleNote();
+        if (open2 && !open2.ok) {
+          o.toast("Not moved: its last words are not saved yet");
+          return;
+        }
+        if (open2) {
+          rel = open2.rel;
+          open2.close();
+        }
+      }
+      notes.delete(root2, rel).then((r) => {
+        void collapseOut(o.list.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(o.refresh);
+        o.toast("Moved to .trash", 6e3, { label: "Undo", run: () => {
+          notes.restore(root2, r.trashed, rel).then(() => {
+            o.refresh();
+            o.toast("Put back");
+          }).catch((err) => o.toast(errorText(err, "Putting the note back")));
+        } });
+      }).catch((err) => o.toast(errorText(err, "Moving the note to .trash")));
+    }
+    async function duplicateNote(root2, rel) {
+      try {
+        const doc = await notes.read(root2, rel);
+        const text2 = duplicateText(doc.text);
+        const base5 = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, "");
+        const to = await createFree(root2, base5, text2);
+        o.refresh();
+        o.toast("Duplicated");
+        openNoteRel(root2, to);
+      } catch (err) {
+        o.toast(errorText(err, "Duplicating the note"));
+      }
+    }
+    function openNoteRel(root2, rel) {
+      const actions = {
+        step: (r, dir2) => stepNote(root2, r, dir2),
+        // The editor's scrim covers the sidebar, so close the editor, rename in the list, then reopen the note.
+        rename: (r) => {
+          void settleNote().then((open2) => {
+            if (open2 && !open2.ok) {
+              o.toast("Not renamed: its last words are not saved yet");
+              return;
+            }
+            open2?.close();
+            renameNote(root2, open2?.rel ?? r, true);
+          });
+        },
+        del: (r) => void deleteNote(root2, r)
+      };
+      notes.read(root2, rel).then((doc) => openNote(root2, doc, o.refresh, actions)).catch((err) => o.toast(errorText(err, "Opening the note")));
+    }
+    function openProps(root2, rel, anchor) {
+      notes.read(root2, rel).then((doc) => openPropsMenu(anchor, readProps(rel, doc.text), async (c) => {
+        const cur = await notes.read(root2, rel);
+        const next = applyChange(cur.text, c);
+        if (frontmatterDrift(cur.text, next, changedKeys(c)).length) {
+          o.toast("Not saved: that would change other properties");
+          return;
+        }
+        try {
+          await notes.write(root2, rel, next, cur.mtime);
+        } catch (err) {
+          o.toast(errorText(err, "Saving the change"));
+          return;
+        }
+        o.refresh();
+        return readProps(rel, next);
+      })).catch((err) => o.toast(errorText(err, "Reading the note")));
+    }
+    function makeNote(copyPath) {
+      const root2 = o.root();
+      if (!root2) {
+        w.openSettings("notes");
+        el("fe-st-notes-root").focus();
+        return;
+      }
+      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
+      const stamp = `${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}${two2(d.getHours())}${two2(d.getMinutes())}${two2(d.getSeconds())}`;
+      createFree(root2, `untitled-${stamp}`, "").then(async (rel) => {
+        if (copyPath) o.toast(await copyToClipboard(notePath(root2, rel)) ? "Made a new note and copied its path" : "Made a new note; copying its path failed");
+        openNoteRel(root2, rel);
+      }).catch((err) => o.toast(errorText(err, "Making the note")));
+    }
+    const fromClipboard = () => {
+      const root2 = o.root();
+      if (!root2) {
+        w.openSettings("notes");
+        return;
+      }
+      void (async () => {
+        let raw = "";
+        try {
+          raw = await navigator.clipboard.readText();
+        } catch {
+        }
+        const made = clipboardNote(raw);
+        if (!made) {
+          o.toast("The clipboard has no text to save");
+          return;
+        }
+        try {
+          const to = await createFree(root2, made.base, made.text);
+          o.refresh();
+          o.toast("Saved the clipboard as a note");
+          openNoteRel(root2, to);
+        } catch (err) {
+          o.toast(errorText(err, "Making the note"));
+        }
+      })();
+    };
+    return { open: openNoteRel, rename: renameNote, remove: deleteNote, duplicate: duplicateNote, props: openProps, make: makeNote, fromClipboard };
+  }
+
+  // src/note-drag.ts
+  function noteDrag(o) {
+    let ntDrag = null;
+    const clearDropMarks = () => els(".drop-before, .drop-after, .drop-in", o.list).forEach((x2) => x2.classList.remove("drop-before", "drop-after", "drop-in"));
+    function drop2(root2, rel, toPinned, beforeRel, after) {
+      const src = o.all().find((n) => n.rel === rel);
+      if (!src) return;
+      const group = o.all().filter((n) => !!n.pinned === toPinned && n.rel !== rel);
+      const t = beforeRel ? group.findIndex((n) => n.rel === beforeRel) : -1;
+      const order = [...group];
+      order.splice(t < 0 ? 0 : t + (after ? 1 : 0), 0, src);
+      const writes = arrangeWrites(order, rel);
+      const pinChange = !!src.pinned !== toPinned;
+      if (!pinChange && order.every((n, i3) => n === o.all().filter((m) => !!m.pinned === toPinned)[i3])) return;
+      o.set(sharedOrder(o.all().map((n) => {
+        const pos = writes.get(n.rel);
+        return pos || n.rel === rel && pinChange ? { ...n, ...pos ? { pos } : {}, ...n.rel === rel ? { pinned: toPinned } : {} } : n;
+      })));
+      o.render(root2);
+      if (pinChange) o.toast(toPinned ? "Pinned" : "Unpinned");
+      const rels = [.../* @__PURE__ */ new Set([...writes.keys(), ...pinChange ? [rel] : []])];
+      arranging++;
+      arrangeChain = arrangeChain.then(async () => {
+        for (const r of rels) {
+          const cur = await notes.read(root2, r);
+          let next = cur.text;
+          if (writes.has(r)) next = setPos(next, writes.get(r));
+          if (r === rel && pinChange) next = setPinned(next, toPinned);
+          if (frontmatterDrift(cur.text, next, ["pos", "pinned"]).length) throw new Error("that would change other properties");
+          await notes.write(root2, r, next, cur.mtime);
+        }
+      }).catch((err) => {
+        o.toast(errorText(err, "Saving the new order"));
+      }).finally(() => {
+        if (--arranging === 0) o.refresh();
+      });
+    }
+    let arrangeChain = Promise.resolve();
+    let arranging = 0;
+    o.list.addEventListener("dragstart", (e) => {
+      const item2 = e.target.closest('.fe-nt-item[draggable="true"]');
+      if (!item2) return;
+      ntDrag = item2.dataset.rel;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", ntDrag);
+      setTimeout(() => item2.classList.add("dragging"), 0);
+      if (!o.list.querySelector('.fe-nt-grp[data-grp="pinned"]')) {
+        o.list.insertAdjacentHTML("afterbegin", `<div class="fe-nt-pinzone"><span class="fe-nt-grp-pin">${UI_ICON.pin}</span><span>Drop here to pin</span></div>`);
+      }
+    });
+    o.list.addEventListener("dragend", () => {
+      ntDrag = null;
+      clearDropMarks();
+      els(".dragging", o.list).forEach((x2) => x2.classList.remove("dragging"));
+      o.list.querySelector(".fe-nt-pinzone")?.remove();
+    });
+    const dropAt = (e) => {
+      const t = e.target;
+      const row4 = t.closest(".fe-nt-item");
+      if (row4) {
+        const r = row4.getBoundingClientRect();
+        return { el: row4, rel: row4.dataset.rel, pinned: row4.classList.contains("pinned"), after: e.clientY > r.top + r.height / 2 };
+      }
+      const head = t.closest(".fe-nt-grp, .fe-nt-pinzone");
+      if (head) return { el: head, rel: null, pinned: head.classList.contains("fe-nt-pinzone") || head.dataset.grp === "pinned", after: false };
+      return null;
+    };
+    o.list.addEventListener("dragover", (e) => {
+      if (!ntDrag) return;
+      const at2 = dropAt(e);
+      clearDropMarks();
+      if (!at2 || at2.rel === ntDrag) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      at2.el.classList.add(at2.rel ? at2.after ? "drop-after" : "drop-before" : "drop-in");
+    });
+    o.list.addEventListener("drop", (e) => {
+      if (!ntDrag) return;
+      e.preventDefault();
+      const at2 = dropAt(e), rel = ntDrag;
+      ntDrag = null;
+      clearDropMarks();
+      o.list.querySelector(".fe-nt-pinzone")?.remove();
+      if (at2 && at2.rel !== rel) drop2(o.root(), rel, at2.pinned, at2.rel, at2.after);
+    });
+    return {
+      /** Move a note to stand before or after another, or to the top of a group. */
+      drop: drop2,
+      /** A note is in the air, so the list must not be redrawn under it. */
+      dragging: () => !!ntDrag,
+      /** A new order is still being written, so a listing would see half of it. */
+      writing: () => arranging > 0
+    };
+  }
+
+  // src/note-menu.ts
+  function noteMenu(o, acts, go2) {
+    const ntMenu = document.createElement("div");
+    ntMenu.id = "fe-nt-ctx";
+    ntMenu.className = "fe-ctx";
+    let ntLayer = null;
+    const closeNtMenu = () => ntLayer?.close("pick");
+    function openNtMenu(root2, item2, x2, y) {
+      const rel = item2.dataset.rel;
+      ntMenu.innerHTML = [
+        `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span>${keyCap("side-open", "fe-ctx-key", "span")}</div>`,
+        `<div class="row fe-ctx-item" data-act="tab">${UI_ICON.tab}<span>Open in a page tab</span></div>`,
+        `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span>${keyCap("side-rename", "fe-ctx-key", "span")}</div>`,
+        `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span>${keyCap("side-props", "fe-ctx-key", "span")}</div>`,
+        `<div class="row fe-ctx-item" data-act="duplicate">${UI_ICON.copy}<span>Duplicate</span></div>`,
+        `<div class="fe-ctx-sep"></div>`,
+        `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send\u2026</span></div>`,
+        `<div class="row fe-ctx-item" data-act="pi">${UI_ICON.tab}<span>Show on the Pi screen</span></div>`,
+        `<div class="fe-ctx-sep"></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-title">${UI_ICON.copy}<span>Copy title</span></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
+        ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`],
+        `<div class="fe-ctx-sep"></div>`,
+        `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap("side-remove", "fe-ctx-key", "span")}</div>`
+      ].join("");
+      ntMenu.dataset.rel = rel;
+      ntMenu.dataset.root = root2;
+      ntLayer = openLayer(ntMenu, { kind: "popover", place: "point", point: { x: x2, y }, origin: item2, role: "menu", group: "menu" });
+    }
+    ntMenu.addEventListener("click", (e) => {
+      const item2 = e.target.closest(".fe-ctx-item");
+      if (!item2) return;
+      const { rel, root: root2 } = ntMenu.dataset;
+      closeNtMenu();
+      const row4 = els(".fe-nt-item", o.list).find((i3) => i3.dataset.rel === rel);
+      const meta = o.all().find((n) => n.rel === rel);
+      switch (item2.dataset.act) {
+        case "open":
+          acts.open(root2, rel);
+          break;
+        case "tab":
+          go2(notePath(root2, rel));
+          break;
+        case "rename":
+          acts.rename(root2, rel, false);
+          break;
+        case "props":
+          if (row4) acts.props(root2, rel, row4.querySelector(".fe-nt-props"));
+          break;
+        case "cp-path":
+          void copyToClipboard(notePath(root2, rel)).then((ok) => o.toast(ok ? "Copied path" : "Copy failed"));
+          break;
+        case "cp-title":
+          void copyToClipboard(meta ? noteName(meta) : noteTitle(rel)).then((ok) => o.toast(ok ? "Copied title" : "Copy failed"));
+          break;
+        case "cp-link":
+          void copyLink(notePath(root2, rel), o.toast);
+          break;
+        case "cp-text":
+        case "cp-all": {
+          const all2 = item2.dataset.act === "cp-all";
+          void notes.read(root2, rel).then((doc) => {
+            const body = splitNote(doc.text).body.replace(/^\n+/, "").replace(/\s+$/, "");
+            const title2 = meta ? noteName(meta) : noteTitle(rel, doc.text);
+            return copyToClipboard(all2 ? [title2, body].filter(Boolean).join("\n\n") : body);
+          }).then((ok) => o.toast(ok ? all2 ? "Copied title and text" : "Copied text" : "Copy failed")).catch((err) => o.toast(errorText(err, "Reading the note")));
+          break;
+        }
+        case "duplicate":
+          void acts.duplicate(root2, rel);
+          break;
+        case "ow:finder":
+          runOpenWith("ow:finder", notePath(root2, rel), [], o.toast);
+          break;
+        case "pi":
+          o.toast("Sending to the Pi\u2026");
+          notes.piShow(root2, rel).then((r) => o.toast(r.message)).catch((err) => o.toast(errorText(err, "Showing on the Pi")));
+          break;
+        case "send":
+          void notes.read(root2, rel).then(async (doc) => {
+            const body = splitNote(doc.text).body.replace(/^\n+/, "").replace(/\s+$/, "");
+            const title2 = meta ? noteName(meta) : noteTitle(rel, doc.text);
+            const text2 = [title2, body].filter(Boolean).join("\n\n");
+            if (typeof navigator.share === "function") {
+              try {
+                await navigator.share({ title: title2, text: text2 });
+              } catch (e2) {
+                if (e2.name !== "AbortError") o.toast("Sharing failed");
+              }
+            } else o.toast(await copyToClipboard(text2) ? "This browser has no share menu, so the note\u2019s text was copied" : "This browser has no share menu");
+          }).catch((err) => o.toast(errorText(err, "Reading the note")));
+          break;
+        case "delete":
+          void acts.remove(root2, rel);
+          break;
+      }
+    });
+    return openNtMenu;
+  }
+
+  // src/note-trash.ts
   var hiddenHistory = jsonPref("bfb-trash-hidden-v1", [], (v) => Array.isArray(v));
+  function noteTrash(o, hint) {
+    let trashOpen = false;
+    let trashed = [];
+    const trashBtn = el("fe-nt-trash");
+    function renderTrash(root2) {
+      hint.textContent = `Trash: ${trashed.length} deleted note${trashed.length !== 1 ? "s" : ""} in ${root2}/.trash`;
+      const head = `<div class="sect fe-nt-trash-head" data-level="group">${UI_ICON.trash}Trash<span class="fe-grp-n">${trashed.length}</span></div>`;
+      o.list.innerHTML = head + (trashed.length ? trashed.map((t) => `
+      <div class="row fe-bm-item fe-nt-trashed" data-trashed="${esc(t.trashed)}">
+        <span class="fe-si-link" title="${esc(t.name)}">${PI.docs ?? PI.folder}<span class="fe-nt-main"><span class="fe-nt-label">${midHtml(t.title || noteTitle(t.name))}</span><span class="fe-nt-when">Deleted ${t.history ? "elsewhere " : ""}${esc(whenText(t.deleted))}</span></span></span>
+        <button class="btn fe-nt-restore" data-size="sm" data-trashed="${esc(t.trashed)}" title="Put this note back in the notes folder" aria-label="Restore ${esc(t.title || noteTitle(t.name))}">${UI_ICON.reset}<span>Restore</span></button>
+        <button class="btn fe-nt-purge" data-icon data-size="sm" data-tone="danger" data-trashed="${esc(t.trashed)}" title="${t.history ? "Hide this note from the list (it stays in the folder history)" : "Remove this note for good (it goes to the macOS Trash)"}" aria-label="Remove ${esc(t.title || noteTitle(t.name))} for good">${UI_ICON.close}</button>
+      </div>`).join("") : emptyHtml("empty", "The trash is empty", { inline: true, hint: "Deleted notes wait here until you restore them" }));
+    }
+    function showTrash(root2, on) {
+      trashOpen = on;
+      trashBtn.classList.toggle("on", on);
+      el("fe-lens-notes").classList.toggle("trashing", on);
+      trashBtn.setAttribute("aria-pressed", String(on));
+      trashBtn.title = on ? "Back to the notes" : "Trash: notes you deleted";
+      if (!on) {
+        o.refresh();
+        return;
+      }
+      notes.trashList(root2).then((list4) => {
+        if (root2 !== o.root()) return;
+        const hide = hiddenHistory.get();
+        trashed = list4.filter((t) => !(t.history && hide.includes(t.trashed)));
+        if (trashOpen) renderTrash(root2);
+      }).catch((err) => o.toast(errorText(err, "Listing the trash")));
+    }
+    trashBtn.addEventListener("click", () => {
+      const root2 = o.root();
+      if (root2) showTrash(root2, !trashOpen);
+    });
+    o.list.addEventListener("click", (e) => {
+      const p = e.target.closest(".fe-nt-purge");
+      if (p) {
+        const root3 = o.root(), item3 = trashed.find((t) => t.trashed === p.dataset.trashed);
+        if (!root3 || !item3) return;
+        const gone = () => {
+          trashed = trashed.filter((t) => t !== item3);
+          if (trashOpen && root3 === o.root()) renderTrash(root3);
+        };
+        if (item3.history) {
+          hiddenHistory.set([...hiddenHistory.get(), item3.trashed]);
+          gone();
+          o.toast("Hidden from the list");
+        } else {
+          notes.purge(root3, item3.trashed).then(() => {
+            gone();
+            o.toast("Removed. It is in the macOS Trash if you change your mind");
+          }).catch((err) => o.toast(errorText(err, "Removing the note")));
+        }
+        return;
+      }
+      const b = e.target.closest(".fe-nt-restore");
+      if (!b) return;
+      const root2 = o.root(), item2 = trashed.find((t) => t.trashed === b.dataset.trashed);
+      if (!root2 || !item2) return;
+      notes.restore(root2, item2.trashed).then((r) => {
+        trashed = trashed.filter((t) => t !== item2);
+        if (trashOpen && root2 === o.root()) renderTrash(root2);
+        o.refresh();
+        o.toast(`Restored ${item2.title || noteTitle(r.rel)}`);
+      }).catch((err) => o.toast(errorText(err, "Restoring the note")));
+    });
+    return {
+      open: () => trashOpen,
+      /** The notes folder changed: what was listed belonged to the old one. True when the view had to close, which lists the notes. */
+      forget(root2) {
+        trashed = [];
+        if (trashOpen) {
+          showTrash(root2, false);
+          return true;
+        }
+        return false;
+      }
+    };
+  }
+
+  // src/saved-card.ts
+  function savedCard(list4, rawPath) {
+    const card5 = document.createElement("div");
+    card5.id = "fe-sv-card";
+    card5.hidden = true;
+    el("fe").append(card5);
+    let cardTimer = null, cardFor2 = null;
+    function hideCard() {
+      if (cardTimer) {
+        clearTimeout(cardTimer);
+        cardTimer = null;
+      }
+      card5.hidden = true;
+      cardFor2 = null;
+    }
+    function showCard(item2) {
+      const p = getSaved().find((x2) => x2.path === item2.dataset.path);
+      if (!p) return;
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
+      const home = homeDir(rawPath);
+      const where2 = isViewPath(p.path) ? "Saved view in " + p.path.split("#")[0] : p.path;
+      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour2.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
+      const r = item2.getBoundingClientRect();
+      card5.hidden = false;
+      raise(card5);
+      const h = card5.offsetHeight, w = card5.offsetWidth;
+      const sideRight = el("fe-side").getBoundingClientRect().right;
+      if (sideRight + 8 + w <= innerWidth - 8) {
+        card5.style.left = `${Math.round(sideRight + 8)}px`;
+        card5.style.top = `${Math.round(Math.max(8, Math.min(r.top - 4, innerHeight - h - 8)))}px`;
+      } else {
+        card5.style.left = `${Math.round(r.left + 24)}px`;
+        card5.style.top = `${Math.round(r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4)}px`;
+      }
+      cardFor2 = item2;
+    }
+    list4.addEventListener("pointerover", (e) => {
+      const item2 = e.target.closest(".fe-pl-item");
+      if (item2 === cardFor2) {
+        if (cardTimer) {
+          clearTimeout(cardTimer);
+          cardTimer = null;
+        }
+        return;
+      }
+      if (cardTimer) clearTimeout(cardTimer);
+      if (!item2 || item2.classList.contains("dragging") || item2.querySelector(".editing")) {
+        cardTimer = setTimeout(hideCard, 150);
+        return;
+      }
+      cardTimer = setTimeout(() => {
+        cardTimer = null;
+        hideCard();
+        showCard(item2);
+      }, card5.hidden ? 450 : 120);
+    });
+    list4.addEventListener("pointerleave", () => {
+      if (cardTimer) clearTimeout(cardTimer);
+      cardTimer = setTimeout(hideCard, 200);
+    });
+    list4.addEventListener("scroll", hideCard, true);
+    list4.addEventListener("pointerdown", hideCard);
+    list4.addEventListener("dragstart", hideCard);
+    return { hide: hideCard };
+  }
+
+  // src/saved-inside.ts
+  var listings = /* @__PURE__ */ new Map();
+  var namesIn2 = (path) => {
+    const hit = listings.get(path);
+    if (hit && Date.now() - hit.at < 6e4) return hit.names;
+    const href = fileHref(path);
+    const names2 = fetchFileText(href).then((t) => parseListing(t, href).map((e) => e.name)).catch(() => []);
+    listings.set(path, { at: Date.now(), names: names2 });
+    return names2;
+  };
+  var insideSaved = async (q2) => {
+    const words5 = q2.toLowerCase().split(/\s+/), found = /* @__PURE__ */ new Map();
+    await Promise.all(getSaved().filter((p) => p.path.endsWith("/") && !isViewPath(p.path) && !isWebPath(p.path)).map(async (p) => {
+      const name2 = (await namesIn2(p.path)).find((n) => words5.every((w) => n.toLowerCase().includes(w)));
+      if (name2) found.set(p.path, name2);
+    }));
+    return found;
+  };
+
+  // src/side-fold.ts
+  function foldSections(tooltips) {
+    const collapsedPref = setPref("bfb-sidebar-collapsed-v1");
+    const sections = els("#fe-side .fe-sec[data-collapse]");
+    const collapsed = () => collapsedPref.get();
+    const applyCollapsed = (keys2) => {
+      for (const section2 of sections) {
+        const key = section2.dataset.collapse;
+        const isCollapsed = keys2.has(key);
+        section2.classList.toggle("fe-collapsed", isCollapsed);
+        const toggle = section2.querySelector(".fe-sh-collapse");
+        const label = toggle.dataset.label;
+        toggle.setAttribute("aria-expanded", String(!isCollapsed));
+        toggle.setAttribute("aria-label", `${isCollapsed ? "Expand" : "Collapse"} ${label}`);
+        if (tooltips) toggle.title = `${isCollapsed ? "Expand" : "Collapse"} ${label}`;
+        else toggle.removeAttribute("title");
+      }
+    };
+    for (const section2 of sections) {
+      const header2 = section2.querySelector(":scope > .fe-sh");
+      const labelNode = header2.querySelector(".fe-sh-label");
+      const label = labelNode.textContent.trim();
+      const key = section2.dataset.collapse;
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "fe-sh-collapse";
+      toggle.id = `fe-sec-toggle-${key}`;
+      toggle.dataset.label = label;
+      toggle.innerHTML = DISCLOSE;
+      toggle.append(labelNode);
+      toggle.addEventListener("click", () => {
+        const keys2 = collapsed(), open2 = keys2.delete(key);
+        if (!open2) keys2.add(key);
+        collapsedPref.set(keys2);
+        toggle.setAttribute("aria-expanded", String(open2));
+        foldTo(section2, open2, (o) => {
+          section2.classList.toggle("fe-collapsed", !o);
+        }, () => applyCollapsed(collapsed()));
+      });
+      header2.prepend(toggle);
+    }
+    applyCollapsed(collapsed());
+    collapsedPref.onChange(() => applyCollapsed(collapsed()));
+  }
+
+  // src/sync-state.ts
+  var STALE_SECONDS = 10 * 60;
+  var plural2 = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  function ago4(seconds) {
+    const m = Math.floor(seconds / 60);
+    if (m < 1) return "just now";
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    if (h < 48) return `${h} h ago`;
+    return `${Math.floor(h / 24)} d ago`;
+  }
+  function describeSync(r) {
+    const none2 = { clashes: 0, cameBack: [] };
+    if (!r.repo) return { level: "off", text: "This Mac only", why: "The notes folder is not in a synced repository", ...none2 };
+    const s = r.state;
+    if (!s) return { level: "off", text: "Not syncing", why: "No report from Switchboard for this folder", ...none2 };
+    if (s.unreadable) return { level: "trouble", text: "Sync status damaged", why: "The state file Switchboard writes is unreadable", ...none2 };
+    const at2 = s.at ? Date.parse(s.at) / 1e3 : NaN;
+    const clashes2 = s.clashes ?? 0, cameBack = s.cameBack ?? [];
+    if (!isFinite(at2) || r.now - at2 > STALE_SECONDS) {
+      return { level: "off", text: "Not syncing", why: `${isFinite(at2) ? `Last report ${ago4(r.now - at2)}. ` : ""}Notes still save on this Mac`, clashes: clashes2, cameBack };
+    }
+    if (s.ok === false) return { level: "trouble", text: "Sync failed", why: s.problem || "No reason given", clashes: clashes2, cameBack };
+    const parts2 = [
+      clashes2 ? plural2(clashes2, "conflict") : "",
+      s.behind ? `${s.behind} to receive` : "",
+      s.ahead ? `${s.ahead} to send` : "",
+      cameBack.length ? `${cameBack.length} restored` : ""
+    ].filter(Boolean);
+    const why = [clashes2 ? "Same note changed on two devices" : "", cameBack.length ? "Deleted here, edited on another device" : ""].filter(Boolean).join(". ");
+    if (!parts2.length) return { level: "ok", text: `Synced ${ago4(r.now - at2)}`, why, clashes: clashes2, cameBack };
+    return { level: clashes2 ? "trouble" : "waiting", text: parts2.join(" \xB7 "), why: why || `Synced ${ago4(r.now - at2)}`, clashes: clashes2, cameBack };
+  }
+
+  // src/side-where.ts
+  function noteSync(o, acts) {
+    const ntWhere = el("fe-nt-where");
+    let syncTimer = null;
+    const paintSync = () => {
+      const root2 = o.root();
+      if (syncTimer) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
+      }
+      if (!root2) {
+        ntWhere.hidden = true;
+        return;
+      }
+      notes.syncState(root2).then((r) => {
+        if (root2 !== o.root()) return;
+        const v = describeSync(r);
+        const torn = o.all().filter((n) => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? "" : "s"}` : "";
+        ntWhere.hidden = false;
+        ntWhere.dataset.state = more ? "trouble" : v.level;
+        ntWhere.innerHTML = torn.length ? `<button type="button" class="btn" data-size="sm" title="Open the note and choose a version">${UI_ICON.versions}<span>${esc([more, v.text].filter(Boolean).join(" \xB7 "))}</span></button>` : `<span title="${esc(v.why)}">${esc(v.text)}</span>`;
+        ntWhere.querySelector("button")?.addEventListener("click", () => acts.open(root2, torn[0].rel));
+      }, () => {
+        ntWhere.hidden = false;
+        ntWhere.dataset.state = "off";
+        ntWhere.innerHTML = '<span title="No answer from the notes helper">Sync unknown</span>';
+      });
+      syncTimer = setTimeout(paintSync, 6e4);
+    };
+    return paintSync;
+  }
+  function showSavedWhere() {
+    const svWhere = el("fe-sv-where");
+    const paintWhere = () => {
+      const { where: where2, why, clashes: clashes2, backup } = savedWhere();
+      svWhere.hidden = where2 === "unknown";
+      svWhere.dataset.state = where2;
+      const two2 = clashes2 ? ` \xB7 ${clashes2} to settle` : "";
+      const back = backup ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-back" title="Rows from before the move, beside today's">${UI_ICON.versions}<span>Restore rows</span></button>` : "";
+      svWhere.innerHTML = where2 === "folder" ? `In your notes folder${two2}${back}` : where2 === "unreachable" ? `<span title="${esc(why)}">Last copy: folder not answering</span>` : `<span title="${esc(why)}">Only in this browser</span>${why.includes("moved back") ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-on" title="Keep Saved in the notes folder">${UI_ICON.notes}<span>Move to Notes</span></button>` : ""}`;
+      document.getElementById("fe-sv-where-on")?.addEventListener("click", () => void enableSavedFolder());
+      document.getElementById("fe-sv-where-back")?.addEventListener("click", () => void restoreBackup());
+    };
+    onSavedWhere(paintWhere);
+    paintWhere();
+  }
+
+  // src/sidebar.ts
   var lensPref = textPref("bfb-lens-v1", "notes");
   function keepLensScroll(lens) {
     const box3 = document.getElementById("fe-lenses");
@@ -42035,113 +42762,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function initSidebar(app2) {
     const { rawPath, settings, toast } = app2;
     initLenses(app2);
-    const collapsedPref = setPref("bfb-sidebar-collapsed-v1");
-    const sections = els("#fe-side .fe-sec[data-collapse]");
-    const collapsed = () => collapsedPref.get();
-    const applyCollapsed = (keys2) => {
-      for (const section2 of sections) {
-        const key = section2.dataset.collapse;
-        const isCollapsed = keys2.has(key);
-        section2.classList.toggle("fe-collapsed", isCollapsed);
-        const toggle = section2.querySelector(".fe-sh-collapse");
-        const label = toggle.dataset.label;
-        toggle.setAttribute("aria-expanded", String(!isCollapsed));
-        toggle.setAttribute("aria-label", `${isCollapsed ? "Expand" : "Collapse"} ${label}`);
-        if (settings.tooltips !== false) toggle.title = `${isCollapsed ? "Expand" : "Collapse"} ${label}`;
-        else toggle.removeAttribute("title");
-      }
-    };
-    for (const section2 of sections) {
-      const header2 = section2.querySelector(":scope > .fe-sh");
-      const labelNode = header2.querySelector(".fe-sh-label");
-      const label = labelNode.textContent.trim();
-      const key = section2.dataset.collapse;
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "fe-sh-collapse";
-      toggle.id = `fe-sec-toggle-${key}`;
-      toggle.dataset.label = label;
-      toggle.innerHTML = DISCLOSE;
-      toggle.append(labelNode);
-      toggle.addEventListener("click", () => {
-        const keys2 = collapsed(), open2 = keys2.delete(key);
-        if (!open2) keys2.add(key);
-        collapsedPref.set(keys2);
-        toggle.setAttribute("aria-expanded", String(open2));
-        foldTo(section2, open2, (o) => {
-          section2.classList.toggle("fe-collapsed", !o);
-        }, () => applyCollapsed(collapsed()));
-      });
-      header2.prepend(toggle);
-    }
-    applyCollapsed(collapsed());
-    collapsedPref.onChange(() => applyCollapsed(collapsed()));
+    foldSections(settings.tooltips !== false);
     const svList = el("fe-sv-list");
     const lensFilter = el("fe-lens-filter");
     const openLens = () => document.querySelector("#fe-rail .fe-rail-btn.on")?.dataset.lens;
     const queryIn = (lens) => openLens() === lens ? lensFilter.value.trim() : "";
     let svHits = /* @__PURE__ */ new Map();
-    const card5 = document.createElement("div");
-    card5.id = "fe-sv-card";
-    card5.hidden = true;
-    el("fe").append(card5);
-    let cardTimer = null, cardFor2 = null;
-    function hideCard() {
-      if (cardTimer) {
-        clearTimeout(cardTimer);
-        cardTimer = null;
-      }
-      card5.hidden = true;
-      cardFor2 = null;
-    }
-    function showCard(item2) {
-      const p = getSaved().find((x2) => x2.path === item2.dataset.path);
-      if (!p) return;
-      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
-      const home = homeDir(rawPath);
-      const where2 = isViewPath(p.path) ? "Saved view in " + p.path.split("#")[0] : p.path;
-      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour2.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
-      const r = item2.getBoundingClientRect();
-      card5.hidden = false;
-      raise(card5);
-      const h = card5.offsetHeight, w = card5.offsetWidth;
-      const sideRight = el("fe-side").getBoundingClientRect().right;
-      if (sideRight + 8 + w <= innerWidth - 8) {
-        card5.style.left = `${Math.round(sideRight + 8)}px`;
-        card5.style.top = `${Math.round(Math.max(8, Math.min(r.top - 4, innerHeight - h - 8)))}px`;
-      } else {
-        card5.style.left = `${Math.round(r.left + 24)}px`;
-        card5.style.top = `${Math.round(r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4)}px`;
-      }
-      cardFor2 = item2;
-    }
-    svList.addEventListener("pointerover", (e) => {
-      const item2 = e.target.closest(".fe-pl-item");
-      if (item2 === cardFor2) {
-        if (cardTimer) {
-          clearTimeout(cardTimer);
-          cardTimer = null;
-        }
-        return;
-      }
-      if (cardTimer) clearTimeout(cardTimer);
-      if (!item2 || item2.classList.contains("dragging") || item2.querySelector(".editing")) {
-        cardTimer = setTimeout(hideCard, 150);
-        return;
-      }
-      cardTimer = setTimeout(() => {
-        cardTimer = null;
-        hideCard();
-        showCard(item2);
-      }, card5.hidden ? 450 : 120);
-    });
-    svList.addEventListener("pointerleave", () => {
-      if (cardTimer) clearTimeout(cardTimer);
-      cardTimer = setTimeout(hideCard, 200);
-    });
-    svList.addEventListener("scroll", hideCard, true);
-    svList.addEventListener("pointerdown", hideCard);
-    svList.addEventListener("dragstart", hideCard);
+    const card5 = savedCard(svList, rawPath);
     let dragSrc = null;
     let noteTags = [];
     function syncStar() {
@@ -42153,7 +42780,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       el("fe-bm-path").setAttribute("fill", on ? "currentColor" : "none");
     }
     function refreshSaved() {
-      hideCard();
+      card5.hide();
       flow(svList, ".fe-pl-item", (r) => r.dataset.path, () => {
         svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, queryIn("saved"), foldedGroups(), svHits);
       });
@@ -42180,49 +42807,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     const foldedGroups = getFoldedGroups;
     app2.refreshSaved = refreshSaved;
-    function inlineEdit(target, onSave, onCancel) {
-      const orig = target.textContent || "";
-      target.contentEditable = "true";
-      target.classList.add("editing");
-      target.focus();
-      const range = document.createRange();
-      range.selectNodeContents(target);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-      let done = false;
-      const finish2 = (save2) => {
-        if (done) return;
-        done = true;
-        const val = (target.textContent || "").trim();
-        target.contentEditable = "false";
-        target.classList.remove("editing");
-        if (save2 && val !== orig) onSave(val);
-        else onCancel?.();
-        refreshSaved();
-      };
-      const holder = target.closest("[data-path],[data-rel]");
-      const rowKey = holder?.dataset.path ? `[data-path="${CSS.escape(holder.dataset.path)}"]` : holder?.dataset.rel ? `[data-rel="${CSS.escape(holder.dataset.rel)}"]` : "";
-      const backToRow = () => setTimeout(() => {
-        const on = document.activeElement;
-        if (rowKey && (!on || on === document.body)) document.querySelector(`#fe-lenses ${rowKey} .fe-si-link, #fe-lenses ${rowKey}.fe-si-link`)?.focus({ preventScroll: true });
-      }, 60);
-      target.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          finish2(true);
-          backToRow();
-        } else if (e.key === "Escape") {
-          e.preventDefault();
-          target.textContent = orig;
-          finish2(false);
-          backToRow();
-        }
-        e.stopPropagation();
-      });
-      target.addEventListener("blur", () => finish2(true), { once: true });
-    }
-    let clickTimer = null;
+    let clickTimer;
+    const afterClick = { run(go2) {
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(go2, 250);
+    }, cancel() {
+      clearTimeout(clickTimer);
+    } };
     function attachSavedEvents() {
       els("details.fe-grp", svList).forEach((d) => d.querySelector("summary").addEventListener("click", (e) => {
         if (e.target.closest(".fe-sv-dot")) return;
@@ -42249,12 +42840,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         lbl.addEventListener("dblclick", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (clickTimer) {
-            clearTimeout(clickTimer);
-            clickTimer = null;
-          }
+          afterClick.cancel();
           const path = lbl.closest(".fe-pl-item").dataset.path;
-          inlineEdit(lbl, (val) => {
+          inlineEdit(lbl, refreshSaved, (val) => {
             if (val) saveSaved(renamePlace(getSaved(), path, val));
           });
         });
@@ -42334,7 +42922,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           toast(dir2 > 0 ? "Already last" : "Already first");
           return;
         }
-        dropNote(root2, rel, pinned, next2.rel, dir2 > 0);
+        drag.drop(root2, rel, pinned, next2.rel, dir2 > 0);
         els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel)?.querySelector(".fe-si-link")?.focus();
         return;
       }
@@ -42370,90 +42958,22 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const notesRoot = () => notesFolder(settings);
     let allNotes = [], notesOf = "", listing = 0;
     const still = (root2) => root2 === notesRoot();
-    let ntDrag = null;
-    const clearDropMarks = () => els(".drop-before, .drop-after, .drop-in", ntList).forEach((x2) => x2.classList.remove("drop-before", "drop-after", "drop-in"));
-    function dropNote(root2, rel, toPinned, beforeRel, after) {
-      const src = allNotes.find((n) => n.rel === rel);
-      if (!src) return;
-      const group = allNotes.filter((n) => !!n.pinned === toPinned && n.rel !== rel);
-      const t = beforeRel ? group.findIndex((n) => n.rel === beforeRel) : -1;
-      const order = [...group];
-      order.splice(t < 0 ? 0 : t + (after ? 1 : 0), 0, src);
-      const writes = arrangeWrites(order, rel);
-      const pinChange = !!src.pinned !== toPinned;
-      if (!pinChange && order.every((n, i3) => n === allNotes.filter((m) => !!m.pinned === toPinned)[i3])) return;
-      allNotes = sharedOrder(allNotes.map((n) => {
-        const pos = writes.get(n.rel);
-        return pos || n.rel === rel && pinChange ? { ...n, ...pos ? { pos } : {}, ...n.rel === rel ? { pinned: toPinned } : {} } : n;
-      }));
-      renderNotes(root2);
-      if (pinChange) toast(toPinned ? "Pinned" : "Unpinned");
-      const rels = [.../* @__PURE__ */ new Set([...writes.keys(), ...pinChange ? [rel] : []])];
-      arranging++;
-      arrangeChain = arrangeChain.then(async () => {
-        for (const r of rels) {
-          const cur = await notes.read(root2, r);
-          let next = cur.text;
-          if (writes.has(r)) next = setPos(next, writes.get(r));
-          if (r === rel && pinChange) next = setPinned(next, toPinned);
-          if (frontmatterDrift(cur.text, next, ["pos", "pinned"]).length) throw new Error("that would change other properties");
-          await notes.write(root2, r, next, cur.mtime);
-        }
-      }).catch((err) => {
-        toast(errorText(err, "Saving the new order"));
-      }).finally(() => {
-        if (--arranging === 0) refreshNotes();
-      });
-    }
-    let arrangeChain = Promise.resolve();
-    let arranging = 0;
-    ntList.addEventListener("dragstart", (e) => {
-      const item2 = e.target.closest('.fe-nt-item[draggable="true"]');
-      if (!item2) return;
-      ntDrag = item2.dataset.rel;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", ntDrag);
-      setTimeout(() => item2.classList.add("dragging"), 0);
-      if (!ntList.querySelector('.fe-nt-grp[data-grp="pinned"]')) {
-        ntList.insertAdjacentHTML("afterbegin", `<div class="fe-nt-pinzone"><span class="fe-nt-grp-pin">${UI_ICON.pin}</span><span>Drop here to pin</span></div>`);
-      }
-    });
-    ntList.addEventListener("dragend", () => {
-      ntDrag = null;
-      clearDropMarks();
-      els(".dragging", ntList).forEach((x2) => x2.classList.remove("dragging"));
-      ntList.querySelector(".fe-nt-pinzone")?.remove();
-    });
-    const dropAt = (e) => {
-      const t = e.target;
-      const row4 = t.closest(".fe-nt-item");
-      if (row4) {
-        const r = row4.getBoundingClientRect();
-        return { el: row4, rel: row4.dataset.rel, pinned: row4.classList.contains("pinned"), after: e.clientY > r.top + r.height / 2 };
-      }
-      const head = t.closest(".fe-nt-grp, .fe-nt-pinzone");
-      if (head) return { el: head, rel: null, pinned: head.classList.contains("fe-nt-pinzone") || head.dataset.grp === "pinned", after: false };
-      return null;
+    const shared = {
+      list: ntList,
+      toast,
+      root: notesRoot,
+      all: () => allNotes,
+      set: (next) => {
+        allNotes = next;
+      },
+      shown: () => shownNotes(),
+      render: (root2) => renderNotes(root2),
+      refresh: () => refreshNotes()
     };
-    ntList.addEventListener("dragover", (e) => {
-      if (!ntDrag) return;
-      const at2 = dropAt(e);
-      clearDropMarks();
-      if (!at2 || at2.rel === ntDrag) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      at2.el.classList.add(at2.rel ? at2.after ? "drop-after" : "drop-before" : "drop-in");
-    });
-    ntList.addEventListener("drop", (e) => {
-      if (!ntDrag) return;
-      e.preventDefault();
-      const at2 = dropAt(e), rel = ntDrag;
-      ntDrag = null;
-      clearDropMarks();
-      ntList.querySelector(".fe-nt-pinzone")?.remove();
-      if (at2 && at2.rel !== rel) dropNote(notesRoot(), rel, at2.pinned, at2.rel, at2.after);
-    });
-    const LANES_FOLDED = /* @__PURE__ */ new Set(["agents", "expired"]);
+    const drag = noteDrag(shared);
+    const trash = noteTrash(shared, ntHint);
+    const acts = noteActs(shared, { openSettings: app2.openSettings, edited: refreshSaved, beforeRename: afterClick.cancel });
+    const openNtMenu = noteMenu(shared, acts, app2.strip.go);
     const noteFoldsPref = setPref("bfb-notes-folded-v1");
     const noteFolds = () => noteFoldsPref.get();
     ntList.addEventListener("click", (e) => {
@@ -42463,7 +42983,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const folds3 = noteFolds(), key = g.dataset.grp;
       if (folds3.has(key)) folds3.delete(key);
       else folds3.add(key);
-      const open2 = LANES_FOLDED.has(key) ? folds3.has(key) : !folds3.has(key);
+      const open2 = laneOpen(key, folds3);
       g.setAttribute("aria-expanded", String(open2));
       g.title = `${open2 ? "Fold" : "Show"} ${g.dataset.label}`;
       noteFoldsPref.set(folds3);
@@ -42476,108 +42996,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const byMeta = filterNotes(allNotes, queryIn("notes"));
       return [...byMeta, ...allNotes.filter((n) => bodyHits.has(n.rel) && !byMeta.includes(n))];
     };
-    let trashOpen = false;
-    let trashed = [];
-    const trashBtn = el("fe-nt-trash");
-    function renderTrash(root2) {
-      ntHint.textContent = `Trash: ${trashed.length} deleted note${trashed.length !== 1 ? "s" : ""} in ${root2}/.trash`;
-      const head = `<div class="sect fe-nt-trash-head" data-level="group">${UI_ICON.trash}Trash<span class="fe-grp-n">${trashed.length}</span></div>`;
-      ntList.innerHTML = head + (trashed.length ? trashed.map((t) => `
-      <div class="row fe-bm-item fe-nt-trashed" data-trashed="${esc(t.trashed)}">
-        <span class="fe-si-link" title="${esc(t.name)}">${PI.docs ?? PI.folder}<span class="fe-nt-main"><span class="fe-nt-label">${midHtml(t.title || noteTitle(t.name))}</span><span class="fe-nt-when">Deleted ${t.history ? "elsewhere " : ""}${esc(whenText(t.deleted))}</span></span></span>
-        <button class="btn fe-nt-restore" data-size="sm" data-trashed="${esc(t.trashed)}" title="Put this note back in the notes folder" aria-label="Restore ${esc(t.title || noteTitle(t.name))}">${UI_ICON.reset}<span>Restore</span></button>
-        <button class="btn fe-nt-purge" data-icon data-size="sm" data-tone="danger" data-trashed="${esc(t.trashed)}" title="${t.history ? "Hide this note from the list (it stays in the folder history)" : "Remove this note for good (it goes to the macOS Trash)"}" aria-label="Remove ${esc(t.title || noteTitle(t.name))} for good">${UI_ICON.close}</button>
-      </div>`).join("") : emptyHtml("empty", "The trash is empty", { inline: true, hint: "Deleted notes wait here until you restore them" }));
-    }
-    function showTrash(root2, on) {
-      trashOpen = on;
-      trashBtn.classList.toggle("on", on);
-      el("fe-lens-notes").classList.toggle("trashing", on);
-      trashBtn.setAttribute("aria-pressed", String(on));
-      trashBtn.title = on ? "Back to the notes" : "Trash: notes you deleted";
-      if (!on) {
-        refreshNotes();
-        return;
-      }
-      notes.trashList(root2).then((list4) => {
-        if (!still(root2)) return;
-        const hide = hiddenHistory.get();
-        trashed = list4.filter((t) => !(t.history && hide.includes(t.trashed)));
-        if (trashOpen) renderTrash(root2);
-      }).catch((err) => toast(errorText(err, "Listing the trash")));
-    }
-    trashBtn.addEventListener("click", () => {
-      const root2 = notesRoot();
-      if (root2) showTrash(root2, !trashOpen);
-    });
-    ntList.addEventListener("click", (e) => {
-      const p = e.target.closest(".fe-nt-purge");
-      if (p) {
-        const root3 = notesRoot(), item3 = trashed.find((t) => t.trashed === p.dataset.trashed);
-        if (!root3 || !item3) return;
-        const gone = () => {
-          trashed = trashed.filter((t) => t !== item3);
-          if (trashOpen && still(root3)) renderTrash(root3);
-        };
-        if (item3.history) {
-          hiddenHistory.set([...hiddenHistory.get(), item3.trashed]);
-          gone();
-          toast("Hidden from the list");
-        } else {
-          notes.purge(root3, item3.trashed).then(() => {
-            gone();
-            toast("Removed. It is in the macOS Trash if you change your mind");
-          }).catch((err) => toast(errorText(err, "Removing the note")));
-        }
-        return;
-      }
-      const b = e.target.closest(".fe-nt-restore");
-      if (!b) return;
-      const root2 = notesRoot(), item2 = trashed.find((t) => t.trashed === b.dataset.trashed);
-      if (!root2 || !item2) return;
-      notes.restore(root2, item2.trashed).then((r) => {
-        trashed = trashed.filter((t) => t !== item2);
-        if (trashOpen && still(root2)) renderTrash(root2);
-        refreshNotes();
-        toast(`Restored ${item2.title || noteTitle(r.rel)}`);
-      }).catch((err) => toast(errorText(err, "Restoring the note")));
-    });
     function renderNotes(root2) {
-      if (trashOpen) return;
-      if (ntList.querySelector(".fe-nt-label.editing") || ntDrag) return;
+      if (trash.open()) return;
+      if (ntList.querySelector(".fe-nt-label.editing") || drag.dragging()) return;
       keepNotes(root2, allNotes);
       const filtering = !!queryIn("notes");
       noteTags = [...new Set(allNotes.flatMap((n) => n.tags ?? []))];
       syncLens();
       const shown3 = shownNotes();
       ntHint.textContent = filtering ? `${shown3.length} of ${allNotes.length} notes in ${root2}` : `${allNotes.length} note${allNotes.length !== 1 ? "s" : ""} in ${root2}`;
-      const row4 = (n) => {
-        const c = colorName(n.color);
-        return `
-          <div class="row fe-bm-item fe-nt-item${n.pinned ? " pinned" : ""}${c ? " coloured" : ""}${(n.tags ?? []).length || n.agent || n.url || n.remindAt ? " two" : ""}" data-rel="${esc(n.rel)}"${c ? ` style="--c:var(--nc-${c})"` : ""}${filtering ? "" : ' draggable="true"'}>
-            ${filtering ? "" : `<span class="fe-drag-h" aria-hidden="true">${PI.drag}</span>`}
-            <a href="${esc(fileHref(root2 + "/" + n.rel))}" class="fe-si-link" title="${esc(n.rel)}">
-              ${PI.docs ?? PI.folder}${noteRowText(n)}${bodyHits.has(n.rel) ? `<span class="fe-nt-hit" title="${esc(bodyHits.get(n.rel))}">${esc(bodyHits.get(n.rel))}</span>` : ""}
-            </a>
-            <span class="fe-nt-acts">
-              <button class="btn fe-nt-props" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Colour, pin and tags" aria-label="Colour, pin and tags for ${esc(n.title || noteTitle(n.rel))}">${UI_ICON.palette}</button>
-              <button class="btn fe-nt-tab" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Open in a page tab" aria-label="Open ${esc(n.title || noteTitle(n.rel))} in a page tab">${UI_ICON.tab}</button>
-              <button class="btn fe-rm-btn" data-icon data-size="sm" data-tone="danger" data-rel="${esc(n.rel)}" title="Move to .trash" aria-label="Move ${esc(n.title || noteTitle(n.rel))} to .trash">${UI_ICON.trash}</button>
-            </span>
-          </div>`;
-      };
-      const pinned = shown3.filter((n) => n.pinned);
-      const lane = (n) => !n.pinned && (n.agent ? "agents" : isExpired(n) ? "expired" : "");
-      const agents = shown3.filter((n) => lane(n) === "agents"), expired = shown3.filter((n) => lane(n) === "expired");
-      const rest = shown3.filter((n) => !n.pinned && !lane(n));
-      const folded = noteFolds();
-      const group = (key, label, list4) => {
-        const open2 = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || filtering;
-        return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list4.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list4.map(row4).join("")}</div>`;
-      };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
       flow(ntList, ".fe-nt-item", (r) => r.dataset.rel, () => {
-        ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row4).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${queryIn("notes")}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: keyCap("new-note") ? `Press ${keyCap("new-note")} or + to write one` : "Press + to write one" });
+        ntList.innerHTML = shown3.length ? noteRows(shown3, { root: root2, filtering, hits: bodyHits, folds: noteFolds() }) : allNotes.length ? emptyHtml("filtered", `No note matches "${queryIn("notes")}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: keyCap("new-note") ? `Press ${keyCap("new-note")} or + to write one` : "Press + to write one" });
       });
       attachNoteEvents(root2);
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
@@ -42623,23 +43053,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       refreshSaved();
       if (notesRoot()) renderNotes(notesRoot());
       searchInside();
-    };
-    const listings2 = /* @__PURE__ */ new Map();
-    const namesIn2 = (path) => {
-      const hit = listings2.get(path);
-      if (hit && Date.now() - hit.at < 6e4) return hit.names;
-      const href = fileHref(path);
-      const names2 = fetchFileText(href).then((t) => parseListing(t, href).map((e) => e.name)).catch(() => []);
-      listings2.set(path, { at: Date.now(), names: names2 });
-      return names2;
-    };
-    const insideSaved = async (q2) => {
-      const words5 = q2.toLowerCase().split(/\s+/), found = /* @__PURE__ */ new Map();
-      await Promise.all(getSaved().filter((p) => p.path.endsWith("/") && !isViewPath(p.path) && !isWebPath(p.path)).map(async (p) => {
-        const name2 = (await namesIn2(p.path)).find((n) => words5.every((w) => n.toLowerCase().includes(w)));
-        if (name2) found.set(p.path, name2);
-      }));
-      return found;
     };
     let insideTimer = null;
     function searchInside() {
@@ -42715,11 +43128,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         notesOf = root2;
         allNotes = [];
         bodyHits = /* @__PURE__ */ new Map();
-        trashed = [];
-        if (trashOpen) {
-          showTrash(root2, false);
-          return;
-        }
+        if (trash.forget(root2)) return;
       }
       if (!root2) {
         noteTags = [];
@@ -42750,7 +43159,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       }
       notes.list(root2).then((unsorted) => {
-        if (arranging || asked !== listing || !still(root2)) return;
+        if (drag.writing() || asked !== listing || !still(root2)) return;
         const next = sharedOrder(unsorted);
         const same2 = JSON.stringify(next) === JSON.stringify(allNotes);
         allNotes = next;
@@ -42764,259 +43173,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       });
     }
     app2.refreshNotes = refreshNotes;
-    function noteRowText(n) {
-      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
-      const hued = (n.tags ?? []).filter((t) => colour2.has(t));
-      const tags2 = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags.map((t) => "#" + t).join("  "))}">${hued.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour2.get(t))}"></i><b>${esc(t)}</b></span>`).join("")}</span>` : "";
-      const pin = n.pinned ? `<span class="fe-nt-pin" title="Pinned">${UI_ICON.pin}</span>` : "";
-      const rs = reminderState(n);
-      const marks = [
-        n.agent ? `<span class="fe-nt-mark agent" title="By ${esc(n.agent)}">${UI_ICON.ai}</span>` : "",
-        rs !== "none" ? `<span class="fe-nt-mark rem${rs === "missed" ? " missed" : ""}" title="${rs === "missed" ? "Missed" : "Reminder"} ${esc(whenShort(n.remindAt))}${n.remindOn === "phone" ? ", on the phone" : ""}">${UI_ICON.clock}</span>` : "",
-        n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : ""
-      ].join("");
-      const marked3 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
-      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags2}${marked3}</span>${pin}`;
-    }
-    const noteName = (n) => n.title || noteTitle(n.rel);
-    const notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
-    function stepNote(root2, rel, dir2) {
-      const shown3 = shownNotes();
-      const pool = shown3.some((n) => n.rel === rel) ? shown3 : allNotes;
-      const at2 = pool.findIndex((n) => n.rel === rel);
-      const next = at2 < 0 ? void 0 : pool[at2 + dir2];
-      if (!next) {
-        toast(dir2 > 0 ? "That is the last note" : "That is the first note");
-        return;
-      }
-      openNoteRel(root2, next.rel);
-    }
-    function keepFocusOnNote(rel) {
-      const until = Date.now() + 1500;
-      const tick2 = () => {
-        const on = document.activeElement;
-        if (on && on !== document.body && !on.closest("#fe-nt-list")) return;
-        if (!on || on === document.body) ntList.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"] .fe-si-link`)?.focus({ preventScroll: true });
-        if (Date.now() < until) setTimeout(tick2, 100);
-      };
-      tick2();
-    }
-    function renameNote(root2, rel, reopen) {
-      const row4 = els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel);
-      const label = row4?.querySelector(".fe-nt-label");
-      if (!label) {
-        toast("That note is not in the list. Clear the filter first.");
-        return;
-      }
-      if (clickTimer) {
-        clearTimeout(clickTimer);
-        clickTimer = null;
-      }
-      row4.scrollIntoView({ block: "nearest" });
-      const meta = allNotes.find((n) => n.rel === rel);
-      label.textContent = meta ? noteName(meta) : noteTitle(rel);
-      const back = () => {
-        renderNotes(root2);
-        if (reopen) openNoteRel(root2, rel);
-      };
-      inlineEdit(label, (val) => {
-        if (!val.trim()) {
-          back();
-          return;
-        }
-        notes.read(root2, rel).then(async (doc) => {
-          const to = nameIsId(rel) ? rel : rel.replace(/[^/]+$/, slugForTitle(val));
-          if (to.toLowerCase() !== rel.toLowerCase() && allNotes.some((n) => n.rel.toLowerCase() === to.toLowerCase())) {
-            toast(`A note named ${to.split("/").pop()} already exists. Pick another title.`);
-            back();
-            return;
-          }
-          let now2 = rel;
-          if (to !== rel) {
-            await notes.rename(root2, rel, to);
-            now2 = to;
-          }
-          const titled = retitle(doc.text, val);
-          if (titled !== null) await notes.write(root2, now2, titled, doc.mtime);
-          refreshNotes();
-          if (reopen) openNoteRel(root2, now2);
-          else keepFocusOnNote(now2);
-        }).catch((err) => toast(errorText(err, "Renaming the note")));
-      }, back);
-    }
-    async function deleteNote(root2, rel) {
-      if (editingRel() === rel) {
-        const open2 = await settleNote();
-        if (open2 && !open2.ok) {
-          toast("Not moved: its last words are not saved yet");
-          return;
-        }
-        if (open2) {
-          rel = open2.rel;
-          open2.close();
-        }
-      }
-      notes.delete(root2, rel).then((r) => {
-        void collapseOut(ntList.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(refreshNotes);
-        toast("Moved to .trash", 6e3, { label: "Undo", run: () => {
-          notes.restore(root2, r.trashed, rel).then(() => {
-            refreshNotes();
-            toast("Put back");
-          }).catch((err) => toast(errorText(err, "Putting the note back")));
-        } });
-      }).catch((err) => toast(errorText(err, "Moving the note to .trash")));
-    }
-    async function duplicateNote(root2, rel) {
-      try {
-        const doc = await notes.read(root2, rel);
-        const text2 = duplicateText(doc.text);
-        const base5 = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, "");
-        const to = await createFree(root2, base5, text2);
-        refreshNotes();
-        toast("Duplicated");
-        openNoteRel(root2, to);
-      } catch (err) {
-        toast(errorText(err, "Duplicating the note"));
-      }
-    }
-    function openNoteRel(root2, rel) {
-      const actions = {
-        step: (r, dir2) => stepNote(root2, r, dir2),
-        // The editor's scrim covers the sidebar, so close the editor, rename in the list, then reopen the note.
-        rename: (r) => {
-          void settleNote().then((open2) => {
-            if (open2 && !open2.ok) {
-              toast("Not renamed: its last words are not saved yet");
-              return;
-            }
-            open2?.close();
-            renameNote(root2, open2?.rel ?? r, true);
-          });
-        },
-        del: (r) => void deleteNote(root2, r)
-      };
-      notes.read(root2, rel).then((doc) => openNote(root2, doc, refreshNotes, actions)).catch((err) => toast(errorText(err, "Opening the note")));
-    }
-    app2.editNoteProps = (rel, anchor) => {
-      const root2 = notesRoot();
-      if (root2) openProps(root2, rel, anchor);
-    };
-    function openProps(root2, rel, anchor) {
-      notes.read(root2, rel).then((doc) => openPropsMenu(anchor, readProps(rel, doc.text), async (c) => {
-        const cur = await notes.read(root2, rel);
-        const next = applyChange(cur.text, c);
-        if (frontmatterDrift(cur.text, next, changedKeys(c)).length) {
-          toast("Not saved: that would change other properties");
-          return;
-        }
-        try {
-          await notes.write(root2, rel, next, cur.mtime);
-        } catch (err) {
-          toast(errorText(err, "Saving the change"));
-          return;
-        }
-        refreshNotes();
-        return readProps(rel, next);
-      })).catch((err) => toast(errorText(err, "Reading the note")));
-    }
-    const ntMenu = document.createElement("div");
-    ntMenu.id = "fe-nt-ctx";
-    ntMenu.className = "fe-ctx";
-    let ntLayer = null;
-    const closeNtMenu = () => ntLayer?.close("pick");
-    function openNtMenu(root2, item2, x2, y) {
-      const rel = item2.dataset.rel;
-      ntMenu.innerHTML = [
-        `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span>${keyCap("side-open", "fe-ctx-key", "span")}</div>`,
-        `<div class="row fe-ctx-item" data-act="tab">${UI_ICON.tab}<span>Open in a page tab</span></div>`,
-        `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span>${keyCap("side-rename", "fe-ctx-key", "span")}</div>`,
-        `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span>${keyCap("side-props", "fe-ctx-key", "span")}</div>`,
-        `<div class="row fe-ctx-item" data-act="duplicate">${UI_ICON.copy}<span>Duplicate</span></div>`,
-        `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send\u2026</span></div>`,
-        `<div class="row fe-ctx-item" data-act="pi">${UI_ICON.tab}<span>Show on the Pi screen</span></div>`,
-        `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-title">${UI_ICON.copy}<span>Copy title</span></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
-        ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`],
-        `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap("side-remove", "fe-ctx-key", "span")}</div>`
-      ].join("");
-      ntMenu.dataset.rel = rel;
-      ntMenu.dataset.root = root2;
-      ntLayer = openLayer(ntMenu, { kind: "popover", place: "point", point: { x: x2, y }, origin: item2, role: "menu", group: "menu" });
-    }
-    ntMenu.addEventListener("click", (e) => {
-      const item2 = e.target.closest(".fe-ctx-item");
-      if (!item2) return;
-      const { rel, root: root2 } = ntMenu.dataset;
-      closeNtMenu();
-      const row4 = els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel);
-      const meta = allNotes.find((n) => n.rel === rel);
-      switch (item2.dataset.act) {
-        case "open":
-          openNoteRel(root2, rel);
-          break;
-        case "tab":
-          app2.strip.go(notePath(root2, rel));
-          break;
-        case "rename":
-          renameNote(root2, rel, false);
-          break;
-        case "props":
-          if (row4) openProps(root2, rel, row4.querySelector(".fe-nt-props"));
-          break;
-        case "cp-path":
-          void copyToClipboard(notePath(root2, rel)).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
-          break;
-        case "cp-title":
-          void copyToClipboard(meta ? noteName(meta) : noteTitle(rel)).then((ok) => toast(ok ? "Copied title" : "Copy failed"));
-          break;
-        case "cp-link":
-          void copyLink(notePath(root2, rel), toast);
-          break;
-        case "cp-text":
-        case "cp-all": {
-          const all2 = item2.dataset.act === "cp-all";
-          void notes.read(root2, rel).then((doc) => {
-            const body = splitNote(doc.text).body.replace(/^\n+/, "").replace(/\s+$/, "");
-            const title2 = meta ? noteName(meta) : noteTitle(rel, doc.text);
-            return copyToClipboard(all2 ? [title2, body].filter(Boolean).join("\n\n") : body);
-          }).then((ok) => toast(ok ? all2 ? "Copied title and text" : "Copied text" : "Copy failed")).catch((err) => toast(errorText(err, "Reading the note")));
-          break;
-        }
-        case "duplicate":
-          void duplicateNote(root2, rel);
-          break;
-        case "ow:finder":
-          runOpenWith("ow:finder", notePath(root2, rel), [], toast);
-          break;
-        case "pi":
-          toast("Sending to the Pi\u2026");
-          notes.piShow(root2, rel).then((r) => toast(r.message)).catch((err) => toast(errorText(err, "Showing on the Pi")));
-          break;
-        case "send":
-          void notes.read(root2, rel).then(async (doc) => {
-            const body = splitNote(doc.text).body.replace(/^\n+/, "").replace(/\s+$/, "");
-            const title2 = meta ? noteName(meta) : noteTitle(rel, doc.text);
-            const text2 = [title2, body].filter(Boolean).join("\n\n");
-            if (typeof navigator.share === "function") {
-              try {
-                await navigator.share({ title: title2, text: text2 });
-              } catch (e2) {
-                if (e2.name !== "AbortError") toast("Sharing failed");
-              }
-            } else toast(await copyToClipboard(text2) ? "This browser has no share menu, so the note\u2019s text was copied" : "This browser has no share menu");
-          }).catch((err) => toast(errorText(err, "Reading the note")));
-          break;
-        case "delete":
-          deleteNote(root2, rel);
-          break;
-      }
-    });
     function attachNoteEvents(root2) {
       els(".fe-nt-item", ntList).forEach((item2) => {
         const rel = item2.dataset.rel;
@@ -43024,11 +43180,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
           e.preventDefault();
           if (e.detail > 1) return;
-          if (clickTimer) clearTimeout(clickTimer);
-          clickTimer = setTimeout(() => {
-            clickTimer = null;
-            openNoteRel(root2, rel);
-          }, 250);
+          afterClick.run(() => acts.open(root2, rel));
         });
         item2.addEventListener("contextmenu", (e) => {
           e.preventDefault();
@@ -43037,17 +43189,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         item2.querySelector(".fe-nt-label").addEventListener("dblclick", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          renameNote(root2, rel, false);
+          acts.rename(root2, rel, false);
         });
         item2.querySelector(".fe-rm-btn").addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          deleteNote(root2, rel);
+          void acts.remove(root2, rel);
         });
         item2.querySelector(".fe-nt-props").addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          openProps(root2, rel, e.currentTarget);
+          acts.props(root2, rel, e.currentTarget);
         });
         item2.querySelector(".fe-nt-tab").addEventListener("click", (e) => {
           e.preventDefault();
@@ -43056,49 +43208,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         });
       });
     }
-    function makeNote(copyPath) {
+    app2.editNoteProps = (rel, anchor) => {
       const root2 = notesRoot();
-      if (!root2) {
-        app2.openSettings("notes");
-        el("fe-st-notes-root").focus();
-        return;
-      }
-      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
-      const stamp = `${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}${two2(d.getHours())}${two2(d.getMinutes())}${two2(d.getSeconds())}`;
-      createFree(root2, `untitled-${stamp}`, "").then(async (rel) => {
-        if (copyPath) toast(await copyToClipboard(notePath(root2, rel)) ? "Made a new note and copied its path" : "Made a new note; copying its path failed");
-        openNoteRel(root2, rel);
-      }).catch((err) => toast(errorText(err, "Making the note")));
-    }
-    app2.newNote = () => makeNote(false);
-    app2.newNoteCopyPath = () => makeNote(true);
-    app2.newNoteFromClipboard = () => {
-      const root2 = notesRoot();
-      if (!root2) {
-        app2.openSettings("notes");
-        return;
-      }
-      void (async () => {
-        let raw = "";
-        try {
-          raw = await navigator.clipboard.readText();
-        } catch {
-        }
-        const made = clipboardNote(raw);
-        if (!made) {
-          toast("The clipboard has no text to save");
-          return;
-        }
-        try {
-          const to = await createFree(root2, made.base, made.text);
-          refreshNotes();
-          toast("Saved the clipboard as a note");
-          openNoteRel(root2, to);
-        } catch (err) {
-          toast(errorText(err, "Making the note"));
-        }
-      })();
+      if (root2) acts.props(root2, rel, anchor);
     };
+    app2.newNote = () => acts.make(false);
+    app2.newNoteCopyPath = () => acts.make(true);
+    app2.newNoteFromClipboard = acts.fromClipboard;
     app2.pickNotesFolder = () => {
       notes.pick(notesRoot() || void 0).then((root2) => {
         if (!root2) return;
@@ -43114,51 +43230,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     onKvChange((k) => {
       if (k === SETTINGS_KEY && !still(notesOf)) refreshNotes();
     });
-    const ntWhere = el("fe-nt-where");
-    let syncTimer = null;
-    const paintSync = () => {
-      const root2 = notesRoot();
-      if (syncTimer) {
-        clearTimeout(syncTimer);
-        syncTimer = null;
-      }
-      if (!root2) {
-        ntWhere.hidden = true;
-        return;
-      }
-      notes.syncState(root2).then((r) => {
-        if (!still(root2)) return;
-        const v = describeSync(r);
-        const torn = allNotes.filter((n) => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? "" : "s"}` : "";
-        ntWhere.hidden = false;
-        ntWhere.dataset.state = more ? "trouble" : v.level;
-        ntWhere.innerHTML = torn.length ? `<button type="button" class="btn" data-size="sm" title="Open the note and choose a version">${UI_ICON.versions}<span>${esc([more, v.text].filter(Boolean).join(" \xB7 "))}</span></button>` : `<span title="${esc(v.why)}">${esc(v.text)}</span>`;
-        ntWhere.querySelector("button")?.addEventListener("click", () => openNoteRel(root2, torn[0].rel));
-      }, () => {
-        ntWhere.hidden = false;
-        ntWhere.dataset.state = "off";
-        ntWhere.innerHTML = '<span title="No answer from the notes helper">Sync unknown</span>';
-      });
-      syncTimer = setTimeout(paintSync, 6e4);
-    };
+    const paintSync = noteSync(shared, acts);
     app2.paintSync = paintSync;
     startSavedSync({ refresh: refreshSaved, toast: (m, ms, a) => toast(m, ms, a) });
     onKvChange((k) => {
       if ((k === SAVED_KEY || k === TAGS_KEY) && kvGet(k) !== null) refreshSaved();
     });
-    const svWhere = el("fe-sv-where");
-    const paintWhere = () => {
-      const { where: where2, why, clashes: clashes2, backup } = savedWhere();
-      svWhere.hidden = where2 === "unknown";
-      svWhere.dataset.state = where2;
-      const two2 = clashes2 ? ` \xB7 ${clashes2} to settle` : "";
-      const back = backup ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-back" title="Rows from before the move, beside today's">${UI_ICON.versions}<span>Restore rows</span></button>` : "";
-      svWhere.innerHTML = where2 === "folder" ? `In your notes folder${two2}${back}` : where2 === "unreachable" ? `<span title="${esc(why)}">Last copy: folder not answering</span>` : `<span title="${esc(why)}">Only in this browser</span>${why.includes("moved back") ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-on" title="Keep Saved in the notes folder">${UI_ICON.notes}<span>Move to Notes</span></button>` : ""}`;
-      document.getElementById("fe-sv-where-on")?.addEventListener("click", () => void enableSavedFolder());
-      document.getElementById("fe-sv-where-back")?.addEventListener("click", () => void restoreBackup());
-    };
-    onSavedWhere(paintWhere);
-    paintWhere();
+    showSavedWhere();
     const anchorPath = (a) => decodeURIComponent(a.href.slice(fileBase().length));
     for (const host3 of [el("fe-side"), el("fe-bc"), el("fe-crumb-menu")]) {
       host3.addEventListener("click", (e) => {
@@ -43174,11 +43252,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         e.preventDefault();
         if (e.detail > 1) return;
         if (a.closest(".fe-pl-item")) {
-          if (clickTimer) clearTimeout(clickTimer);
-          clickTimer = setTimeout(() => {
-            clickTimer = null;
-            app2.strip.go(path);
-          }, 250);
+          afterClick.run(() => app2.strip.go(path));
         } else {
           app2.strip.go(path);
         }
@@ -48625,12 +48699,12 @@ ${rows2.join("\n")}`, name: name2 };
   var READ_MB = 2;
   var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"]);
   var SCRIPTS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "py", "ts", "tsx", "mjs", "js", "jsx", "rb", "go", "rs", "swift", "yml", "yaml", "toml"]);
-  var listings = /* @__PURE__ */ new Map();
+  var listings2 = /* @__PURE__ */ new Map();
   function listDir3(dir2) {
-    const had = listings.get(dir2);
+    const had = listings2.get(dir2);
     if (had && Date.now() - had.at < FRESH_MS2) return had.got;
     const url = fileHref(dir2), got = fetchFileText(url).then((t) => parseListing(t, url).filter((e) => !e.isParent), () => null);
-    listings.set(dir2, { at: Date.now(), got });
+    listings2.set(dir2, { at: Date.now(), got });
     return got;
   }
   function readerFor(e, name2) {

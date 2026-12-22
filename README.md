@@ -252,6 +252,9 @@ better-file-browser/
 │   ├── listing.ts              the folder listing: sort, group, filter, text and deep search, view, selection
 │   ├── listing-input.ts        pointer and keyboard for the listing: click model, hover tip, context menu, keydown router
 │   ├── sidebar.ts              the Saved list, the Notes list, and the bookmark gestures shared by rows, crumbs, dropdown
+│   ├── note-rows/-acts/-menu/-drag/-trash.ts  the Notes list: its rows, what a note can do, the right-click menu, ordering by hand, the deleted view
+│   ├── side-fold.ts, side-where.ts  sections that fold; the line saying where a list is kept and whether it is in step
+│   ├── saved-card.ts, saved-inside.ts, inline-edit.ts  the card over a saved row, looking inside saved folders, renaming in place
 │   ├── strip.ts                the tab strip of one Chrome tab (sessionStorage state + local recovery); pure ops in tabs.ts
 │   ├── chrome.ts               the path bar's own controls: theme toggle, terminal button, crumb dropdown
 │   ├── dialog.ts               one dialog chrome (title, tab strip, one scrolling pane) for Help and Settings
