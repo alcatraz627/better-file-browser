@@ -166,8 +166,7 @@ try {
   check(deep.covered && deep.n > 14_000, `deep in Split (line ${deep.n}) the textarea covers the text side`);
   await page.mouse.click(deep.x, deep.y);
   await page.keyboard.type('ZZ');
-  await sleep(2000);
-  const rendered = await page.$eval('#fe-fe-view', el => el.textContent.includes('ZZ'));
+  const rendered = await page.waitForFunction(() => document.getElementById('fe-fe-view').textContent.includes('ZZ'), { timeout: 8000 }).then(() => true, () => false);
   await page.keyboard.down('Meta'); await page.keyboard.press('s'); await page.keyboard.up('Meta');
   await page.waitForFunction(() => document.getElementById('fe-fe-state').className === 'saved', { timeout: 20_000 }).catch(() => null);
   const mdDisk = readFileSync(md, 'utf8').split('\n');

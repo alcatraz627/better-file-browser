@@ -17997,114 +17997,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     });
   }
 
-  // src/file-editor.ts
-  var AUTOSAVE_MS = 800;
-  var CHECK_MS = 300;
-  var RENDER_MS = 150;
-  var RETRY_MS = 4e3;
-  var modePref = textPref("bfb-edit-mode-v1");
-  var MODES = [
-    { value: "raw", label: "Raw", icon: UI_ICON.fmtCode, hint: "The text alone" },
-    { value: "split", label: "Split", icon: UI_ICON.split, hint: "Text beside the rendered view" },
-    { value: "rich", label: "Rich", icon: UI_ICON.eye, hint: "Rendered; click a block to edit it" }
-  ];
-  var BIG_LINES = 4e3;
-  var BIG_CHARS = 4e5;
+  // src/editor-source.ts
   var BLOCK = 200;
   var WIN_PAD = 60;
-  var CHECK_MAX = 2e6;
-  var BIG_RENDER_MS = 1e3;
-  var TA_LINES = 3e3;
-  function editableFoldersOf(s) {
-    return [...s.editableFolders ?? [], ...s.notesRoot ? [s.notesRoot] : []];
-  }
-  function editableRoot(path, folders, home = "") {
-    for (const raw of folders ?? []) {
-      const f = folderPath(raw, home);
-      if (!f) continue;
-      if (path.startsWith(f + "/")) return f;
-      if (path === f) return f.slice(0, f.lastIndexOf("/"));
-    }
-    return null;
-  }
-  var NOT_ALLOWED = "Not saved: editing here was turned off. Press \u2318S to allow it again.";
-  async function openFileEditor(box3, host3) {
-    let doc;
-    try {
-      doc = host3.doc ?? await notes.fileRead(host3.root, host3.rel);
-    } catch (err) {
-      const why = errorText(err, "Opening it for editing");
-      if (host3.cannotEdit) host3.cannotEdit(why);
-      else host3.status(why);
-      return null;
-    }
-    let lineCount = 1;
-    for (let p = doc.text.indexOf("\n"); p !== -1 && lineCount <= BIG_LINES; p = doc.text.indexOf("\n", p + 1)) lineCount++;
-    const big = lineCount > BIG_LINES || doc.text.length > BIG_CHARS;
-    const ends = new AbortController(), { signal } = ends;
-    const fmt = formatFor(host3.ext);
-    const isMd = fmt?.id === "markdown";
-    box3.innerHTML = `
-    <div id="fe-fe-diff" hidden></div>
-    <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
-      ${barLead("fe-fe", fmt ? MODES : null)}
-      ${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ""}
-      <span class="bar-sep" aria-hidden="true"></span>
-      ${fileButtons({ steps: false, manage: !!host3.rename })}
-      ${barEnd("fe-fe")}
-    </div>
-    <div id="fe-ed-hist" hidden></div>
-    <div id="fe-fe-stage">
-    <div id="fe-fe-banner" class="notice" data-tone="warn" hidden></div>
-    <div id="fe-fe-scroll">
-      <div id="fe-fe-col">
-        <div id="fe-fe-src">
-          <pre id="fe-fe-paint" aria-hidden="true">${big ? '<div id="fe-fe-win"></div>' : ""}</pre>
-          <textarea id="fe-fe-ta" spellcheck="false" aria-label="File text"${big ? ' wrap="off"' : ""}></textarea>
-        </div>
-        ${fmt ? `<div id="fe-fe-rz"></div><div id="fe-fe-view" class="${isMd ? "fe-md" : "fe-fe-rich"}" hidden></div>` : ""}
-      </div>
-    </div>
-    </div>`;
-    upgradeControls(box3);
-    const modeSeg = box3.querySelector("#fe-fe-modes");
-    const bar2 = box3.querySelector("#fe-fe-bar"), pane = box3.parentElement;
-    const barSize = new ResizeObserver(() => pane?.style.setProperty("--ed-bar", `${bar2.offsetHeight}px`));
-    barSize.observe(bar2);
-    const rz = box3.querySelector("#fe-fe-rz");
-    if (rz) wireSplit(box3.querySelector("#fe-fe-col"), box3.querySelector("#fe-fe-src"), rz);
-    const ta = box3.querySelector("#fe-fe-ta");
-    const paintEl = box3.querySelector("#fe-fe-paint");
-    const src = box3.querySelector("#fe-fe-src");
+  function sourceSheet(box3, ta, tw, big, o) {
+    const part3 = (id) => box3.querySelector(id);
+    const paintEl = part3("#fe-fe-paint"), src = part3("#fe-fe-src"), scroller2 = part3("#fe-fe-scroll"), diagBtn = part3("#fe-fe-diag");
     const view = box3.querySelector("#fe-fe-view");
-    const state2 = box3.querySelector("#fe-fe-state");
-    const banner = box3.querySelector("#fe-fe-banner");
-    const diffBox = box3.querySelector("#fe-fe-diff");
-    const diagBtn = box3.querySelector("#fe-fe-diag");
-    const scroller2 = box3.querySelector("#fe-fe-scroll");
-    box3.classList.toggle("fe-fe-big", big);
-    host3.noWrap?.(big);
-    const lhPx = Math.round(parseFloat(getComputedStyle(ta).fontSize) * 1.7);
-    paintEl.style.lineHeight = ta.style.lineHeight = lhPx + "px";
-    const tw = big ? windowedText(ta, doc.text, TA_LINES) : wholeText(ta, doc.text);
-    const revealCaret = () => requestAnimationFrame(() => {
-      markLine();
-      rowEl(curRow)?.scrollIntoView({ block: "nearest" });
-    });
-    const buf = attachBuffer(ta, `file:${host3.root}/${host3.rel}`, { get: tw.text, set: tw.set, caret: big ? void 0 : (at2) => {
-      tw.select(at2, at2);
-      revealCaret();
-    } });
-    let base5 = doc.text;
-    let saving = false;
-    let failed2 = "";
-    const saved = modePref.get();
-    let mode = fmt && saved && MODES.some((m) => m.value === saved) ? saved : "raw";
-    if (mode === "split" && matchMedia("(max-width:760px)").matches) mode = "raw";
-    let diags = [];
-    let checkTimer = 0;
-    let timer3 = 0;
-    const isDirty = () => tw.text() !== base5;
+    const lhPx = parseFloat(ta.style.lineHeight);
     let curRow = -1;
     const markLine = () => {
       const v = ta.value, end = ta.selectionStart;
@@ -18125,7 +18025,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const text2 = lines.slice(b * BLOCK, (b + 1) * BLOCK).join("\n");
       let rows2 = blockCache.get(text2);
       if (!rows2) {
-        rows2 = splitHighlighted(highlightCode(text2, host3.ext));
+        rows2 = splitHighlighted(highlightCode(text2, o.ext));
         if (blockCache.size > 64) blockCache.delete(blockCache.keys().next().value);
         blockCache.set(text2, rows2);
       }
@@ -18133,7 +18033,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const rowEl = (i3) => big ? i3 >= winFirst && i3 <= winLast ? win2.children[i3 - winFirst] : void 0 : paintEl.children[i3];
     const lineAtY = (clientY) => Math.floor((clientY - paintEl.getBoundingClientRect().top) / lh);
-    const viewport = () => mode === "split" ? src : scroller2;
+    const viewport = () => o.mode() === "split" ? src : scroller2;
     const paintWindow = (force = false) => {
       const vp = viewport();
       const top2 = vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top;
@@ -18213,7 +18113,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         markLine();
         return;
       }
-      const rows2 = splitHighlighted(highlightCode(tw.text(), host3.ext));
+      const rows2 = splitHighlighted(highlightCode(tw.text(), o.ext));
       let a = 0;
       while (a < rows2.length && a < painted.length && rows2[a] === painted[a]) a++;
       let b = painted.length, c = rows2.length;
@@ -18236,6 +18136,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       markComments();
     };
     const markProblems = () => {
+      const diags = o.problems();
       for (const r of paintEl.querySelectorAll(".fe-fe-row.err, .fe-fe-row.warn")) {
         r.classList.remove("err", "warn");
         r.removeAttribute("title");
@@ -18266,10 +18167,10 @@ and ${diags.length - 12} more` : "");
         r.removeAttribute("data-cm");
       }
       cmRows = /* @__PURE__ */ new Map();
-      const ms = host3.comments?.marks() ?? [];
+      const ms = o.marks();
       if (!ms.length) return;
       const t = tw.text();
-      const at2 = carrier(base5, t);
+      const at2 = carrier(o.saved(), t);
       let line2 = 0, p = -1;
       for (const m of ms.map((m2) => ({ id: m2.id, o: at2(m2.offset) })).sort((a, b) => a.o - b.o)) {
         for (let nl = t.indexOf("\n", p + 1); nl !== -1 && nl < m.o; nl = t.indexOf("\n", p + 1)) {
@@ -18280,200 +18181,129 @@ and ${diags.length - 12} more` : "");
       }
       for (const l of cmRows.keys()) rowEl(l)?.classList.add("cm");
     };
-    const findings = (t) => t.length > CHECK_MAX ? [] : [...diagnose(host3.ext, t), ...isMd ? frontSlips(t, inNotesFolder(`${host3.root}/${host3.rel}`)).map((s) => ({ ...s, severity: "warn" })) : []].sort((a, b) => a.line - b.line);
-    const check = () => {
+    const select = (pos, end) => {
       const t = tw.text();
-      diags = findings(t);
-      markProblems();
-      host3.typed?.(t);
+      let line2 = 0;
+      for (let p = t.indexOf("\n"); p !== -1 && p < pos; p = t.indexOf("\n", p + 1)) line2++;
+      ta.focus({ preventScroll: true });
+      tw.select(pos, end);
+      if (big) {
+        placeTa();
+        const vp = viewport();
+        vp.scrollTop += line2 * lh - (vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top) - vp.clientHeight / 2;
+        paintWindow(true);
+      } else rowEl(line2)?.scrollIntoView({ block: "center" });
+      markLine();
     };
-    const checkLater = () => {
-      clearTimeout(checkTimer);
-      checkTimer = window.setTimeout(check, CHECK_MS);
-    };
-    const paint3 = () => {
-      const dirty = isDirty();
-      showState(state2, saving ? "busy" : failed2 && dirty ? "failed" : dirty ? "dirty" : "saved", failed2);
-      renderView();
-    };
-    let shown3 = "";
-    let renderTimer = 0;
-    let block = null;
-    const renderView = () => {
-      if (!view || !fmt || mode === "raw" || shown3 === tw.text()) return;
-      if (!shown3) {
-        drawView();
-        return;
-      }
-      clearTimeout(renderTimer);
-      renderTimer = window.setTimeout(drawView, big ? BIG_RENDER_MS : RENDER_MS);
-    };
-    const morphView = view ? morphInto(view) : () => {
-    };
-    const drawView = () => {
-      const t = tw.text();
-      if (!view || !fmt || mode === "raw" || shown3 === t || block) return;
-      const top2 = view.scrollTop;
-      morphView(fmt.rich(t, host3.href));
-      view.scrollTop = top2;
-      shown3 = t;
-    };
-    const setMode = (m) => {
-      if (!view) return;
-      closeBlock();
-      mode = m;
-      modePref.set(m);
-      box3.dataset.mode = m;
-      view.hidden = m === "raw";
-      src.hidden = m === "rich";
-      if (m !== "rich") fitTa();
-      if (big && m !== "rich") paintWindow(true);
-      if (modeSeg) modeSeg.value = m;
-      renderView();
-      if (m !== "rich") ta.focus({ preventScroll: true });
-    };
-    const nextMode = () => setMode(MODES[(MODES.findIndex((x2) => x2.value === mode) + 1) % MODES.length].value);
-    const blockAt = (line2, dir2) => {
-      const all2 = view ? [...view.querySelectorAll("[data-sl]")] : [];
-      const span2 = (el3) => el3.dataset.sl.split("-").map(Number);
-      return dir2 > 0 ? all2.find((el3) => span2(el3)[1] >= line2) ?? null : [...all2].reverse().find((el3) => span2(el3)[0] <= line2) ?? null;
-    };
-    const sourceOffset = (el3, srcText, x2, y) => {
-      const pos = document.caretPositionFromPoint?.(x2, y);
-      if (!pos || !el3.contains(pos.offsetNode)) return srcText.length;
-      const r = document.createRange();
-      r.setStart(el3, 0);
-      r.setEnd(pos.offsetNode, pos.offset);
-      const k = r.toString().replace(/\s+/g, " ").trimStart().length;
-      const map2 = visibleMap(srcText);
-      return k >= map2.o.length ? srcText.length : map2.o[k];
-    };
-    function openBlock(el3, caret) {
-      if (!view) return;
-      const [a, b] = el3.dataset.sl.split("-").map(Number);
-      const t = tw.text();
-      const start = lineStart(t, a - 1);
-      const lastNl = t.indexOf("\n", lineStart(t, b - 1));
-      const end = lastNl === -1 ? t.length : lastNl;
-      buf.snap();
-      const ed = document.createElement("textarea");
-      ed.className = "fe-fe-block";
-      ed.spellcheck = false;
-      ed.rows = 1;
-      ed.setAttribute("aria-label", "Markdown for this block");
-      ed.value = t.slice(start, end);
-      el3.hidden = true;
-      el3.after(ed);
-      block = { el: el3, ed, start, end };
-      const fit2 = () => {
-        ed.style.height = "auto";
-        ed.style.height = ed.scrollHeight + "px";
-      };
-      fit2();
-      ed.focus({ preventScroll: true });
-      const at2 = caret === "start" ? 0 : caret === "end" ? ed.value.length : Math.min(caret, ed.value.length);
-      ed.setSelectionRange(at2, at2);
-      const sync = () => {
-        if (!block) return;
-        const whole = tw.text();
-        tw.set(whole.slice(0, block.start) + ed.value + whole.slice(block.end));
-        block.end = block.start + ed.value.length;
-        fit2();
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-      };
-      const put3 = (r) => {
-        ed.value = r.text;
-        ed.setSelectionRange(r.start, r.end);
-        sync();
-      };
-      ed.addEventListener("input", sync);
-      ed.addEventListener("blur", () => {
-        if (block?.ed === ed) closeBlock();
-      });
-      ed.addEventListener("keydown", (e) => {
-        if (e.isComposing) {
-          e.stopPropagation();
-          return;
-        }
-        const mod = e.metaKey || e.ctrlKey;
-        const k = e.key.toLowerCase();
-        const flat2 = ed.selectionStart === ed.selectionEnd;
-        if (mod && e.shiftKey && k === "p") return;
-        if (mod && !e.shiftKey && k === "k") return;
-        const fmtName = formatKey(e);
-        if (fmtName) {
-          e.preventDefault();
-          const r = formatEdit(fmtName, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
-          if (r) put3(r);
-        } else if (mod && k === "s") {
-          e.preventDefault();
-          save2();
-        } else if (mod && !e.shiftKey && e.key === "Enter") {
-          e.preventDefault();
-          closeBlock();
-          void close();
-        } else if (e.key === "Escape") {
-          e.preventDefault();
-          closeBlock();
-        } else if (e.key === "Enter" && !mod && !e.shiftKey && !e.altKey) {
-          const r = continueList(ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
-          if (r) {
-            e.preventDefault();
-            put3(r);
-          }
-        } else if (e.key === "ArrowUp" && flat2 && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
-          const above2 = a - 1;
-          if (above2 >= 1) {
-            e.preventDefault();
-            closeBlock();
-            const prev = blockAt(above2, -1);
-            if (prev && prev.dataset.sl !== `${a}-${b}`) openBlock(prev, "end");
-          }
-        } else if (e.key === "ArrowDown" && flat2 && !e.shiftKey && !ed.value.slice(ed.selectionEnd).includes("\n")) {
-          const below = lineOf2(tw.text(), block.end) + 2;
-          e.preventDefault();
-          closeBlock();
-          const next = blockAt(below, 1);
-          if (next) openBlock(next, "start");
-        }
-        e.stopPropagation();
-      });
-    }
-    function closeBlock() {
-      if (!block) return;
-      const { el: el3, ed } = block;
-      block = null;
-      ed.remove();
-      el3.hidden = false;
-      shown3 = "";
-      drawView();
-    }
-    const lineOf2 = (t, pos) => {
-      let n = 0;
-      for (let p = t.indexOf("\n"); p !== -1 && p < pos; p = t.indexOf("\n", p + 1)) n++;
-      return n;
-    };
-    view?.addEventListener("click", (e) => {
-      if (mode !== "rich" || !isMd || block?.ed === e.target) return;
-      const me = e;
-      const target = me.target;
-      if ((me.metaKey || me.ctrlKey) && target.closest("a")) return;
-      if (getSelection()?.isCollapsed === false) return;
-      const el3 = target.closest("[data-sl]");
-      if (!el3 || !view.contains(el3)) return;
-      me.preventDefault();
-      const [a, b] = el3.dataset.sl.split("-").map(Number);
-      const t = tw.text();
-      const start = lineStart(t, a - 1);
-      const nl = t.indexOf("\n", lineStart(t, b - 1));
-      openBlock(el3, sourceOffset(el3, t.slice(start, nl === -1 ? t.length : nl), me.clientX, me.clientY));
+    ta.addEventListener("mousedown", (e) => {
+      if (!cmRows.size || e.button !== 0 || e.offsetX > parseFloat(getComputedStyle(ta).paddingLeft)) return;
+      const line2 = big ? lineAtY(e.clientY) : [...paintEl.children].findIndex((r) => r.getBoundingClientRect().bottom > e.clientY);
+      const id = cmRows.get(line2);
+      if (!id) return;
+      e.preventDefault();
+      o.openComment(id);
     });
-    box3.addEventListener("scroll", (e) => {
-      if (mode !== "split" || !view || e.target !== src) return;
-      const sc = src;
-      const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
-      view.scrollTop = ratio * (view.scrollHeight - view.clientHeight);
-    }, { capture: true, signal });
+    const keepCaretClear = () => {
+      const row4 = rowEl(curRow), vp = viewport();
+      if (!row4) return;
+      const gap = vp.getBoundingClientRect().bottom - row4.getBoundingClientRect().bottom;
+      if (gap < lhPx) vp.scrollTop += lhPx - gap;
+    };
+    const onSelection = () => {
+      if (document.activeElement === ta) markLine();
+    };
+    document.addEventListener("selectionchange", onSelection, { signal: o.signal });
+    for (const ev of ["selectionchange", "mouseup", "keyup", "focus"]) ta.addEventListener(ev, markLine);
+    scroller2.addEventListener("mousedown", (e) => {
+      const me = e;
+      if (me.button !== 0 || o.mode() === "rich" || me.target === ta || view?.contains(me.target)) return;
+      me.preventDefault();
+      const t = tw.text();
+      const line2 = big ? lineAtY(me.clientY) : [...paintEl.children].findIndex((r) => r.getBoundingClientRect().bottom > me.clientY);
+      let pos = t.length;
+      if (line2 >= 0) {
+        const nl = t.indexOf("\n", lineStart(t, line2));
+        if (nl !== -1) pos = nl;
+      }
+      ta.focus({ preventScroll: true });
+      const top2 = viewport().scrollTop;
+      tw.select(pos, pos);
+      if (big) {
+        placeTa();
+        viewport().scrollTop = top2;
+      }
+      markLine();
+    });
+    if (big) ta.addEventListener("keydown", (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Home" || e.key === "End")) {
+        e.preventDefault();
+        const toEnd = e.key === "ArrowDown" || e.key === "End";
+        const at2 = toEnd ? tw.text().length : 0;
+        const keep = e.shiftKey ? tw.selection() : null;
+        tw.select(keep ? toEnd ? keep.start : at2 : at2, keep ? toEnd ? at2 : keep.end : at2);
+        placeTa();
+        const vp = viewport();
+        vp.scrollTop = toEnd ? vp.scrollHeight : 0;
+        paintWindow(true);
+        curRow = -1;
+        markLine();
+      } else if (["ArrowUp", "ArrowDown", "PageUp", "PageDown"].includes(e.key)) {
+        markLine();
+        moveWindow(curRow);
+      }
+    });
+    return {
+      /** Paint the text again, after any change to it. */
+      paint: paintSource,
+      markLine,
+      markProblems,
+      markComments,
+      keepCaretClear,
+      viewport,
+      /** Size the textarea to its copy; hidden, it measured nothing. */
+      shown() {
+        fitTa();
+        if (big) paintWindow(true);
+      },
+      /** Select a span and bring its line to the middle, with the focus. */
+      select,
+      /** Bring the caret's line into view. */
+      reveal(block) {
+        markLine();
+        rowEl(curRow)?.scrollIntoView({ block });
+      },
+      /** A page up or down. The column scrolls, not the textarea, so the caret has to be brought along. */
+      page(dir2, keepStart) {
+        const vp = viewport();
+        const y = rowEl(curRow)?.getBoundingClientRect().top ?? vp.getBoundingClientRect().top;
+        vp.scrollTop += dir2 * vp.clientHeight * 0.9;
+        const rows2 = [...paintEl.children];
+        let line2 = rows2.findIndex((r) => r.getBoundingClientRect().bottom > y);
+        if (line2 < 0) line2 = rows2.length - 1;
+        const at2 = lineStart(ta.value, line2);
+        ta.setSelectionRange(keepStart ? ta.selectionStart : at2, at2);
+        markLine();
+      },
+      stop: () => sizeTa.disconnect()
+    };
+  }
+
+  // src/editor-save.ts
+  var AUTOSAVE_MS = 800;
+  var RETRY_MS = 4e3;
+  var NOT_ALLOWED = "Not saved: editing here was turned off. Press \u2318S to allow it again.";
+  function fileSaving(host3, doc, o) {
+    const { tw, signal, banner, diffBox, paint: paint3 } = o;
+    let base5 = doc.text;
+    let saving = false;
+    let failed2 = "";
+    let timer3 = 0;
+    const isDirty = () => tw.text() !== base5;
+    const take = (text2) => {
+      base5 = text2;
+      o.take(text2);
+    };
     let inflight = null;
     let saveAgain = false;
     let retryTimer = 0;
@@ -18610,9 +18440,9 @@ and ${diags.length - 12} more` : "");
         }
         if (!isDirty() && getSettings().followDisk !== false) {
           doc = now2;
-          takeFromDisk(now2.text);
-          buf.snap();
-          check();
+          take(now2.text);
+          o.buf.snap();
+          o.check();
           paint3();
         } else showConflict();
       } catch (err) {
@@ -18621,16 +18451,6 @@ and ${diags.length - 12} more` : "");
         }
       }
     };
-    function takeFromDisk(next) {
-      closeBlock();
-      const was = tw.selection(), change = diffText(tw.text(), next), vp = viewport(), top2 = vp.scrollTop;
-      base5 = next;
-      buf.snap();
-      tw.set(next);
-      tw.select(mapCaret(was.start, change), mapCaret(was.end, change));
-      paintSource();
-      vp.scrollTop = top2;
-    }
     const settle2 = async () => {
       clearTimeout(timer3);
       clearTimeout(retryTimer);
@@ -18638,86 +18458,6 @@ and ${diags.length - 12} more` : "");
       if (isDirty() && banner.hidden) await write3(doc.mtime);
       return !isDirty();
     };
-    const close = async () => {
-      if (!await settle2() && !await (host3.confirm ?? askYesNo)({ title: "Leave without saving?", note: "Your last changes will be lost.", yes: "Leave without saving", icon: UI_ICON.edit, danger: true })) return;
-      clearTimeout(timer3);
-      clearTimeout(retryTimer);
-      ends.abort();
-      stopWatch();
-      clearTimeout(checkTimer);
-      clearTimeout(renderTimer);
-      sizeTa.disconnect();
-      barSize.disconnect();
-      pane?.style.removeProperty("--ed-bar");
-      host3.noWrap?.(false);
-      box3.innerHTML = "";
-      host3.closed();
-    };
-    const selectSpan = (pos, end) => {
-      if (mode === "rich") setMode("split");
-      const t = tw.text();
-      let line2 = 0;
-      for (let p = t.indexOf("\n"); p !== -1 && p < pos; p = t.indexOf("\n", p + 1)) line2++;
-      ta.focus({ preventScroll: true });
-      tw.select(pos, end);
-      if (big) {
-        placeTa();
-        const vp = viewport();
-        vp.scrollTop += line2 * lh - (vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top) - vp.clientHeight / 2;
-        paintWindow(true);
-      } else rowEl(line2)?.scrollIntoView({ block: "center" });
-      markLine();
-    };
-    const goToLine = (line2) => {
-      const t = tw.text();
-      const pos = lineStart(t, line2 - 1);
-      const end = t.indexOf("\n", pos);
-      selectSpan(pos, end === -1 ? t.length : end);
-    };
-    ta.addEventListener("mousedown", (e) => {
-      if (!cmRows.size || e.button !== 0 || e.offsetX > parseFloat(getComputedStyle(ta).paddingLeft)) return;
-      const line2 = big ? lineAtY(e.clientY) : [...paintEl.children].findIndex((r) => r.getBoundingClientRect().bottom > e.clientY);
-      const id = cmRows.get(line2);
-      if (!id) return;
-      e.preventDefault();
-      host3.comments?.open(id);
-    });
-    modeSeg?.addEventListener("change", () => setMode(modeSeg.value));
-    box3.addEventListener("click", async (e) => {
-      const act3 = e.target.closest("[data-act]")?.dataset.act;
-      if (act3 === "save") save2();
-      else if (act3 === "done") void close();
-      else if (act3 === "diag" && diags.length) goToLine(diags[0].line);
-      else if (act3 === "compare") void showDiff();
-      else if (act3 === "reload") {
-        let now2;
-        try {
-          now2 = await notes.fileRead(host3.root, host3.rel);
-        } catch (err) {
-          host3.status(errorText(err, "Reading the file on disk"));
-          return;
-        }
-        if (signal.aborted) return;
-        doc = now2;
-        takeFromDisk(now2.text);
-        banner.hidden = true;
-        diffBox.hidden = true;
-        paint3();
-        host3.typed?.(now2.text);
-      } else if (act3 === "copy-all") {
-        await navigator.clipboard.writeText(tw.text());
-        host3.status("Copied all of the text");
-      } else if (act3 === "recheck") void lookAgain();
-      else if (act3 === "overwrite") {
-        try {
-          const now2 = await notes.fileRead(host3.root, host3.rel);
-          void write3(now2.mtime);
-        } catch (err) {
-          if (err.code === "notes_missing") showGone();
-          else host3.status(errorText(err, "Reading the file on disk"));
-        }
-      }
-    }, { signal });
     const lookAgain = async () => {
       if (saving) return;
       if (host3.allowed?.() === false && !await host3.allow?.()) return;
@@ -18754,190 +18494,225 @@ and ${diags.length - 12} more` : "");
       paint3();
       save2(false);
     };
-    const keepCaretClear = () => {
-      const row4 = rowEl(curRow), vp = viewport();
-      if (!row4) return;
-      const gap = vp.getBoundingClientRect().bottom - row4.getBoundingClientRect().bottom;
-      if (gap < lhPx) vp.scrollTop += lhPx - gap;
+    const act3 = async (name2) => {
+      if (name2 === "compare") void showDiff();
+      else if (name2 === "reload") {
+        let now2;
+        try {
+          now2 = await notes.fileRead(host3.root, host3.rel);
+        } catch (err) {
+          host3.status(errorText(err, "Reading the file on disk"));
+          return;
+        }
+        if (signal.aborted) return;
+        doc = now2;
+        take(now2.text);
+        banner.hidden = true;
+        diffBox.hidden = true;
+        paint3();
+        host3.typed?.(now2.text);
+      } else if (name2 === "copy-all") {
+        await navigator.clipboard.writeText(tw.text());
+        host3.status("Copied all of the text");
+      } else if (name2 === "recheck") void lookAgain();
+      else if (name2 === "overwrite") {
+        try {
+          const now2 = await notes.fileRead(host3.root, host3.rel);
+          void write3(now2.mtime);
+        } catch (err) {
+          if (err.code === "notes_missing") showGone();
+          else host3.status(errorText(err, "Reading the file on disk"));
+        }
+      }
     };
-    ta.addEventListener("input", () => {
-      paintSource();
-      paint3();
-      later();
-      checkLater();
-      if (!big) keepCaretClear();
-      markLine();
-    });
-    const onSelection = () => {
-      if (document.activeElement === ta) markLine();
+    return {
+      isDirty,
+      base: () => base5,
+      busy: () => saving,
+      why: () => failed2,
+      /** Save now. `asked` is false for the timer, which stays quiet when it cannot. */
+      save: save2,
+      later,
+      /** Save what is pending. False when it could not be. */
+      settle: settle2,
+      /** The file may have changed on disk. */
+      external,
+      act: act3,
+      stop() {
+        clearTimeout(timer3);
+        clearTimeout(retryTimer);
+      }
     };
-    document.addEventListener("selectionchange", onSelection, { signal });
-    for (const ev of ["selectionchange", "mouseup", "keyup", "focus"]) ta.addEventListener(ev, markLine);
-    box3.querySelector("#fe-fe-scroll").addEventListener("mousedown", (e) => {
-      const me = e;
-      if (me.button !== 0 || mode === "rich" || me.target === ta || view?.contains(me.target)) return;
-      me.preventDefault();
+  }
+
+  // src/editor-rich.ts
+  function richBlocks(o) {
+    const { view, ta, tw, buf } = o;
+    let block = null;
+    const blockAt = (line2, dir2) => {
+      const all2 = [...view.querySelectorAll("[data-sl]")];
+      const span2 = (el3) => el3.dataset.sl.split("-").map(Number);
+      return dir2 > 0 ? all2.find((el3) => span2(el3)[1] >= line2) ?? null : [...all2].reverse().find((el3) => span2(el3)[0] <= line2) ?? null;
+    };
+    const sourceOffset = (el3, srcText, x2, y) => {
+      const pos = document.caretPositionFromPoint?.(x2, y);
+      if (!pos || !el3.contains(pos.offsetNode)) return srcText.length;
+      const r = document.createRange();
+      r.setStart(el3, 0);
+      r.setEnd(pos.offsetNode, pos.offset);
+      const k = r.toString().replace(/\s+/g, " ").trimStart().length;
+      const map2 = visibleMap(srcText);
+      return k >= map2.o.length ? srcText.length : map2.o[k];
+    };
+    function openBlock(el3, caret) {
+      const [a, b] = el3.dataset.sl.split("-").map(Number);
       const t = tw.text();
-      const line2 = big ? lineAtY(me.clientY) : [...paintEl.children].findIndex((r) => r.getBoundingClientRect().bottom > me.clientY);
-      let pos = t.length;
-      if (line2 >= 0) {
-        const nl = t.indexOf("\n", lineStart(t, line2));
-        if (nl !== -1) pos = nl;
-      }
-      ta.focus({ preventScroll: true });
-      const top2 = viewport().scrollTop;
-      tw.select(pos, pos);
-      if (big) {
-        placeTa();
-        viewport().scrollTop = top2;
-      }
-      markLine();
-    });
-    box3.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "s") {
-        e.preventDefault();
+      const start = lineStart(t, a - 1);
+      const lastNl = t.indexOf("\n", lineStart(t, b - 1));
+      const end = lastNl === -1 ? t.length : lastNl;
+      buf.snap();
+      const ed = document.createElement("textarea");
+      ed.className = "fe-fe-block";
+      ed.spellcheck = false;
+      ed.rows = 1;
+      ed.setAttribute("aria-label", "Markdown for this block");
+      ed.value = t.slice(start, end);
+      el3.hidden = true;
+      el3.after(ed);
+      block = { el: el3, ed, start, end };
+      const fit2 = () => {
+        ed.style.height = "auto";
+        ed.style.height = ed.scrollHeight + "px";
+      };
+      fit2();
+      ed.focus({ preventScroll: true });
+      const at2 = caret === "start" ? 0 : caret === "end" ? ed.value.length : Math.min(caret, ed.value.length);
+      ed.setSelectionRange(at2, at2);
+      const sync = () => {
+        if (!block) return;
+        const whole = tw.text();
+        tw.set(whole.slice(0, block.start) + ed.value + whole.slice(block.end));
+        block.end = block.start + ed.value.length;
+        fit2();
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      const put3 = (r) => {
+        ed.value = r.text;
+        ed.setSelectionRange(r.start, r.end);
+        sync();
+      };
+      ed.addEventListener("input", sync);
+      ed.addEventListener("blur", () => {
+        if (block?.ed === ed) closeBlock();
+      });
+      ed.addEventListener("keydown", (e) => {
+        if (e.isComposing) {
+          e.stopPropagation();
+          return;
+        }
+        const mod = e.metaKey || e.ctrlKey;
+        const k = e.key.toLowerCase();
+        const flat2 = ed.selectionStart === ed.selectionEnd;
+        if (mod && e.shiftKey && k === "p") return;
+        if (mod && !e.shiftKey && k === "k") return;
+        const fmtName = formatKey(e);
+        if (fmtName) {
+          e.preventDefault();
+          const r = formatEdit(fmtName, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
+          if (r) put3(r);
+        } else if (mod && k === "s") {
+          e.preventDefault();
+          o.save();
+        } else if (mod && !e.shiftKey && e.key === "Enter") {
+          e.preventDefault();
+          closeBlock();
+          o.close();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          closeBlock();
+        } else if (e.key === "Enter" && !mod && !e.shiftKey && !e.altKey) {
+          const r = continueList(ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
+          if (r) {
+            e.preventDefault();
+            put3(r);
+          }
+        } else if (e.key === "ArrowUp" && flat2 && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
+          const above2 = a - 1;
+          if (above2 >= 1) {
+            e.preventDefault();
+            closeBlock();
+            const prev = blockAt(above2, -1);
+            if (prev && prev.dataset.sl !== `${a}-${b}`) openBlock(prev, "end");
+          }
+        } else if (e.key === "ArrowDown" && flat2 && !e.shiftKey && !ed.value.slice(ed.selectionEnd).includes("\n")) {
+          const below = lineOf2(tw.text(), block.end) + 2;
+          e.preventDefault();
+          closeBlock();
+          const next = blockAt(below, 1);
+          if (next) openBlock(next, "start");
+        }
         e.stopPropagation();
-        save2();
-      } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "Enter") {
-        e.preventDefault();
-        e.stopPropagation();
-        void close();
-      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "p" && fmt) {
-        e.preventDefault();
-        nextMode();
-      } else if (e.key === "Escape" && mode === "rich") {
-        e.preventDefault();
-        setMode("raw");
-      }
-    }, { signal });
-    function richUndo(e) {
-      const k = e.key.toLowerCase();
-      if (mode !== "rich" || block || !box3.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y" && k !== "enter") return;
-      const on = document.activeElement;
-      if (on && on !== document.body && (on.matches('input, textarea, [contenteditable="true"]') || !box3.contains(on) && on.closest('[role="dialog"]'))) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (k === "enter") void close();
-      else if (k === "y" || e.shiftKey) buf.redo();
-      else buf.undo();
+      });
     }
-    window.addEventListener("keydown", richUndo, { capture: true, signal });
-    if (big) ta.addEventListener("keydown", (e) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Home" || e.key === "End")) {
-        e.preventDefault();
-        const toEnd = e.key === "ArrowDown" || e.key === "End";
-        const at2 = toEnd ? tw.text().length : 0;
-        const keep = e.shiftKey ? tw.selection() : null;
-        tw.select(keep ? toEnd ? keep.start : at2 : at2, keep ? toEnd ? at2 : keep.end : at2);
-        placeTa();
-        const vp = viewport();
-        vp.scrollTop = toEnd ? vp.scrollHeight : 0;
-        paintWindow(true);
-        curRow = -1;
-        markLine();
-      } else if (["ArrowUp", "ArrowDown", "PageUp", "PageDown"].includes(e.key)) {
-        markLine();
-        moveWindow(curRow);
-      }
+    function closeBlock() {
+      if (!block) return;
+      const { el: el3, ed } = block;
+      block = null;
+      ed.remove();
+      el3.hidden = false;
+      o.redraw();
+    }
+    const lineOf2 = (t, pos) => {
+      let n = 0;
+      for (let p = t.indexOf("\n"); p !== -1 && p < pos; p = t.indexOf("\n", p + 1)) n++;
+      return n;
+    };
+    view.addEventListener("click", (e) => {
+      if (!o.on() || block?.ed === e.target) return;
+      const me = e;
+      const target = me.target;
+      if ((me.metaKey || me.ctrlKey) && target.closest("a")) return;
+      if (getSelection()?.isCollapsed === false) return;
+      const el3 = target.closest("[data-sl]");
+      if (!el3 || !view.contains(el3)) return;
+      me.preventDefault();
+      const [a, b] = el3.dataset.sl.split("-").map(Number);
+      const t = tw.text();
+      const start = lineStart(t, a - 1);
+      const nl = t.indexOf("\n", lineStart(t, b - 1));
+      openBlock(el3, sourceOffset(el3, t.slice(start, nl === -1 ? t.length : nl), me.clientX, me.clientY));
     });
+    return {
+      open: () => !!block,
+      close: closeBlock,
+      /** Use a format button on the open block. False when it is not one for a block, which then closes. */
+      format(name2) {
+        if (!block) return false;
+        const ed = block.ed, r = formatEdit(name2, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
+        if (!r) {
+          closeBlock();
+          return false;
+        }
+        ed.value = r.text;
+        ed.setSelectionRange(r.start, r.end);
+        ed.dispatchEvent(new Event("input"));
+        ed.focus();
+        return true;
+      }
+    };
+  }
+
+  // src/editor-keys.ts
+  function editorKeys(ta, o) {
+    const { host: host3, big, isMd, buf, view } = o;
     const listy = /^(md|markdown|mdx)$/i.test(host3.ext);
     let autoMarker = null;
     const applyEdit = (r) => {
       buf.snap();
       ta.value = r.text;
       ta.setSelectionRange(r.start, r.end);
-      paintSource();
-      paint3();
-      later();
-      checkLater();
+      o.touched();
     };
-    const whenSaved = async (then) => {
-      if (await settle2()) then();
-      else (host3.notify ?? host3.status)("Not saved yet, so the file stays where it is.");
-    };
-    const rename = () => {
-      const b = box3.querySelector('#fe-fe-bar [data-act="rename"]');
-      if (b) void whenSaved(() => host3.rename?.(b));
-    };
-    const del = () => {
-      void whenSaved(() => void host3.del?.());
-    };
-    const fileName3 = () => host3.rel.split("/").pop() ?? host3.rel;
-    let modeWas = null;
-    const leaveVersion = () => {
-      diffBox.hidden = true;
-      if (view) {
-        view.innerHTML = "";
-        shown3 = "";
-        if (modeWas && modeWas !== mode) setMode(modeWas);
-        else renderView();
-      }
-      modeWas = null;
-    };
-    const toggleVersions = mountVersions(box3.querySelector("#fe-ed-hist"), {
-      root: () => host3.root,
-      rel: () => host3.rel,
-      show: (head, text2) => {
-        if (view && fmt) {
-          modeWas ??= mode;
-          if (mode === "raw") setMode("split");
-          clearTimeout(renderTimer);
-          shown3 = tw.text();
-          view.innerHTML = head + fmt.rich(text2, host3.href);
-        } else {
-          diffBox.innerHTML = head + lineDiffHtml(text2, tw.text());
-          diffBox.hidden = false;
-        }
-      },
-      use: (text2) => {
-        closeBlock();
-        buf.snap();
-        tw.set(text2);
-        leaveVersion();
-        paintSource();
-        paint3();
-        later();
-        checkLater();
-        host3.typed?.(text2);
-        ta.focus({ preventScroll: true });
-      },
-      back: leaveVersion,
-      emptyHint: (notRepo) => notRepo ? "This folder is not a git repository, so earlier saves are not kept here." : `${fileName3()} has not been committed to this folder's git history.`
-    });
-    wireBar(box3.querySelector("#fe-fe-bar"), (name2) => {
-      if (block) {
-        const ed = block.ed, r = formatEdit(name2, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
-        if (r) {
-          ed.value = r.text;
-          ed.setSelectionRange(r.start, r.end);
-          ed.dispatchEvent(new Event("input"));
-          ed.focus();
-          return;
-        }
-        closeBlock();
-      }
-      const change = formatEdit(name2, ta.value, { start: ta.selectionStart, end: ta.selectionEnd });
-      if (change) {
-        applyEdit(change);
-        return;
-      }
-      if (name2 === "table") buf.insert(tableAt(ta.value, ta.selectionStart));
-      if (name2 === "image") box3.querySelector(".fe-ed-file")?.click();
-      if (name2 === "versions") toggleVersions();
-      if (name2 === "rename") rename();
-      if (name2 === "delete") del();
-    });
-    if (isMd) wirePictures(ta, box3.querySelector(".fe-ed-file"), {
-      root: () => host3.root,
-      rel: () => host3.rel,
-      notesRoot: () => notesFolder(),
-      insert: (t) => {
-        if (!signal.aborted) buf.insert(t);
-      },
-      failed: (t) => (host3.notify ?? host3.status)(t),
-      warn: (t) => (host3.notify ?? host3.status)(t)
-    });
     if (listy) ta.addEventListener("input", () => {
       if (!autoMarker) return;
       const fix = absorbTypedMarker(ta.value, { start: ta.selectionStart, end: ta.selectionEnd }, autoMarker);
@@ -18969,44 +18744,34 @@ and ${diags.length - 12} more` : "");
         applyEdit(formatEdit(fmtName, ta.value, { start: ta.selectionStart, end: ta.selectionEnd }));
       } else if (e.key === "F2" && host3.rename) {
         e.preventDefault();
-        rename();
+        o.rename();
       } else if (mod && e.shiftKey && e.key === "Backspace" && host3.del) {
         e.preventDefault();
-        del();
+        o.del();
       } else if (e.altKey && !mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         e.preventDefault();
         const s = { start: ta.selectionStart, end: ta.selectionEnd };
         applyEdit(e.shiftKey ? duplicateLines(ta.value, s) : moveLines(ta.value, s, e.key === "ArrowDown" ? 1 : -1));
       } else if (!big && !mod && !e.altKey && (e.key === "PageDown" || e.key === "PageUp")) {
         e.preventDefault();
-        const vp = viewport(), dir2 = e.key === "PageDown" ? 1 : -1;
-        const y = rowEl(curRow)?.getBoundingClientRect().top ?? vp.getBoundingClientRect().top;
-        vp.scrollTop += dir2 * vp.clientHeight * 0.9;
-        const rows2 = [...paintEl.children];
-        let line2 = rows2.findIndex((r) => r.getBoundingClientRect().bottom > y);
-        if (line2 < 0) line2 = rows2.length - 1;
-        const at2 = lineStart(ta.value, line2);
-        ta.setSelectionRange(e.shiftKey ? ta.selectionStart : at2, at2);
-        markLine();
+        o.sheet.page(e.key === "PageDown" ? 1 : -1, e.shiftKey);
       } else if (mod && k === "s") {
         e.preventDefault();
-        save2();
+        o.save();
       } else if (mod && !e.shiftKey && e.key === "Enter") {
         e.preventDefault();
-        void close();
+        o.close();
       } else if (mod && e.key.toLowerCase() === "z") e.preventDefault();
       else if (e.key === "Escape") {
         e.preventDefault();
-        void close();
+        o.close();
       } else if (e.key === "Tab") {
         e.preventDefault();
         buf.snap();
         const r = indentLines(ta.value, { start: ta.selectionStart, end: ta.selectionEnd }, e.shiftKey);
         ta.value = r.text;
         ta.setSelectionRange(r.start, r.end);
-        paintSource();
-        paint3();
-        later();
+        o.touched();
       } else if (listy && e.key === "Enter" && !mod && !e.shiftKey && !e.altKey) {
         const r = continueList(ta.value, { start: ta.selectionStart, end: ta.selectionEnd });
         if (r) {
@@ -19017,9 +18782,335 @@ and ${diags.length - 12} more` : "");
       }
       e.stopPropagation();
     });
-    const stopWatch = watch(external, { pause: () => saving });
+    return { applyEdit };
+  }
+
+  // src/file-editor.ts
+  var CHECK_MS = 300;
+  var RENDER_MS = 150;
+  var modePref = textPref("bfb-edit-mode-v1");
+  var MODES = [
+    { value: "raw", label: "Raw", icon: UI_ICON.fmtCode, hint: "The text alone" },
+    { value: "split", label: "Split", icon: UI_ICON.split, hint: "Text beside the rendered view" },
+    { value: "rich", label: "Rich", icon: UI_ICON.eye, hint: "Rendered; click a block to edit it" }
+  ];
+  var BIG_LINES = 4e3;
+  var BIG_CHARS = 4e5;
+  var CHECK_MAX = 2e6;
+  var BIG_RENDER_MS = 1e3;
+  var TA_LINES = 3e3;
+  function editableFoldersOf(s) {
+    return [...s.editableFolders ?? [], ...s.notesRoot ? [s.notesRoot] : []];
+  }
+  function editableRoot(path, folders, home = "") {
+    for (const raw of folders ?? []) {
+      const f = folderPath(raw, home);
+      if (!f) continue;
+      if (path.startsWith(f + "/")) return f;
+      if (path === f) return f.slice(0, f.lastIndexOf("/"));
+    }
+    return null;
+  }
+  async function openFileEditor(box3, host3) {
+    let doc;
+    try {
+      doc = host3.doc ?? await notes.fileRead(host3.root, host3.rel);
+    } catch (err) {
+      const why = errorText(err, "Opening it for editing");
+      if (host3.cannotEdit) host3.cannotEdit(why);
+      else host3.status(why);
+      return null;
+    }
+    let lineCount = 1;
+    for (let p = doc.text.indexOf("\n"); p !== -1 && lineCount <= BIG_LINES; p = doc.text.indexOf("\n", p + 1)) lineCount++;
+    const big = lineCount > BIG_LINES || doc.text.length > BIG_CHARS;
+    const ends = new AbortController(), { signal } = ends;
+    const fmt = formatFor(host3.ext);
+    const isMd = fmt?.id === "markdown";
+    box3.innerHTML = `
+    <div id="fe-fe-diff" hidden></div>
+    <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
+      ${barLead("fe-fe", fmt ? MODES : null)}
+      ${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ""}
+      <span class="bar-sep" aria-hidden="true"></span>
+      ${fileButtons({ steps: false, manage: !!host3.rename })}
+      ${barEnd("fe-fe")}
+    </div>
+    <div id="fe-ed-hist" hidden></div>
+    <div id="fe-fe-stage">
+    <div id="fe-fe-banner" class="notice" data-tone="warn" hidden></div>
+    <div id="fe-fe-scroll">
+      <div id="fe-fe-col">
+        <div id="fe-fe-src">
+          <pre id="fe-fe-paint" aria-hidden="true">${big ? '<div id="fe-fe-win"></div>' : ""}</pre>
+          <textarea id="fe-fe-ta" spellcheck="false" aria-label="File text"${big ? ' wrap="off"' : ""}></textarea>
+        </div>
+        ${fmt ? `<div id="fe-fe-rz"></div><div id="fe-fe-view" class="${isMd ? "fe-md" : "fe-fe-rich"}" hidden></div>` : ""}
+      </div>
+    </div>
+    </div>`;
+    upgradeControls(box3);
+    const modeSeg = box3.querySelector("#fe-fe-modes");
+    const bar2 = box3.querySelector("#fe-fe-bar"), pane = box3.parentElement;
+    const barSize = new ResizeObserver(() => pane?.style.setProperty("--ed-bar", `${bar2.offsetHeight}px`));
+    barSize.observe(bar2);
+    const rz = box3.querySelector("#fe-fe-rz");
+    if (rz) wireSplit(box3.querySelector("#fe-fe-col"), box3.querySelector("#fe-fe-src"), rz);
+    const ta = box3.querySelector("#fe-fe-ta");
+    const paintEl = box3.querySelector("#fe-fe-paint");
+    const src = box3.querySelector("#fe-fe-src");
+    const view = box3.querySelector("#fe-fe-view");
+    const state2 = box3.querySelector("#fe-fe-state");
+    const banner = box3.querySelector("#fe-fe-banner");
+    const diffBox = box3.querySelector("#fe-fe-diff");
+    box3.classList.toggle("fe-fe-big", big);
+    host3.noWrap?.(big);
+    const lhPx = Math.round(parseFloat(getComputedStyle(ta).fontSize) * 1.7);
+    paintEl.style.lineHeight = ta.style.lineHeight = lhPx + "px";
+    const tw = big ? windowedText(ta, doc.text, TA_LINES) : wholeText(ta, doc.text);
+    const buf = attachBuffer(ta, `file:${host3.root}/${host3.rel}`, { get: tw.text, set: tw.set, caret: big ? void 0 : (at2) => {
+      tw.select(at2, at2);
+      requestAnimationFrame(() => sheet2.reveal("nearest"));
+    } });
+    const saved = modePref.get();
+    let mode = fmt && saved && MODES.some((m) => m.value === saved) ? saved : "raw";
+    if (mode === "split" && matchMedia("(max-width:760px)").matches) mode = "raw";
+    let diags = [];
+    let checkTimer = 0;
+    const sheet2 = sourceSheet(box3, ta, tw, big, {
+      ext: host3.ext,
+      signal,
+      mode: () => mode,
+      problems: () => diags,
+      saved: () => keep.base(),
+      marks: () => host3.comments?.marks() ?? [],
+      openComment: (id) => host3.comments?.open(id)
+    });
+    const keep = fileSaving(host3, doc, { tw, buf, signal, banner, diffBox, paint: () => paint3(), take: takeFromDisk, check: () => check() });
+    const findings = (t) => t.length > CHECK_MAX ? [] : [...diagnose(host3.ext, t), ...isMd ? frontSlips(t, inNotesFolder(`${host3.root}/${host3.rel}`)).map((s) => ({ ...s, severity: "warn" })) : []].sort((a, b) => a.line - b.line);
+    const check = () => {
+      const t = tw.text();
+      diags = findings(t);
+      sheet2.markProblems();
+      host3.typed?.(t);
+    };
+    const checkLater = () => {
+      clearTimeout(checkTimer);
+      checkTimer = window.setTimeout(check, CHECK_MS);
+    };
+    const paint3 = () => {
+      const dirty = keep.isDirty(), why = keep.why();
+      showState(state2, keep.busy() ? "busy" : why && dirty ? "failed" : dirty ? "dirty" : "saved", why);
+      renderView();
+    };
+    let shown3 = "";
+    let renderTimer = 0;
+    let due = null;
+    const renderView = () => {
+      const t = tw.text();
+      if (!view || !fmt || mode === "raw" || shown3 === t || due === t) return;
+      if (!shown3) {
+        drawView();
+        return;
+      }
+      due = t;
+      clearTimeout(renderTimer);
+      renderTimer = window.setTimeout(drawView, big ? BIG_RENDER_MS : RENDER_MS);
+    };
+    const morphView = view ? morphInto(view) : () => {
+    };
+    const drawView = () => {
+      const t = tw.text();
+      due = null;
+      if (!view || !fmt || mode === "raw" || shown3 === t || rich?.open()) return;
+      const top2 = view.scrollTop;
+      morphView(fmt.rich(t, host3.href));
+      view.scrollTop = top2;
+      shown3 = t;
+    };
+    const setMode = (m) => {
+      if (!view) return;
+      rich?.close();
+      mode = m;
+      modePref.set(m);
+      box3.dataset.mode = m;
+      view.hidden = m === "raw";
+      src.hidden = m === "rich";
+      if (m !== "rich") sheet2.shown();
+      if (modeSeg) modeSeg.value = m;
+      renderView();
+      if (m !== "rich") ta.focus({ preventScroll: true });
+    };
+    const nextMode = () => setMode(MODES[(MODES.findIndex((x2) => x2.value === mode) + 1) % MODES.length].value);
+    const rich = view ? richBlocks({ view, ta, tw, buf, on: () => mode === "rich" && isMd, redraw: () => {
+      shown3 = "";
+      drawView();
+    }, save: () => keep.save(), close: () => void close() }) : null;
+    box3.addEventListener("scroll", (e) => {
+      if (mode !== "split" || !view || e.target !== src) return;
+      const sc = src;
+      const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
+      view.scrollTop = ratio * (view.scrollHeight - view.clientHeight);
+    }, { capture: true, signal });
+    function takeFromDisk(next) {
+      rich?.close();
+      const was = tw.selection(), change = diffText(tw.text(), next), vp = sheet2.viewport(), top2 = vp.scrollTop;
+      buf.snap();
+      tw.set(next);
+      tw.select(mapCaret(was.start, change), mapCaret(was.end, change));
+      sheet2.paint();
+      vp.scrollTop = top2;
+    }
+    const close = async () => {
+      if (!await keep.settle() && !await (host3.confirm ?? askYesNo)({ title: "Leave without saving?", note: "Your last changes will be lost.", yes: "Leave without saving", icon: UI_ICON.edit, danger: true })) return;
+      keep.stop();
+      ends.abort();
+      stopWatch();
+      clearTimeout(checkTimer);
+      clearTimeout(renderTimer);
+      sheet2.stop();
+      barSize.disconnect();
+      pane?.style.removeProperty("--ed-bar");
+      host3.noWrap?.(false);
+      box3.innerHTML = "";
+      host3.closed();
+    };
+    const selectSpan = (pos, end) => {
+      if (mode === "rich") setMode("split");
+      sheet2.select(pos, end);
+    };
+    const goToLine = (line2) => {
+      const t = tw.text();
+      const pos = lineStart(t, line2 - 1);
+      const end = t.indexOf("\n", pos);
+      selectSpan(pos, end === -1 ? t.length : end);
+    };
+    modeSeg?.addEventListener("change", () => setMode(modeSeg.value));
+    box3.addEventListener("click", (e) => {
+      const act3 = e.target.closest("[data-act]")?.dataset.act;
+      if (act3 === "save") keep.save();
+      else if (act3 === "done") void close();
+      else if (act3 === "diag" && diags.length) goToLine(diags[0].line);
+      else if (act3) void keep.act(act3);
+    }, { signal });
+    const touched = () => {
+      sheet2.paint();
+      paint3();
+      keep.later();
+      checkLater();
+    };
+    ta.addEventListener("input", () => {
+      touched();
+      if (!big) sheet2.keepCaretClear();
+      sheet2.markLine();
+    });
+    box3.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        e.stopPropagation();
+        keep.save();
+      } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        void close();
+      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "p" && fmt) {
+        e.preventDefault();
+        nextMode();
+      } else if (e.key === "Escape" && mode === "rich") {
+        e.preventDefault();
+        setMode("raw");
+      }
+    }, { signal });
+    function richUndo(e) {
+      const k = e.key.toLowerCase();
+      if (mode !== "rich" || rich?.open() || !box3.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y" && k !== "enter") return;
+      const on = document.activeElement;
+      if (on && on !== document.body && (on.matches('input, textarea, [contenteditable="true"]') || !box3.contains(on) && on.closest('[role="dialog"]'))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (k === "enter") void close();
+      else if (k === "y" || e.shiftKey) buf.redo();
+      else buf.undo();
+    }
+    window.addEventListener("keydown", richUndo, { capture: true, signal });
+    const whenSaved = async (then) => {
+      if (await keep.settle()) then();
+      else (host3.notify ?? host3.status)("Not saved yet, so the file stays where it is.");
+    };
+    const rename = () => {
+      const b = box3.querySelector('#fe-fe-bar [data-act="rename"]');
+      if (b) void whenSaved(() => host3.rename?.(b));
+    };
+    const del = () => {
+      void whenSaved(() => void host3.del?.());
+    };
+    const fileName3 = () => host3.rel.split("/").pop() ?? host3.rel;
+    let modeWas = null;
+    const leaveVersion = () => {
+      diffBox.hidden = true;
+      if (view) {
+        view.innerHTML = "";
+        shown3 = "";
+        if (modeWas && modeWas !== mode) setMode(modeWas);
+        else renderView();
+      }
+      modeWas = null;
+    };
+    const toggleVersions = mountVersions(box3.querySelector("#fe-ed-hist"), {
+      root: () => host3.root,
+      rel: () => host3.rel,
+      show: (head, text2) => {
+        if (view && fmt) {
+          modeWas ??= mode;
+          if (mode === "raw") setMode("split");
+          clearTimeout(renderTimer);
+          due = null;
+          shown3 = tw.text();
+          view.innerHTML = head + fmt.rich(text2, host3.href);
+        } else {
+          diffBox.innerHTML = head + lineDiffHtml(text2, tw.text());
+          diffBox.hidden = false;
+        }
+      },
+      use: (text2) => {
+        rich?.close();
+        buf.snap();
+        tw.set(text2);
+        leaveVersion();
+        touched();
+        host3.typed?.(text2);
+        ta.focus({ preventScroll: true });
+      },
+      back: leaveVersion,
+      emptyHint: (notRepo) => notRepo ? "This folder is not a git repository, so earlier saves are not kept here." : `${fileName3()} has not been committed to this folder's git history.`
+    });
+    wireBar(box3.querySelector("#fe-fe-bar"), (name2) => {
+      if (rich?.format(name2)) return;
+      const change = formatEdit(name2, ta.value, { start: ta.selectionStart, end: ta.selectionEnd });
+      if (change) {
+        applyEdit(change);
+        return;
+      }
+      if (name2 === "table") buf.insert(tableAt(ta.value, ta.selectionStart));
+      if (name2 === "image") box3.querySelector(".fe-ed-file")?.click();
+      if (name2 === "versions") toggleVersions();
+      if (name2 === "rename") rename();
+      if (name2 === "delete") del();
+    });
+    if (isMd) wirePictures(ta, box3.querySelector(".fe-ed-file"), {
+      root: () => host3.root,
+      rel: () => host3.rel,
+      notesRoot: () => notesFolder(),
+      insert: (t) => {
+        if (!signal.aborted) buf.insert(t);
+      },
+      failed: (t) => (host3.notify ?? host3.status)(t),
+      warn: (t) => (host3.notify ?? host3.status)(t)
+    });
+    const { applyEdit } = editorKeys(ta, { host: host3, big, isMd, buf, sheet: sheet2, view, touched, save: () => keep.save(), close: () => void close(), rename, del });
+    const stopWatch = watch(keep.external, { pause: keep.busy });
     const onUnload = (e) => {
-      if (box3.isConnected && isDirty()) e.preventDefault();
+      if (box3.isConnected && keep.isDirty()) e.preventDefault();
     };
     window.addEventListener("beforeunload", onUnload, { signal });
     function strayKey(e) {
@@ -19031,7 +19122,7 @@ and ${diags.length - 12} more` : "");
     }
     window.addEventListener("keydown", strayKey, { capture: true, signal });
     diags = findings(doc.text);
-    paintSource();
+    sheet2.paint();
     paint3();
     if (fmt) setMode(mode);
     ta.focus({ preventScroll: true });
@@ -19039,26 +19130,22 @@ and ${diags.length - 12} more` : "");
     tw.select(startAt, startAt);
     if (big) {
       if (startAt) selectSpan(startAt, startAt);
-    } else if (startAt) {
-      markLine();
-      rowEl(curRow)?.scrollIntoView({ block: "start" });
-    }
+    } else if (startAt) sheet2.reveal("start");
     return {
-      dirty: isDirty,
+      dirty: keep.isDirty,
       close: () => void close(),
       select: (start) => {
-        const pos = carrier(base5, tw.text())(start);
+        const pos = carrier(keep.base(), tw.text())(start);
         if (mode === "rich") setMode("split");
         const was = document.activeElement;
         if (big) selectSpan(pos, pos);
         else {
           tw.select(pos, pos);
-          markLine();
-          rowEl(curRow)?.scrollIntoView({ block: "center" });
+          sheet2.reveal("center");
         }
         if (was && was !== ta) was.focus?.({ preventScroll: true });
       },
-      marks: markComments
+      marks: sheet2.markComments
     };
   }
 
@@ -21363,10 +21450,10 @@ ${t}`)) say2("Note title saved");
       const ownDir = (opts.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
       const view = { layout: store6.get("layout", "elk"), dir: store6.get("dir", ownDir), look: store6.get("look", "classic"), style: store6.get("style", "soft"), edges: store6.get("edges", "curved"), mode: compact ? "navigate" : store6.get("mode", "navigate") };
       const doc = readDoc(opts.md);
-      const nameOf7 = (t) => t.split(" \xB7 ")[0];
+      const nameOf8 = (t) => t.split(" \xB7 ")[0];
       const key = (k) => compact ? "" : ` data-key="${esc2(KEYS[k])}"`;
-      const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(title2)}" aria-label="${esc2(nameOf7(title2))}">${icon3}</button>`).join("")}</div>`;
-      const actBtn2 = (a, icon3, title2, text2 = "", extra = "") => `<button type="button" class="dl-act${text2 ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(nameOf7(title2))}"${extra}>${icon3}${text2}</button>`;
+      const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(title2)}" aria-label="${esc2(nameOf8(title2))}">${icon3}</button>`).join("")}</div>`;
+      const actBtn2 = (a, icon3, title2, text2 = "", extra = "") => `<button type="button" class="dl-act${text2 ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(nameOf8(title2))}"${extra}>${icon3}${text2}</button>`;
       const menu2 = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON2.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
       const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs}>${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt2, label2, items) => `<div class="dl-menu-sec" data-opt="${opt2}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
@@ -44217,6 +44304,63 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     } };
   }
 
+  // src/ask-quote.ts
+  var QUOTE_MAX = 4e3;
+  function quoteMarkdown(text2, from) {
+    let body = text2.trim();
+    const cut2 = body.length > QUOTE_MAX;
+    if (cut2) body = body.slice(0, QUOTE_MAX).trimEnd() + " \u2026";
+    const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
+    return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
+  }
+  var nameOf5 = (path) => path.split("/").filter(Boolean).pop() || "/";
+  function quoteTargets(here2, tabPaths, recent, chatsFor2, max = 8) {
+    const out = [{ ...here2, label: "This chat", here: true }];
+    const seen2 = /* @__PURE__ */ new Set([here2.subject]);
+    const add2 = (subject, chat, label) => {
+      if (!chat || seen2.has(subject) || out.length >= max) return;
+      seen2.add(subject);
+      out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
+    };
+    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf5(p)} \xB7 open tab`);
+    for (const r of recent) add2(r.subject, r.chat, nameOf5(r.subject));
+    return out;
+  }
+  var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
+  var HANDOFF_TTL = 2 * 6e4;
+  function sendQuote(h) {
+    handoffPref.set(h);
+  }
+  function takeQuote(subject, now2 = Date.now()) {
+    const h = handoffPref.get();
+    if (!h || h.subject !== subject) return null;
+    handoffPref.set(null);
+    return now2 - h.at <= HANDOFF_TTL ? h : null;
+  }
+  var LANE_DEFAULT = /\(((Gemini|Codex) )?default\)$/;
+  var bareLabel = (label) => label.replace(/ \(((Gemini|Codex) )?default\)$/, "");
+  function resolveMention(text2, opts) {
+    const m = /^@(\S+)\s+([\s\S]*\S)/.exec(text2.trim());
+    if (!m) return null;
+    const want = m[1].toLowerCase();
+    const lane = (name2) => opts.filter((o) => o.value.startsWith(name2 + ":"));
+    const remote = [...lane("gemini"), ...lane("gpt")];
+    const laneDefault = (name2) => lane(name2).find((o) => LANE_DEFAULT.test(o.label)) ?? lane(name2)[0];
+    const hit = opts.find((o) => o.value && o.value.toLowerCase() === want) ?? remote.find((o) => o.value.slice(o.value.indexOf(":") + 1).toLowerCase() === want) ?? (want === "gemini" || want === "gpt" ? laneDefault(want) : void 0);
+    return hit ? { model: hit.value, label: bareLabel(hit.label), question: m[2] } : null;
+  }
+  function secondOpinion(question, answer2) {
+    return `Another model answered the question "${question}" as below. Check that answer against the context: say plainly what is wrong or missing, then give a better answer.
+
+Their answer:
+${answer2}`;
+  }
+  var isImageName = (name2) => /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i.test(name2);
+  function closeOpenFence(text2) {
+    const fences = text2.match(/^\s*```/gm)?.length ?? 0;
+    return fences % 2 ? text2 + "\n```" : text2;
+  }
+
   // src/ask-rules.ts
   var isRule = (r) => {
     const x2 = r;
@@ -44350,63 +44494,6 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       else if (s && s !== ".") parts2.push(s);
     }
     return parts2.length ? "/" + parts2.join("/") : "";
-  }
-
-  // src/ask-quote.ts
-  var QUOTE_MAX = 4e3;
-  function quoteMarkdown(text2, from) {
-    let body = text2.trim();
-    const cut2 = body.length > QUOTE_MAX;
-    if (cut2) body = body.slice(0, QUOTE_MAX).trimEnd() + " \u2026";
-    const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
-    return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
-  }
-  var nameOf5 = (path) => path.split("/").filter(Boolean).pop() || "/";
-  function quoteTargets(here2, tabPaths, recent, chatsFor2, max = 8) {
-    const out = [{ ...here2, label: "This chat", here: true }];
-    const seen2 = /* @__PURE__ */ new Set([here2.subject]);
-    const add2 = (subject, chat, label) => {
-      if (!chat || seen2.has(subject) || out.length >= max) return;
-      seen2.add(subject);
-      out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
-    };
-    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf5(p)} \xB7 open tab`);
-    for (const r of recent) add2(r.subject, r.chat, nameOf5(r.subject));
-    return out;
-  }
-  var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
-  var HANDOFF_TTL = 2 * 6e4;
-  function sendQuote(h) {
-    handoffPref.set(h);
-  }
-  function takeQuote(subject, now2 = Date.now()) {
-    const h = handoffPref.get();
-    if (!h || h.subject !== subject) return null;
-    handoffPref.set(null);
-    return now2 - h.at <= HANDOFF_TTL ? h : null;
-  }
-  var LANE_DEFAULT = /\(((Gemini|Codex) )?default\)$/;
-  var bareLabel = (label) => label.replace(/ \(((Gemini|Codex) )?default\)$/, "");
-  function resolveMention(text2, opts) {
-    const m = /^@(\S+)\s+([\s\S]*\S)/.exec(text2.trim());
-    if (!m) return null;
-    const want = m[1].toLowerCase();
-    const lane = (name2) => opts.filter((o) => o.value.startsWith(name2 + ":"));
-    const remote = [...lane("gemini"), ...lane("gpt")];
-    const laneDefault = (name2) => lane(name2).find((o) => LANE_DEFAULT.test(o.label)) ?? lane(name2)[0];
-    const hit = opts.find((o) => o.value && o.value.toLowerCase() === want) ?? remote.find((o) => o.value.slice(o.value.indexOf(":") + 1).toLowerCase() === want) ?? (want === "gemini" || want === "gpt" ? laneDefault(want) : void 0);
-    return hit ? { model: hit.value, label: bareLabel(hit.label), question: m[2] } : null;
-  }
-  function secondOpinion(question, answer2) {
-    return `Another model answered the question "${question}" as below. Check that answer against the context: say plainly what is wrong or missing, then give a better answer.
-
-Their answer:
-${answer2}`;
-  }
-  var isImageName = (name2) => /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i.test(name2);
-  function closeOpenFence(text2) {
-    const fences = text2.match(/^\s*```/gm)?.length ?? 0;
-    return fences % 2 ? text2 + "\n```" : text2;
   }
 
   // src/ask-edit-card.ts
@@ -44623,34 +44710,14 @@ ${answer2}`;
     e.paints.add(settled);
   }
 
-  // src/ask-panel.ts
-  var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
-  var CLOUD = line('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', 12);
+  // src/ask-turns.ts
   var NOTHING_SAID = "Stopped before an answer came.";
-  var askModelPref = textPref("bfb-ask-model-v1");
-  var freshPref = jsonPref("bfb-ask-fresh-v1", [], Array.isArray, "tab");
-  var markFresh = (key, on) => {
-    const l = freshPref.get().filter((k) => k !== key);
-    freshPref.set(on ? [...l, key].slice(-50) : l);
-  };
-  var when = (at2) => whenText(at2);
+  var nameOf7 = (p) => p.split("/").filter(Boolean).pop() ?? p;
+  var fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf7(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf7(p))}">${UI_ICON.close}</button>` : ""}</span>`;
   function dayName2(at2) {
     const d = new Date(at2), today2 = /* @__PURE__ */ new Date();
     if (d.toDateString() === today2.toDateString()) return "Today";
     return d.toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric", ...d.getFullYear() === today2.getFullYear() ? {} : { year: "numeric" } });
-  }
-  function pickerOpts(models, def, chosen) {
-    return [
-      { value: "", label: def ? `${def} (default)` : "Default model", ...isRemote(chosen) ? { hint: "remote" } : {} },
-      ...models.tiers.map((t) => ({ value: t.alias, label: t.alias, hint: t.model, group: "On this machine" })),
-      ...otherLocal(models).map((m) => ({ value: m, label: m, group: "Also on this machine" })),
-      ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
-      ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
-    ];
-  }
-  function readHtml(steps) {
-    const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
-    return read3.length === 1 ? `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>` : read3.length ? `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>` : "";
   }
   function editsOf(app2, turn, subject, chat, folder2) {
     return {
@@ -44669,85 +44736,110 @@ ${answer2}`;
       open: (path) => app2.strip.go(path)
     };
   }
-  function initAsk(app2) {
-    const box3 = document.getElementById("fe-ask");
-    if (!box3) return;
-    const pageSubject = app2.fileMode ? app2.fileName : app2.folderPath.split("/").filter(Boolean).pop() || "/";
-    let subject = pageSubject;
-    const pageKey = app2.fileMode ? app2.rawPath : app2.folderPath;
-    let key = pageKey;
-    let about = null;
-    const quick = app2.fileMode ? [["summarize", "Summarize"], ["explain", "Explain"]] : [["folder", "What is in here?"]];
-    const pageWhat = app2.fileMode ? "this file" : "this folder";
-    let what = pageWhat;
-    box3.innerHTML = `
-    <div class="fe-ask-top">
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-side-btn" title="Show chats and the file" aria-label="Show chats and the file">${UI_ICON.split}</button>
-      <div class="fe-ask-id">
-        <button type="button" class="fe-ask-title" id="fe-ask-title" disabled>New chat</button>
-        <span class="fe-ask-model"><span class="dot"></span>${ddHtml("fe-ask-model", [{ value: "", label: "Default model" }], "Which model answers")}<span class="chip fe-ask-cloud" data-size="sm" id="fe-ask-cloud" hidden>${CLOUD}<span class="fe-ask-cloud-to">Google</span></span></span>
-      </div>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Chats" aria-label="Chats" aria-expanded="false">${UI_ICON.clock}<span class="badge" data-size="sm" id="fe-ask-hist-n"></span></button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-new" title="New chat" aria-label="New chat">${UI_ICON.add}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-more" title="Copy, save or delete" aria-label="More" disabled>${UI_ICON.more}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-size" title="Size">${UI_ICON.size}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-large" title="Open the chat large" aria-pressed="false">${UI_ICON.expand}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-shut" title="Close the chat (Esc)" aria-label="Close the chat">${UI_ICON.close}</button>
-      <div class="fe-ask-hist" id="fe-ask-hist" hidden></div>
-    </div>
-    <div class="fe-ask-status" id="fe-ask-status" hidden><span class="dot"></span><span id="fe-ask-state">Not checked yet</span><button type="button" class="btn" data-icon data-size="xs" id="fe-ask-recheck" title="Check again" aria-label="Check the model again">${UI_ICON.reset}</button></div>
-    <div id="fe-ask-thread"></div>
-    <div class="fe-ask-empty" id="fe-ask-empty"><span class="fe-ask-mark">${UI_ICON.ai}</span><p>Ask anything about ${what}.</p><div class="fe-ask-quick">${quick.map(([k, l]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}">${l}</button>`).join("")}</div></div>
-    <div class="fe-ask-form">
-      <div class="fe-ask-box">
-        <div class="fe-ask-files" id="fe-ask-files" hidden></div>
-        <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="\u2318\u21A9 asks \xB7 @gemini asks that model"></textarea>
-        <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app2.fileMode ? UI_ICON.file : PI.folder}<span>${esc(subject)}</span></span>
-          <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
-          <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (Enter)" aria-label="Ask">${UI_ICON.send ?? "\u2191"}</button></div>
-      </div>
-    </div>`;
-    const thread = el("fe-ask-thread");
-    const q2 = el("fe-ask-q");
-    const go2 = el("fe-ask-go");
-    const statusRow = el("fe-ask-status");
-    const state2 = el("fe-ask-state");
-    upgradeControls(box3);
+  function chatThread(app2, now2, thread, o) {
+    const answers = /* @__PURE__ */ new WeakMap();
+    const turnData = /* @__PURE__ */ new WeakMap();
+    const turnEl = (question, files2 = [], via = "") => {
+      const turn = document.createElement("div");
+      turn.className = "fe-ask-turn";
+      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking\u2026</span></div>
+      <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
+        <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
+        <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
+        <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat">${UI_ICON.quote}</button>
+        <button type="button" class="btn" data-icon data-size="xs" data-act="other" title="Ask another model to check this answer">${UI_ICON.opinion}</button></span></div>`;
+      thread.appendChild(turn);
+      o.added();
+      return turn;
+    };
+    const paint3 = (turn, text2, done) => {
+      const out = turn.querySelector(".fe-ask-a");
+      const { thinking, answer: answer2, open: open2 } = splitThinking(text2);
+      answers.set(turn, answer2);
+      const words5 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
+      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open2 ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words5} word${words5 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
+      const was = out.querySelector(".fe-ask-think")?.open;
+      const sc = scroller2();
+      const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+      const offers = turnData.get(turn)?.offers !== false;
+      out.innerHTML = think + answerHtml(answer2, done, offers);
+      if (done && offers) mountEdits(out, answer2, editHost(turn));
+      if (was) out.querySelector(".fe-ask-think").open = true;
+      if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
+    };
+    const editHost = (turn) => editsOf(app2, () => turnData.get(turn), now2.key, now2.chatId, now2.isFolder());
+    const scroller2 = () => {
+      let sc = thread;
+      while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      return sc;
+    };
+    const toEnd = () => {
+      const sc = scroller2();
+      sc.scrollTop = sc.scrollHeight;
+    };
+    const asks2 = /* @__PURE__ */ new WeakMap();
+    const paintError = (turn, code2, message, keep = false) => {
+      const canned = LLM_ERROR_TEXT[code2];
+      const why = canned && message && message !== canned ? `${canned} (${message})` : canned ?? (message || "The model did not answer.");
+      const card5 = `<div class="fe-ask-err">${UI_ICON.info}<span>${esc(why)}</span><button type="button" class="btn" data-size="sm" data-variant="outline" data-act="retry" title="Ask this again">${UI_ICON.refresh}Retry</button></div>`;
+      const out = turn.querySelector(".fe-ask-a");
+      if (keep) out.insertAdjacentHTML("beforeend", card5);
+      else out.innerHTML = card5;
+      turn.querySelector(".fe-ask-meta").textContent = "";
+    };
+    const clear = () => thread.querySelectorAll(".fe-ask-turn, .fe-ask-day").forEach((t) => t.remove());
+    const draw3 = (turns) => {
+      clear();
+      let day = "";
+      for (const t of turns) {
+        if (dayName2(t.at) !== day) {
+          day = dayName2(t.at);
+          thread.insertAdjacentHTML("beforeend", `<div class="fe-ask-day">${esc(day)}</div>`);
+        }
+        const el3 = turnEl(t.q, t.files, t.via);
+        asks2.set(el3, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
+        turnData.set(el3, t);
+        if (t.pending) continue;
+        if (t.error && !t.a) {
+          paintError(el3, t.error, "");
+          continue;
+        }
+        if (t.stopped && !t.a) {
+          el3.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
+          continue;
+        }
+        paint3(el3, t.a, true);
+        if (t.error) {
+          paintError(el3, t.error, "", true);
+          continue;
+        }
+        el3.querySelector(".fe-ask-meta").textContent = turnMeta(t);
+      }
+    };
+    return { answers, turnData, asks: asks2, turnEl, paint: paint3, paintError, toEnd, clear, draw: draw3 };
+  }
+
+  // src/ask-model.ts
+  var askModelPref = textPref("bfb-ask-model-v1");
+  function pickerOpts(models, def, chosen) {
+    return [
+      { value: "", label: def ? `${def} (default)` : "Default model", ...isRemote(chosen) ? { hint: "remote" } : {} },
+      ...models.tiers.map((t) => ({ value: t.alias, label: t.alias, hint: t.model, group: "On this machine" })),
+      ...otherLocal(models).map((m) => ({ value: m, label: m, group: "Also on this machine" })),
+      ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
+      ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
+    ];
+  }
+  function askModel(app2, now2, box3) {
+    const q2 = el("fe-ask-q"), go2 = el("fe-ask-go");
+    const statusRow = el("fe-ask-status"), state2 = el("fe-ask-state"), recheck = el("fe-ask-recheck");
     const pick = el("fe-ask-model");
     pick.dataset.quiet = "";
     pick.dataset.size = "sm";
-    const cloud = el("fe-ask-cloud");
-    const cloudTo = cloud.querySelector(".fe-ask-cloud-to");
-    const hist = el("fe-ask-hist");
-    const histBtn = el("fe-ask-hist-btn");
-    const histN = el("fe-ask-hist-n");
-    const emptyBox = el("fe-ask-empty");
+    const cloud = el("fe-ask-cloud"), cloudTo = cloud.querySelector(".fe-ask-cloud-to");
     const chipDot = box3.querySelector(".fe-ask-model .dot");
-    const recheck = el("fe-ask-recheck");
     recheck.addEventListener("click", () => void checkModel());
-    const titleBtn = el("fe-ask-title"), moreBtn2 = el("fe-ask-more"), largeBtn = el("fe-ask-large");
-    const syncEmpty = () => {
-      const any = !!thread.querySelector(".fe-ask-turn");
-      emptyBox.hidden = any;
-      moreBtn2.disabled = titleBtn.disabled = !any;
-      const c = chatId ? chatsFor(key).find((x2) => x2.id === chatId) : void 0;
-      titleBtn.textContent = c?.title ?? "New chat";
-      titleBtn.title = c ? `${c.title} \xB7 click to rename` : "New chat";
-    };
-    const grow = () => {
-      q2.style.height = "auto";
-      q2.style.height = Math.min(q2.scrollHeight, 140) + "px";
-    };
-    q2.addEventListener("input", grow);
-    let cancel = null;
-    let leave = null;
-    let checked = false;
-    let localReady = false;
-    let chatId = "";
-    let giveBack = () => {
-    };
-    let turns = [];
-    let attached = [];
+    let checked = false, localReady = false;
     let chosen = app2.settings.aiModel ?? "";
     const model = () => pick.value || chosen;
     const isCloud = () => isRemote(model());
@@ -44757,10 +44849,10 @@ ${answer2}`;
     const syncUsable = () => {
       const usable = localReady || isCloud();
       q2.readOnly = !usable;
-      go2.disabled = !usable && !cancel;
+      go2.disabled = !usable && !now2.cancel;
       const why = usable ? "" : reason;
-      go2.title = why || (cancel ? "Stop" : "Ask (Enter)");
-      q2.placeholder = why ? "Ask is off until the model runs" : `Ask about ${what}`;
+      go2.title = why || (now2.cancel ? "Stop" : "Ask (\u2318\u21A9)");
+      q2.placeholder = why ? "Ask is off until the model runs" : `Ask about ${now2.what}`;
       box3.querySelectorAll(".fe-ask-chip").forEach((b) => {
         b.disabled = !usable;
         b.title = why;
@@ -44768,7 +44860,7 @@ ${answer2}`;
       chipDot.className = isCloud() ? "dot ready" : chipDot.dataset.local ?? "dot";
       cloud.hidden = !isCloud();
       cloudTo.textContent = model().startsWith("gpt:") ? "OpenAI" : "Google";
-      cloud.title = `Sends ${isFolder() ? "the listing" : about?.image ? "the image" : "the text"}${attached.length ? " and attached files" : ""} to ${cloudTo.textContent}`;
+      cloud.title = `Sends ${now2.isFolder() ? "the listing" : now2.about?.image ? "the image" : "the text"}${now2.attached.length ? " and attached files" : ""} to ${cloudTo.textContent}`;
       statusRow.hidden = !checked || localReady || isCloud();
     };
     async function checkModel() {
@@ -44802,215 +44894,294 @@ ${answer2}`;
     onAiChange(() => {
       if (checked) void checkModel();
     });
+    const showStop = (on) => {
+      go2.classList.toggle("stop", on);
+      syncUsable();
+      go2.setAttribute("aria-label", on ? "Stop" : "Ask");
+    };
+    const modelOpts = () => {
+      try {
+        return JSON.parse(pick.dataset.opts || "[]");
+      } catch {
+        return [];
+      }
+    };
+    return {
+      /** The model the next question goes to, and the name its answer is filed under before the host reports its own. */
+      model,
+      modelName,
+      /** The picker's rows, for @name and for a second opinion. */
+      options: modelOpts,
+      /** What is asked about, or what goes with it, changed. */
+      sync: syncUsable,
+      /** Look for the model, once. */
+      first() {
+        if (!checked) void checkModel();
+      },
+      usable: () => !go2.disabled,
+      /** The button reads Stop while an answer runs. */
+      showStop
+    };
+  }
+
+  // src/ask-actions.ts
+  function menuOf(anchor, head, rows2, onPick, keepOpen = false) {
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-ask-qmenu";
+    menu2.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
+    let layer4 = null;
+    menu2.addEventListener("click", (e) => {
+      const row4 = e.target.closest(".fe-ctx-item");
+      if (!row4) return;
+      if (!keepOpen) layer4?.close("pick");
+      onPick(Number(row4.dataset.i));
+      if (keepOpen) row4.classList.toggle("on");
+    });
+    layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
+    return menu2;
+  }
+  function answerActions(app2, now2, thread, view, o) {
+    const { answers, asks: asks2, turnData } = view, { ask } = o;
+    const blkBar = document.createElement("div");
+    blkBar.className = "fe-ask-blk";
+    blkBar.hidden = true;
+    blkBar.innerHTML = `<button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this part">${UI_ICON.copy}</button><button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this part into a chat">${UI_ICON.quote}</button>`;
+    thread.prepend(blkBar);
+    let hoverBlock = null;
+    let hoverTurn = null;
+    const blockText = (b) => (b.querySelector("pre")?.textContent ?? b.innerText).trim();
+    const selected = () => {
+      const s = getSelection();
+      const text2 = s?.toString().trim() ?? "";
+      return text2 && s.anchorNode && thread.contains(s.anchorNode) ? text2 : "";
+    };
+    thread.addEventListener("mouseover", (e) => {
+      const t = e.target;
+      if (blkBar.contains(t)) return;
+      hoverTurn = t.closest(".fe-ask-turn");
+      const b = t.closest(".fe-ask-a > .fe-md > *");
+      hoverBlock = b;
+      blkBar.hidden = !b;
+      if (b) blkBar.style.top = `${b.offsetTop + hoverTurn.offsetTop}px`;
+    });
+    thread.addEventListener("mouseleave", () => {
+      hoverBlock = hoverTurn = null;
+      blkBar.hidden = true;
+    });
+    const fromName = () => app2.fileMode ? app2.fileName : now2.subject;
+    const copyText = (text2, btn2) => {
+      void copyWithCheck(btn2, text2).then((ok) => {
+        if (!ok) app2.toast("Copy failed");
+      });
+    };
+    let quoteLayer = null;
+    const quote = (text2, anchor) => {
+      if (!text2) return;
+      const md2 = quoteMarkdown(text2, fromName());
+      const targets = quoteTargets(
+        { subject: now2.key, chatId: now2.chatId, title: now2.turns[0]?.q ?? "New chat" },
+        app2.strip.shown().map((t) => t.path),
+        allChats().slice(0, 30),
+        chatsFor
+      );
+      const menu2 = document.createElement("div");
+      menu2.className = "fe-ctx fe-ask-qmenu";
+      menu2.innerHTML = `<div class="fe-ask-qmenu-h">Quote into</div>` + targets.map((t, i3) => `<div class="row fe-ctx-item" data-i="${i3}" title="${esc(t.subject)}">${t.here ? UI_ICON.ai : UI_ICON.file}<span class="fe-ask-qmenu-t"><span>${esc(t.label)}</span><span class="fe-ask-qmenu-s">${esc(t.title)}</span></span></div>`).join("");
+      menu2.addEventListener("click", (e) => {
+        const row4 = e.target.closest(".fe-ctx-item");
+        if (!row4) return;
+        const t = targets[Number(row4.dataset.i)];
+        quoteLayer?.close("pick");
+        if (t.here) {
+          o.quoteHere(md2);
+          return;
+        }
+        sendQuote({ subject: t.subject, chatId: t.chatId, text: md2, at: Date.now() });
+        app2.strip.go(t.subject, "#ask=" + encodeURIComponent(t.chatId));
+      });
+      const r = (anchor ?? hoverBlock ?? thread).getBoundingClientRect();
+      quoteLayer = openLayer(menu2, anchor ? { kind: "popover", anchor, align: "end", role: "menu", label: "Quote into" } : { kind: "popover", place: "point", point: { x: r.left + 12, y: r.top + 12 }, origin: thread, role: "menu", label: "Quote into" });
+      menu2.querySelector(".fe-ctx-item")?.classList.add("kb");
+    };
+    thread.addEventListener("click", (e) => {
+      const btn2 = e.target.closest("[data-act]");
+      if (!btn2) return;
+      const inBar = blkBar.contains(btn2);
+      const turn = btn2.closest(".fe-ask-turn");
+      if (btn2.dataset.act === "retry") {
+        const a = turn && asks2.get(turn), t = turn && turnData.get(turn);
+        if (!a) return;
+        if (t && !t.a) {
+          dropTurn(now2.key, now2.chatId, t.at);
+          now2.turns = now2.turns.filter((x2) => x2.at !== t.at);
+          turn.remove();
+        }
+        void ask(a.intent, a.question, a);
+        return;
+      }
+      if (btn2.dataset.act === "other" && turn) {
+        askOther(turn, btn2);
+        return;
+      }
+      const text2 = selected() || (inBar ? hoverBlock ? blockText(hoverBlock) : "" : turn ? answers.get(turn) ?? "" : "");
+      if (btn2.dataset.act === "copy") copyText(text2, btn2);
+      else quote(text2, btn2);
+    });
+    const askOther = (turn, anchor) => {
+      const answer2 = answers.get(turn) ?? "";
+      const asked = asks2.get(turn);
+      if (!answer2 || !asked) return;
+      const opts = o.models.options().filter((o2) => o2.value);
+      menuOf(anchor, "Ask another model to check this", opts.map((o2) => ({ label: o2.label, group: o2.group, sub: !isRemote(o2.value) ? void 0 : `Sends the answer to ${o2.value.startsWith("gpt:") ? "OpenAI" : "Google"}`, icon: isRemote(o2.value) ? UI_ICON.info : UI_ICON.ai })), (i3) => {
+        const m = opts[i3];
+        const label = bareLabel(m.label);
+        const away = isRemote(m.value) ? `, sent to ${m.value.startsWith("gpt:") ? "OpenAI" : "Google"}` : "";
+        void ask("qa", secondOpinion(asked.question ?? asked.shown ?? "", answer2), { model: m.value, shown: `Second opinion from ${label}`, via: `Second opinion from ${label}${away}` });
+      });
+    };
+    bind(
+      "ask-quote",
+      () => quote(selected() || (hoverBlock ? blockText(hoverBlock) : hoverTurn ? answers.get(hoverTurn) ?? "" : ""), null),
+      () => !!selected() || !!hoverBlock || !!hoverTurn
+    );
+  }
+
+  // src/ask-files.ts
+  var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
+  function askFiles(app2, now2, box3, changed) {
+    const filesBox = el("fe-ask-files");
+    const filesKey = `bfb-ask-files:${now2.key}`;
+    const paintFiles = () => {
+      filesBox.hidden = !now2.attached.length;
+      filesBox.innerHTML = now2.attached.map((p) => fileChip(p, true)).join("");
+      changed();
+      try {
+        if (now2.attached.length) sessionStorage.setItem(filesKey, JSON.stringify(now2.attached));
+        else sessionStorage.removeItem(filesKey);
+      } catch {
+      }
+    };
+    try {
+      const was = JSON.parse(sessionStorage.getItem(filesKey) ?? "[]");
+      if (Array.isArray(was) && was.length) {
+        now2.attached = was.filter((p) => typeof p === "string").slice(0, ASK_FILES_MAX);
+        paintFiles();
+      }
+    } catch {
+    }
+    function clearAttached() {
+      if (now2.attached.length) {
+        now2.attached = [];
+        paintFiles();
+      }
+    }
+    const room = () => ASK_FILES_MAX - now2.attached.length - (now2.about?.image && !now2.attached.includes(now2.key) ? 1 : 0);
+    const attach2 = (p) => {
+      if (now2.attached.includes(p)) return;
+      if (room() < 1) {
+        app2.toast(`Up to ${ASK_FILES_MAX} files with a question`);
+        return;
+      }
+      now2.attached.push(p);
+      paintFiles();
+    };
+    filesBox.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-unattach]");
+      if (b) {
+        now2.attached = now2.attached.filter((p) => p !== b.dataset.unattach);
+        paintFiles();
+        el("fe-ask-q").focus();
+      }
+    });
+    el("fe-ask-attach").addEventListener("click", async (e) => {
+      const anchor = e.currentTarget;
+      const dir2 = app2.folderPath.replace(/\/?$/, "/");
+      let entries = [];
+      try {
+        entries = (await listDir2(fileHref(dir2))).filter((x2) => !x2.isDir && !x2.isParent && !x2.name.startsWith(".") && dir2 + x2.name !== app2.rawPath);
+      } catch {
+        app2.toast("Could not list this folder");
+        return;
+      }
+      if (!entries.length) {
+        app2.toast("No other files in this folder");
+        return;
+      }
+      const menu2 = menuOf(anchor, "Attach from this folder", entries.slice(0, 60).map((x2) => ({ label: x2.name, icon: isImageName(x2.name) ? UI_ICON.image : UI_ICON.file })), (i3) => {
+        const p = dir2 + entries[i3].name;
+        if (now2.attached.includes(p)) {
+          now2.attached = now2.attached.filter((x2) => x2 !== p);
+          paintFiles();
+        } else attach2(p);
+      }, true);
+      menu2.querySelectorAll(".fe-ctx-item").forEach((r, i3) => r.classList.toggle("on", now2.attached.includes(dir2 + entries[i3].name)));
+    });
+    const formBox = box3.querySelector(".fe-ask-box");
+    formBox.addEventListener("dragover", (e) => {
+      if (e.dataTransfer?.types.includes("text/uri-list")) {
+        e.preventDefault();
+        formBox.classList.add("drop");
+      }
+    });
+    formBox.addEventListener("dragleave", () => formBox.classList.remove("drop"));
+    formBox.addEventListener("drop", (e) => {
+      formBox.classList.remove("drop");
+      const uris = (e.dataTransfer?.getData("text/uri-list") ?? "").split(/\r?\n/).filter(isFileUrl);
+      if (!uris.length) return;
+      e.preventDefault();
+      for (const u of uris) attach2(decodeURIComponent(new URL(u).pathname));
+    });
+    return { clear: clearAttached };
+  }
+
+  // src/ask-send.ts
+  var freshPref = jsonPref("bfb-ask-fresh-v1", [], Array.isArray, "tab");
+  var markFresh = (key, on) => {
+    const l = freshPref.get().filter((k) => k !== key);
+    freshPref.set(on ? [...l, key].slice(-50) : l);
+  };
+  function asker(app2, now2, view, o) {
+    const { turnEl, turnData, asks: asks2, paintError } = view, { chatChanged, giveBack } = o, { run: run2, watchAway } = o.runs, { model, modelName, showStop } = o.models;
     async function context() {
-      if (about?.folder) return folderList(about.path, about.name);
-      if (about) return { ctx: about.image ? "" : await fetchFileText(about.href), name: about.name };
+      if (now2.about?.folder) return folderList(now2.about.path, now2.about.name);
+      if (now2.about) return { ctx: now2.about.image ? "" : await fetchFileText(now2.about.href), name: now2.about.name };
       const viewed = decodeURIComponent(viewOf(location.hash));
       if (viewed) return { ctx: await fetchFileText(fileHref(app2.folderPath.replace(/\/?$/, "/") + viewed)), name: viewed };
       if (app2.fileMode) return { ctx: await fetchFileText(location.href.split("#")[0]), name: app2.fileName };
-      return folderList(app2.folderPath, subject);
+      return folderList(app2.folderPath, now2.subject);
     }
     async function folderList(path, name2) {
       const rows2 = (await listDir2(fileHref(path.replace(/\/?$/, "/")))).filter((e) => !e.isParent).map((e) => `${e.name}${e.isDir ? "/" : ""}	${e.isDir ? "" : e.rawBytes + " bytes"}`);
       return { ctx: `Folder ${path}
 ${rows2.join("\n")}`, name: name2 };
     }
-    const answers = /* @__PURE__ */ new WeakMap();
-    const turnData = /* @__PURE__ */ new WeakMap();
-    const nameOf7 = (p) => p.split("/").filter(Boolean).pop() ?? p;
-    const fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf7(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf7(p))}">${UI_ICON.close}</button>` : ""}</span>`;
-    const turnEl = (question, files2 = [], via = "") => {
-      const turn = document.createElement("div");
-      turn.className = "fe-ask-turn";
-      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking\u2026</span></div>
-      <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
-        <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
-        <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
-        <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat">${UI_ICON.quote}</button>
-        <button type="button" class="btn" data-icon data-size="xs" data-act="other" title="Ask another model to check this answer">${UI_ICON.opinion}</button></span></div>`;
-      thread.appendChild(turn);
-      syncEmpty();
-      return turn;
-    };
-    const paint3 = (turn, text2, done) => {
-      const out = turn.querySelector(".fe-ask-a");
-      const { thinking, answer: answer2, open: open2 } = splitThinking(text2);
-      answers.set(turn, answer2);
-      const words5 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
-      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open2 ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words5} word${words5 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
-      const was = out.querySelector(".fe-ask-think")?.open;
-      const sc = scroller2();
-      const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-      const offers = turnData.get(turn)?.offers !== false;
-      out.innerHTML = think + answerHtml(answer2, done, offers);
-      if (done && offers) mountEdits(out, answer2, editHost(turn));
-      if (was) out.querySelector(".fe-ask-think").open = true;
-      if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
-    };
-    const editHost = (turn) => editsOf(app2, () => turnData.get(turn), key, chatId, isFolder());
-    const scroller2 = () => {
-      let sc = thread;
-      while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
-      return sc;
-    };
-    const toEnd = () => {
-      const sc = scroller2();
-      sc.scrollTop = sc.scrollHeight;
-    };
-    const asks2 = /* @__PURE__ */ new WeakMap();
-    const paintError = (turn, code2, message, keep = false) => {
-      const canned = LLM_ERROR_TEXT[code2];
-      const why = canned && message && message !== canned ? `${canned} (${message})` : canned ?? (message || "The model did not answer.");
-      const card5 = `<div class="fe-ask-err">${UI_ICON.info}<span>${esc(why)}</span><button type="button" class="btn" data-size="sm" data-variant="outline" data-act="retry" title="Ask this again">${UI_ICON.refresh}Retry</button></div>`;
-      const out = turn.querySelector(".fe-ask-a");
-      if (keep) out.insertAdjacentHTML("beforeend", card5);
-      else out.innerHTML = card5;
-      turn.querySelector(".fe-ask-meta").textContent = "";
-    };
-    const isFolder = () => about ? about.folder : !app2.fileMode;
-    const listed2 = () => !isFolder() ? chatsFor(key).map((chat) => ({ subject: key, chat })) : chatsUnder(key);
-    const syncHistN = () => {
-      const n = listed2().length;
-      histN.textContent = n ? String(n) : "";
-    };
-    const clearThread = () => thread.querySelectorAll(".fe-ask-turn, .fe-ask-day").forEach((t) => t.remove());
-    const listParts = {
-      here: listed2,
-      hereName: () => isFolder() ? "This folder" : about?.image ? "This image" : "This file",
-      place: (s) => s === key ? "" : isFolder() && s.startsWith(key) ? s.slice(key.length).replace(/^\//, "") : nameOf7(s),
-      current: () => chatId,
-      open: (s, id) => openAny(s, id),
-      changed: (_s, id, how) => {
-        if (how === "deleted" && id === chatId) {
-          cancel?.();
-          newChat();
-        } else chatChanged();
-      }
-    };
-    const histList = mountChatList(hist, listParts);
-    let beside = null;
-    const win2 = chatWindow({
-      box: box3,
-      sideBtn: el("fe-ask-side-btn"),
-      sizeBtn: el("fe-ask-size"),
-      focus: q2,
-      list: listParts,
-      linked: () => ({ path: key, name: subject, folder: isFolder() }),
-      goTo: (path) => app2.strip.go(path),
-      notify: (m) => app2.toast(m),
-      onClose: () => {
-        largeBtn.setAttribute("aria-pressed", "false");
-        largeBtn.title = "Open the chat large";
-        largeBtn.innerHTML = UI_ICON.expand;
-      }
-    });
-    const chatChanged = () => {
-      syncEmpty();
-      syncHistN();
-      if (histLayer) histList.paint();
-      win2.refresh();
-    };
-    const newChat = () => {
-      leave?.();
-      chatId = "";
-      turns = [];
-      clearThread();
-      clearAttached();
-      markFresh(key, true);
-      chatChanged();
-      q2.focus();
-    };
-    const openChat = (c) => {
-      leave?.();
-      chatId = c.id;
-      turns = c.turns.slice();
-      clearThread();
-      let day = "";
-      for (const t of turns) {
-        if (dayName2(t.at) !== day) {
-          day = dayName2(t.at);
-          thread.insertAdjacentHTML("beforeend", `<div class="fe-ask-day">${esc(day)}</div>`);
-        }
-        const el3 = turnEl(t.q, t.files, t.via);
-        asks2.set(el3, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
-        turnData.set(el3, t);
-        if (t.pending) continue;
-        if (t.error && !t.a) {
-          paintError(el3, t.error, "");
-          continue;
-        }
-        if (t.stopped && !t.a) {
-          el3.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
-          continue;
-        }
-        paint3(el3, t.a, true);
-        if (t.error) {
-          paintError(el3, t.error, "", true);
-          continue;
-        }
-        el3.querySelector(".fe-ask-meta").textContent = turnMeta(t);
-      }
-      showHist(false);
-      chatChanged();
-      toEnd();
-      if (turns.some((t) => t.pending)) void pickUp();
-    };
-    function openAny(s, id) {
-      if (s === key) {
-        const c = chatsFor(key).find((x2) => x2.id === id);
-        if (c) openChat(c);
-        return;
-      }
-      showHist(false);
-      if (win2.isOpen() || beside || s === pageKey) {
-        setSubject(s === pageKey ? null : aboutOf(s), id);
-        return;
-      }
-      app2.strip.go(s, "#ask=" + encodeURIComponent(id));
-    }
-    let histLayer = null;
-    function showHist(on) {
-      if (!on) {
-        histLayer?.close("api");
-        return;
-      }
-      hist.hidden = false;
-      histList.paint();
-      histLayer = openLayer(hist, { kind: "popover", anchor: histBtn, align: "end", keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), onClose: () => {
-        hist.hidden = true;
-        histBtn.classList.remove("on");
-        histLayer = null;
-      } });
-      if (histLayer.open) histBtn.classList.add("on");
-      else hist.hidden = true;
-    }
-    async function ask(intent, question, o = {}) {
-      if (go2.disabled && !o.model) return;
-      cancel?.();
-      const shown3 = o.shown ?? question ?? (intent === "folder" ? "What is in here?" : intent === "summarize" ? "Summarize" : "Explain");
-      const files2 = about?.image && !attached.includes(key) ? [key, ...attached] : attached.slice();
-      const useModel = o.model ?? model();
-      const turn = turnEl(shown3, attached, o.via);
-      asks2.set(turn, { intent, question, ...o });
+    async function ask(intent, question, own3 = {}) {
+      if (!o.models.usable() && !own3.model) return;
+      now2.cancel?.();
+      const shown3 = own3.shown ?? question ?? (intent === "folder" ? "What is in here?" : intent === "summarize" ? "Summarize" : "Explain");
+      const files2 = now2.about?.image && !now2.attached.includes(now2.key) ? [now2.key, ...now2.attached] : now2.attached.slice();
+      const useModel = own3.model ?? model();
+      const turn = turnEl(shown3, now2.attached, own3.via);
+      asks2.set(turn, { intent, question, ...own3 });
       turn.scrollIntoView({ block: "end" });
       const started = Date.now();
-      if (!chatId) chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (!now2.chatId) now2.chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const base5 = {
         q: shown3,
         model: bareModel(useModel) || modelName(),
         at: started,
         ...intent === "qa" ? {} : { intent },
-        ...attached.length ? { files: attached.slice() } : {},
-        ...o.via ? { via: o.via } : {},
-        offers: intent === "qa" && !o.via && !onPhone() && app2.settings.askEdits !== "off"
+        ...now2.attached.length ? { files: now2.attached.slice() } : {},
+        ...own3.via ? { via: own3.via } : {},
+        offers: intent === "qa" && !own3.via && !onPhone() && app2.settings.askEdits !== "off"
       };
-      const subjectNow = key, chatNow = chatId;
-      const earlier = turns.filter((t) => !t.error && !t.via && !t.pending && t.a);
+      const subjectNow = now2.key, chatNow = now2.chatId;
+      const earlier = now2.turns.filter((t) => !t.error && !t.via && !t.pending && t.a);
       const waits = { ...base5, a: "", ms: 0, pending: true };
       turnData.set(turn, waits);
-      turns.push(waits);
-      addTurn(key, chatId, waits);
-      markFresh(key, false);
+      now2.turns.push(waits);
+      addTurn(now2.key, now2.chatId, waits);
+      markFresh(now2.key, false);
       chatChanged();
       const early = { how: "" };
       const mine2 = { cancel: () => {
@@ -45018,7 +45189,7 @@ ${rows2.join("\n")}`, name: name2 };
         free();
         const t = { ...base5, a: "", ms: Date.now() - started, stopped: true };
         turnData.set(turn, t);
-        turns = turns.map((x2) => x2 === waits ? t : x2);
+        now2.turns = now2.turns.map((x2) => x2 === waits ? t : x2);
         addTurn(subjectNow, chatNow, t);
         turn.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
         chatChanged();
@@ -45027,13 +45198,13 @@ ${rows2.join("\n")}`, name: name2 };
         free();
       } };
       const free = () => {
-        if (cancel === mine2.cancel) {
-          cancel = leave = null;
+        if (now2.cancel === mine2.cancel) {
+          now2.cancel = now2.leave = null;
           showStop(false);
         }
       };
-      cancel = mine2.cancel;
-      leave = mine2.leave;
+      now2.cancel = mine2.cancel;
+      now2.leave = mine2.leave;
       showStop(true);
       let c;
       try {
@@ -45046,7 +45217,7 @@ ${rows2.join("\n")}`, name: name2 };
         addTurn(subjectNow, chatNow, bad);
         if (turn.isConnected) {
           turnData.set(turn, bad);
-          turns = turns.map((t) => t === waits ? bad : t);
+          now2.turns = now2.turns.map((t) => t === waits ? bad : t);
           paintError(turn, "unreadable", "");
         }
         return;
@@ -45078,21 +45249,26 @@ ${rows2.join("\n")}`, name: name2 };
       }
       run2(turn, base5, { subject: subjectNow, id: chatNow }, job.id, (cb) => llmQuery(request, cb, job));
     }
-    const showStop = (on) => {
-      go2.classList.toggle("stop", on);
-      syncUsable();
-      go2.setAttribute("aria-label", on ? "Stop" : "Ask");
-    };
+    return ask;
+  }
+
+  // src/ask-run.ts
+  function readHtml(steps) {
+    const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
+    return read3.length === 1 ? `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>` : read3.length ? `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>` : "";
+  }
+  function askRuns(app2, now2, thread, view, o) {
+    const { turnEl, turnData, asks: asks2, paint: paint3, paintError } = view, { chatChanged, giveBack, openChat } = o, { showStop } = o.models;
     function run2(turn, base5, chat, jobId, begin) {
       const out = turn.querySelector(".fe-ask-a");
       const meta = turn.querySelector(".fe-ask-meta");
       const started = base5.at;
       const save2 = (t) => {
         turnData.set(turn, t);
-        if (chat.subject === key && chat.id === chatId) {
-          const at2 = turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
-          if (at2 < 0) turns.push(t);
-          else turns[at2] = t;
+        if (chat.subject === now2.key && chat.id === now2.chatId) {
+          const at2 = now2.turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
+          if (at2 < 0) now2.turns.push(t);
+          else now2.turns[at2] = t;
         }
         addTurn(chat.subject, chat.id, t);
         filed([jobId]);
@@ -45114,8 +45290,8 @@ ${rows2.join("\n")}`, name: name2 };
         clearInterval(waiting);
         if (!full) meta.textContent = "";
         cancelAnimationFrame(frame3);
-        if (cancel === own3.cancel) {
-          cancel = leave = null;
+        if (now2.cancel === own3.cancel) {
+          now2.cancel = now2.leave = null;
           showStop(false);
         }
       };
@@ -45195,18 +45371,18 @@ ${rows2.join("\n")}`, name: name2 };
             over = true;
             done();
             void settleOrphans().then(() => {
-              const c = chatsFor(key).find((x2) => x2.id === chatId);
+              const c = chatsFor(now2.key).find((x2) => x2.id === now2.chatId);
               if (c) openChat(c);
             });
           }
         }
       );
       if (over) return;
-      own3.cancel = cancel = () => {
+      own3.cancel = now2.cancel = () => {
         answer2.stop();
         stopped();
       };
-      own3.leave = leave = () => {
+      own3.leave = now2.leave = () => {
         if (over) return;
         over = true;
         done();
@@ -45222,7 +45398,6 @@ ${rows2.join("\n")}`, name: name2 };
         chatChanged();
       }
     }
-    let reopened = "";
     async function settleTyped() {
       if (onPhone()) return;
       const list4 = await notes.terminalAsks({ localOnly: app2.settings.localOnly === true }).catch(() => []);
@@ -45231,15 +45406,15 @@ ${rows2.join("\n")}`, name: name2 };
       chatChanged();
       if (await kvFlush()) notes.terminalAsks({ filed: done }).catch(() => {
       });
-      const last = chatsFor(key)[0];
-      if ((!chatId || chatId === reopened) && !cancel && !askHash && hist.hidden && last && list4.some((o) => o.job.chatId === last.id)) openChat(last);
+      const last = chatsFor(now2.key)[0];
+      if (o.idle() && last && list4.some((o2) => o2.job.chatId === last.id)) openChat(last);
     }
     function fileAnswers(list4) {
       const done = [];
-      for (const o of list4) {
+      for (const o2 of list4) {
         try {
-          addTurn(o.job.subject, o.job.chatId, endedTurn(o.job.turn, o.text, o.frame));
-          done.push(o.job.id);
+          addTurn(o2.job.subject, o2.job.chatId, endedTurn(o2.job.turn, o2.text, o2.frame));
+          done.push(o2.job.id);
         } catch (e) {
           console.warn("[BFB] a finished answer could not be filed", e);
         }
@@ -45265,131 +45440,228 @@ ${rows2.join("\n")}`, name: name2 };
     }
     async function pickUp() {
       const waiting = (l) => l.filter((t) => t.pending);
-      const forChat = chatId;
-      const job = (await llmRunning()).find((r) => r.job.subject === key && (!chatId || r.job.chatId === chatId));
-      if (cancel || chatId !== forChat) return;
+      const forChat = now2.chatId;
+      const job = (await llmRunning()).find((r) => r.job.subject === now2.key && (!now2.chatId || r.job.chatId === now2.chatId));
+      if (now2.cancel || now2.chatId !== forChat) return;
       if (!job) {
         await settleOrphans();
-        const c = chatsFor(key).find((x2) => x2.id === chatId);
-        if (!c || cancel || chatId !== forChat) return;
-        if (waiting(c.turns).length < waiting(turns).length) {
+        const c = chatsFor(now2.key).find((x2) => x2.id === now2.chatId);
+        if (!c || now2.cancel || now2.chatId !== forChat) return;
+        if (waiting(c.turns).length < waiting(now2.turns).length) {
           openChat(c);
           return;
         }
-        const lost = waiting(turns).filter((t) => Date.now() - t.at > 4e3);
-        if (lost.length < waiting(turns).length) setTimeout(() => {
-          if (chatId === forChat) void pickUp();
+        const lost = waiting(now2.turns).filter((t) => Date.now() - t.at > 4e3);
+        if (lost.length < waiting(now2.turns).length) setTimeout(() => {
+          if (now2.chatId === forChat) void pickUp();
         }, 4e3);
         thread.querySelectorAll(".fe-ask-turn").forEach((t) => {
           if (lost.includes(turnData.get(t))) paintError(t, "lost", "No answer came.");
         });
         return;
       }
-      if (job.job.chatId !== chatId) {
-        const c = chatsFor(key).find((x2) => x2.id === job.job.chatId);
+      if (job.job.chatId !== now2.chatId) {
+        const c = chatsFor(now2.key).find((x2) => x2.id === job.job.chatId);
         if (c) {
           openChat(c);
           return;
         }
-        chatId = job.job.chatId;
-        turns = [];
-        clearThread();
+        now2.chatId = job.job.chatId;
+        now2.turns = [];
+        view.clear();
       }
       const base5 = job.job.turn;
       const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base5.at);
       const turn = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
       asks2.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
-      run2(turn, base5, { subject: key, id: chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+      run2(turn, base5, { subject: now2.key, id: now2.chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
-    const blkBar = document.createElement("div");
-    blkBar.className = "fe-ask-blk";
-    blkBar.hidden = true;
-    blkBar.innerHTML = `<button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this part">${UI_ICON.copy}</button><button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this part into a chat">${UI_ICON.quote}</button>`;
-    thread.prepend(blkBar);
-    let hoverBlock = null;
-    let hoverTurn = null;
-    const blockText = (b) => (b.querySelector("pre")?.textContent ?? b.innerText).trim();
-    const selected = () => {
-      const s = getSelection();
-      const text2 = s?.toString().trim() ?? "";
-      return text2 && s.anchorNode && thread.contains(s.anchorNode) ? text2 : "";
+    return { run: run2, settleOrphans, settleTyped, watchAway, pickUp };
+  }
+
+  // src/ask-panel.ts
+  var CLOUD = line('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', 12);
+  var when = (at2) => whenText(at2);
+  function initAsk(app2) {
+    const box3 = document.getElementById("fe-ask");
+    if (!box3) return;
+    const pageSubject = app2.fileMode ? app2.fileName : app2.folderPath.split("/").filter(Boolean).pop() || "/";
+    const pageKey = app2.fileMode ? app2.rawPath : app2.folderPath;
+    const quick = app2.fileMode ? [["summarize", "Summarize"], ["explain", "Explain"]] : [["folder", "What is in here?"]];
+    const pageWhat = app2.fileMode ? "this file" : "this folder";
+    const now2 = {
+      key: pageKey,
+      subject: pageSubject,
+      what: pageWhat,
+      about: null,
+      chatId: "",
+      turns: [],
+      attached: [],
+      cancel: null,
+      leave: null,
+      isFolder: () => now2.about ? now2.about.folder : !app2.fileMode
     };
-    thread.addEventListener("mouseover", (e) => {
-      const t = e.target;
-      if (blkBar.contains(t)) return;
-      hoverTurn = t.closest(".fe-ask-turn");
-      const b = t.closest(".fe-ask-a > .fe-md > *");
-      hoverBlock = b;
-      blkBar.hidden = !b;
-      if (b) blkBar.style.top = `${b.offsetTop + hoverTurn.offsetTop}px`;
+    box3.innerHTML = `
+    <div class="fe-ask-top">
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-side-btn" title="Show chats and the file" aria-label="Show chats and the file">${UI_ICON.split}</button>
+      <div class="fe-ask-id">
+        <button type="button" class="fe-ask-title" id="fe-ask-title" disabled>New chat</button>
+        <span class="fe-ask-model"><span class="dot"></span>${ddHtml("fe-ask-model", [{ value: "", label: "Default model" }], "Which model answers")}<span class="chip fe-ask-cloud" data-size="sm" id="fe-ask-cloud" hidden>${CLOUD}<span class="fe-ask-cloud-to">Google</span></span></span>
+      </div>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Chats" aria-label="Chats" aria-expanded="false">${UI_ICON.clock}<span class="badge" data-size="sm" id="fe-ask-hist-n"></span></button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-new" title="New chat" aria-label="New chat">${UI_ICON.add}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-more" title="Copy, save or delete" aria-label="More" disabled>${UI_ICON.more}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-size" title="Size">${UI_ICON.size}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-large" title="Open the chat large" aria-pressed="false">${UI_ICON.expand}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-shut" title="Close the chat (Esc)" aria-label="Close the chat">${UI_ICON.close}</button>
+      <div class="fe-ask-hist" id="fe-ask-hist" hidden></div>
+    </div>
+    <div class="fe-ask-status" id="fe-ask-status" hidden><span class="dot"></span><span id="fe-ask-state">Not checked yet</span><button type="button" class="btn" data-icon data-size="xs" id="fe-ask-recheck" title="Check again" aria-label="Check the model again">${UI_ICON.reset}</button></div>
+    <div id="fe-ask-thread"></div>
+    <div class="fe-ask-empty" id="fe-ask-empty"><span class="fe-ask-mark">${UI_ICON.ai}</span><p>Ask anything about ${now2.what}.</p><div class="fe-ask-quick">${quick.map(([k, l]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}">${l}</button>`).join("")}</div></div>
+    <div class="fe-ask-form">
+      <div class="fe-ask-box">
+        <div class="fe-ask-files" id="fe-ask-files" hidden></div>
+        <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${now2.what}" spellcheck="false" title="\u2318\u21A9 asks \xB7 @gemini asks that model"></textarea>
+        <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(now2.key)}">${app2.fileMode ? UI_ICON.file : PI.folder}<span>${esc(now2.subject)}</span></span>
+          <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
+          <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (\u2318\u21A9)" aria-label="Ask">${UI_ICON.send ?? "\u2191"}</button></div>
+      </div>
+    </div>`;
+    const thread = el("fe-ask-thread");
+    const q2 = el("fe-ask-q");
+    const go2 = el("fe-ask-go");
+    upgradeControls(box3);
+    const hist = el("fe-ask-hist");
+    const histBtn = el("fe-ask-hist-btn");
+    const histN = el("fe-ask-hist-n");
+    const emptyBox = el("fe-ask-empty");
+    const titleBtn = el("fe-ask-title"), moreBtn2 = el("fe-ask-more"), largeBtn = el("fe-ask-large");
+    const syncEmpty = () => {
+      const any = !!thread.querySelector(".fe-ask-turn");
+      emptyBox.hidden = any;
+      moreBtn2.disabled = titleBtn.disabled = !any;
+      const c = now2.chatId ? chatsFor(now2.key).find((x2) => x2.id === now2.chatId) : void 0;
+      titleBtn.textContent = c?.title ?? "New chat";
+      titleBtn.title = c ? `${c.title} \xB7 click to rename` : "New chat";
+    };
+    const grow = () => {
+      q2.style.height = "auto";
+      q2.style.height = Math.min(q2.scrollHeight, 140) + "px";
+    };
+    q2.addEventListener("input", grow);
+    let giveBack = () => {
+    };
+    const view = chatThread(app2, now2, thread, { added: () => syncEmpty() }), { turnData, toEnd } = view;
+    const models = askModel(app2, now2, box3);
+    const files2 = askFiles(app2, now2, box3, () => models.sync());
+    let reopened = "";
+    const runs3 = askRuns(app2, now2, thread, view, {
+      models,
+      chatChanged: () => chatChanged(),
+      giveBack: (t) => giveBack(t),
+      openChat: (c) => openChat(c),
+      idle: () => (!now2.chatId || now2.chatId === reopened) && !now2.cancel && !askHash && hist.hidden
     });
-    thread.addEventListener("mouseleave", () => {
-      hoverBlock = hoverTurn = null;
-      blkBar.hidden = true;
+    const ask = asker(app2, now2, view, { models, runs: runs3, chatChanged: () => chatChanged(), giveBack: (t) => giveBack(t) });
+    const quoteHere = (md2) => {
+      q2.value = md2 + q2.value;
+      grow();
+      q2.focus();
+      q2.setSelectionRange(q2.value.length, q2.value.length);
+    };
+    answerActions(app2, now2, thread, view, { models, ask, quoteHere });
+    const listed2 = () => !now2.isFolder() ? chatsFor(now2.key).map((chat) => ({ subject: now2.key, chat })) : chatsUnder(now2.key);
+    const syncHistN = () => {
+      const n = listed2().length;
+      histN.textContent = n ? String(n) : "";
+    };
+    const listParts = {
+      here: listed2,
+      hereName: () => now2.isFolder() ? "This folder" : now2.about?.image ? "This image" : "This file",
+      place: (s) => s === now2.key ? "" : now2.isFolder() && s.startsWith(now2.key) ? s.slice(now2.key.length).replace(/^\//, "") : nameOf7(s),
+      current: () => now2.chatId,
+      open: (s, id) => openAny(s, id),
+      changed: (_s, id, how) => {
+        if (how === "deleted" && id === now2.chatId) {
+          now2.cancel?.();
+          newChat();
+        } else chatChanged();
+      }
+    };
+    const histList = mountChatList(hist, listParts);
+    let beside = null;
+    const win2 = chatWindow({
+      box: box3,
+      sideBtn: el("fe-ask-side-btn"),
+      sizeBtn: el("fe-ask-size"),
+      focus: q2,
+      list: listParts,
+      linked: () => ({ path: now2.key, name: now2.subject, folder: now2.isFolder() }),
+      goTo: (path) => app2.strip.go(path),
+      notify: (m) => app2.toast(m),
+      onClose: () => {
+        largeBtn.setAttribute("aria-pressed", "false");
+        largeBtn.title = "Open the chat large";
+        largeBtn.innerHTML = UI_ICON.expand;
+      }
     });
-    const fromName = () => app2.fileMode ? app2.fileName : subject;
-    const copyText = (text2, btn2) => {
-      void copyWithCheck(btn2, text2).then((ok) => {
-        if (!ok) app2.toast("Copy failed");
-      });
+    const chatChanged = () => {
+      syncEmpty();
+      syncHistN();
+      if (histLayer) histList.paint();
+      win2.refresh();
     };
-    let quoteLayer = null;
-    const quote = (text2, anchor) => {
-      if (!text2) return;
-      const md2 = quoteMarkdown(text2, fromName());
-      const targets = quoteTargets(
-        { subject: key, chatId, title: turns[0]?.q ?? "New chat" },
-        app2.strip.shown().map((t) => t.path),
-        allChats().slice(0, 30),
-        chatsFor
-      );
-      const menu2 = document.createElement("div");
-      menu2.className = "fe-ctx fe-ask-qmenu";
-      menu2.innerHTML = `<div class="fe-ask-qmenu-h">Quote into</div>` + targets.map((t, i3) => `<div class="row fe-ctx-item" data-i="${i3}" title="${esc(t.subject)}">${t.here ? UI_ICON.ai : UI_ICON.file}<span class="fe-ask-qmenu-t"><span>${esc(t.label)}</span><span class="fe-ask-qmenu-s">${esc(t.title)}</span></span></div>`).join("");
-      menu2.addEventListener("click", (e) => {
-        const row4 = e.target.closest(".fe-ctx-item");
-        if (!row4) return;
-        const t = targets[Number(row4.dataset.i)];
-        quoteLayer?.close("pick");
-        if (t.here) {
-          q2.value = md2 + q2.value;
-          grow();
-          q2.focus();
-          q2.setSelectionRange(q2.value.length, q2.value.length);
-          return;
-        }
-        sendQuote({ subject: t.subject, chatId: t.chatId, text: md2, at: Date.now() });
-        app2.strip.go(t.subject, "#ask=" + encodeURIComponent(t.chatId));
-      });
-      const r = (anchor ?? hoverBlock ?? thread).getBoundingClientRect();
-      quoteLayer = openLayer(menu2, anchor ? { kind: "popover", anchor, align: "end", role: "menu", label: "Quote into" } : { kind: "popover", place: "point", point: { x: r.left + 12, y: r.top + 12 }, origin: thread, role: "menu", label: "Quote into" });
-      menu2.querySelector(".fe-ctx-item")?.classList.add("kb");
+    const newChat = () => {
+      now2.leave?.();
+      now2.chatId = "";
+      now2.turns = [];
+      view.clear();
+      files2.clear();
+      markFresh(now2.key, true);
+      chatChanged();
+      q2.focus();
     };
-    thread.addEventListener("click", (e) => {
-      const btn2 = e.target.closest("[data-act]");
-      if (!btn2) return;
-      const inBar = blkBar.contains(btn2);
-      const turn = btn2.closest(".fe-ask-turn");
-      if (btn2.dataset.act === "retry") {
-        const a = turn && asks2.get(turn), t = turn && turnData.get(turn);
-        if (!a) return;
-        if (t && !t.a) {
-          dropTurn(key, chatId, t.at);
-          turns = turns.filter((x2) => x2.at !== t.at);
-          turn.remove();
-        }
-        void ask(a.intent, a.question, a);
+    const openChat = (c) => {
+      now2.leave?.();
+      now2.chatId = c.id;
+      now2.turns = c.turns.slice();
+      view.draw(now2.turns);
+      showHist(false);
+      chatChanged();
+      toEnd();
+      if (now2.turns.some((t) => t.pending)) void runs3.pickUp();
+    };
+    function openAny(s, id) {
+      if (s === now2.key) {
+        const c = chatsFor(now2.key).find((x2) => x2.id === id);
+        if (c) openChat(c);
         return;
       }
-      if (btn2.dataset.act === "other" && turn) {
-        askOther(turn, btn2);
+      showHist(false);
+      if (win2.isOpen() || beside || s === pageKey) {
+        setSubject(s === pageKey ? null : aboutOf(s), id);
         return;
       }
-      const text2 = selected() || (inBar ? hoverBlock ? blockText(hoverBlock) : "" : turn ? answers.get(turn) ?? "" : "");
-      if (btn2.dataset.act === "copy") copyText(text2, btn2);
-      else quote(text2, btn2);
-    });
-    const chatSubject = () => key;
+      app2.strip.go(s, "#ask=" + encodeURIComponent(id));
+    }
+    let histLayer = null;
+    function showHist(on) {
+      if (!on) {
+        histLayer?.close("api");
+        return;
+      }
+      hist.hidden = false;
+      histList.paint();
+      histLayer = openLayer(hist, { kind: "popover", anchor: histBtn, align: "end", keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), onClose: () => {
+        hist.hidden = true;
+        histBtn.classList.remove("on");
+        histLayer = null;
+      } });
+      if (histLayer.open) histBtn.classList.add("on");
+      else hist.hidden = true;
+    }
+    const chatSubject = () => now2.key;
     const turnOf = (turn) => turnData.get(turn);
     const saveToNotes = (md2, title3) => {
       const root2 = notesFolder(app2.settings);
@@ -45402,27 +45674,27 @@ ${rows2.join("\n")}`, name: name2 };
       const base5 = `chat-${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}-${two2(d.getHours())}${two2(d.getMinutes())}-${slug}`;
       createFree(root2, base5, md2).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(`${root2}/${rel}`) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
     };
-    const title2 = () => chatsFor(key).find((x2) => x2.id === chatId)?.title;
+    const title2 = () => chatsFor(now2.key).find((x2) => x2.id === now2.chatId)?.title;
     const rename = () => editTitle(titleBtn, title2() ?? "", (t) => {
-      if (t !== null && t !== title2()) renameChat(key, chatId, t);
+      if (t !== null && t !== title2()) renameChat(now2.key, now2.chatId, t);
       chatChanged();
     });
     titleBtn.addEventListener("click", rename);
     moreBtn2.addEventListener("click", () => {
-      if (!turns.length) return;
+      if (!now2.turns.length) return;
       menuOf(moreBtn2, "This chat", [
         { label: "Copy chat", icon: UI_ICON.copy },
         { label: "Save to Notes", icon: UI_ICON.notes },
         { label: "Rename", icon: UI_ICON.rename },
         { label: "Delete", icon: UI_ICON.trash }
       ], (i3) => {
-        if (i3 === 0) void copyToClipboard(chatMarkdown(chatSubject(), turns, title2())).then((ok) => app2.toast(ok ? "Chat copied" : "Copy failed"));
-        else if (i3 === 1) saveToNotes(chatMarkdown(chatSubject(), turns, title2()), title2() ?? turns[0].q);
+        if (i3 === 0) void copyToClipboard(chatMarkdown(chatSubject(), now2.turns, title2())).then((ok) => app2.toast(ok ? "Chat copied" : "Copy failed"));
+        else if (i3 === 1) saveToNotes(chatMarkdown(chatSubject(), now2.turns, title2()), title2() ?? now2.turns[0].q);
         else if (i3 === 2) rename();
         else void askYesNo({ title: "Delete chat?", yes: "Delete chat", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
           if (yes) {
-            cancel?.();
-            deleteChat(key, chatId);
+            now2.cancel?.();
+            deleteChat(now2.key, now2.chatId);
             newChat();
           }
         });
@@ -45446,127 +45718,6 @@ ${rows2.join("\n")}`, name: name2 };
       largeBtn.title = "Back to its place (Esc)";
       largeBtn.innerHTML = UI_ICON.close;
     });
-    const modelOpts = () => {
-      try {
-        return JSON.parse(pick.dataset.opts || "[]");
-      } catch {
-        return [];
-      }
-    };
-    const menuOf = (anchor, head, rows2, onPick, keepOpen = false) => {
-      const menu2 = document.createElement("div");
-      menu2.className = "fe-ctx fe-ask-qmenu";
-      menu2.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
-      let layer4 = null;
-      menu2.addEventListener("click", (e) => {
-        const row4 = e.target.closest(".fe-ctx-item");
-        if (!row4) return;
-        if (!keepOpen) layer4?.close("pick");
-        onPick(Number(row4.dataset.i));
-        if (keepOpen) row4.classList.toggle("on");
-      });
-      layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
-      return menu2;
-    };
-    const askOther = (turn, anchor) => {
-      const answer2 = answers.get(turn) ?? "";
-      const asked = asks2.get(turn);
-      if (!answer2 || !asked) return;
-      const opts = modelOpts().filter((o) => o.value);
-      menuOf(anchor, "Ask another model to check this", opts.map((o) => ({ label: o.label, group: o.group, sub: !isRemote(o.value) ? void 0 : `Sends the answer to ${o.value.startsWith("gpt:") ? "OpenAI" : "Google"}`, icon: isRemote(o.value) ? UI_ICON.info : UI_ICON.ai })), (i3) => {
-        const o = opts[i3];
-        const label = bareLabel(o.label);
-        const away = isRemote(o.value) ? `, sent to ${o.value.startsWith("gpt:") ? "OpenAI" : "Google"}` : "";
-        void ask("qa", secondOpinion(asked.question ?? asked.shown ?? "", answer2), { model: o.value, shown: `Second opinion from ${label}`, via: `Second opinion from ${label}${away}` });
-      });
-    };
-    const filesBox = el("fe-ask-files");
-    const filesKey = `bfb-ask-files:${key}`;
-    const paintFiles = () => {
-      filesBox.hidden = !attached.length;
-      filesBox.innerHTML = attached.map((p) => fileChip(p, true)).join("");
-      syncUsable();
-      try {
-        if (attached.length) sessionStorage.setItem(filesKey, JSON.stringify(attached));
-        else sessionStorage.removeItem(filesKey);
-      } catch {
-      }
-    };
-    try {
-      const was = JSON.parse(sessionStorage.getItem(filesKey) ?? "[]");
-      if (Array.isArray(was) && was.length) {
-        attached = was.filter((p) => typeof p === "string").slice(0, ASK_FILES_MAX);
-        paintFiles();
-      }
-    } catch {
-    }
-    function clearAttached() {
-      if (attached.length) {
-        attached = [];
-        paintFiles();
-      }
-    }
-    const room = () => ASK_FILES_MAX - attached.length - (about?.image && !attached.includes(key) ? 1 : 0);
-    const attach2 = (p) => {
-      if (attached.includes(p)) return;
-      if (room() < 1) {
-        app2.toast(`Up to ${ASK_FILES_MAX} files with a question`);
-        return;
-      }
-      attached.push(p);
-      paintFiles();
-    };
-    filesBox.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-unattach]");
-      if (b) {
-        attached = attached.filter((p) => p !== b.dataset.unattach);
-        paintFiles();
-        q2.focus();
-      }
-    });
-    el("fe-ask-attach").addEventListener("click", async (e) => {
-      const anchor = e.currentTarget;
-      const dir2 = app2.folderPath.replace(/\/?$/, "/");
-      let entries = [];
-      try {
-        entries = (await listDir2(fileHref(dir2))).filter((x2) => !x2.isDir && !x2.isParent && !x2.name.startsWith(".") && dir2 + x2.name !== app2.rawPath);
-      } catch {
-        app2.toast("Could not list this folder");
-        return;
-      }
-      if (!entries.length) {
-        app2.toast("No other files in this folder");
-        return;
-      }
-      const menu2 = menuOf(anchor, "Attach from this folder", entries.slice(0, 60).map((x2) => ({ label: x2.name, icon: isImageName(x2.name) ? UI_ICON.image : UI_ICON.file })), (i3) => {
-        const p = dir2 + entries[i3].name;
-        if (attached.includes(p)) {
-          attached = attached.filter((x2) => x2 !== p);
-          paintFiles();
-        } else attach2(p);
-      }, true);
-      menu2.querySelectorAll(".fe-ctx-item").forEach((r, i3) => r.classList.toggle("on", attached.includes(dir2 + entries[i3].name)));
-    });
-    const formBox = box3.querySelector(".fe-ask-box");
-    formBox.addEventListener("dragover", (e) => {
-      if (e.dataTransfer?.types.includes("text/uri-list")) {
-        e.preventDefault();
-        formBox.classList.add("drop");
-      }
-    });
-    formBox.addEventListener("dragleave", () => formBox.classList.remove("drop"));
-    formBox.addEventListener("drop", (e) => {
-      formBox.classList.remove("drop");
-      const uris = (e.dataTransfer?.getData("text/uri-list") ?? "").split(/\r?\n/).filter(isFileUrl);
-      if (!uris.length) return;
-      e.preventDefault();
-      for (const u of uris) attach2(decodeURIComponent(new URL(u).pathname));
-    });
-    bind(
-      "ask-quote",
-      () => quote(selected() || (hoverBlock ? blockText(hoverBlock) : hoverTurn ? answers.get(hoverTurn) ?? "" : ""), null),
-      () => !!selected() || !!hoverBlock || !!hoverTurn
-    );
     box3.addEventListener("click", (e) => {
       const t = e.target;
       const chip = t.closest(".fe-ask-chip");
@@ -45586,8 +45737,8 @@ ${rows2.join("\n")}`, name: name2 };
     histBtn.addEventListener("click", () => showHist(hist.hidden));
     go2.addEventListener("click", () => {
       const text2 = q2.value.trim();
-      if (cancel) {
-        cancel();
+      if (now2.cancel) {
+        now2.cancel();
         if (!text2) return;
       }
       if (!text2) {
@@ -45596,7 +45747,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
       q2.value = "";
       grow();
-      const at2 = resolveMention(text2, modelOpts());
+      const at2 = resolveMention(text2, models.options());
       if (at2) void ask("qa", at2.question, { model: at2.model, shown: text2 });
       else void ask("qa", text2);
     });
@@ -45612,7 +45763,7 @@ ${rows2.join("\n")}`, name: name2 };
         if (q2.value.trim()) go2.click();
       }
     });
-    const draftKey = `bfb-ask-draft:${key}`;
+    const draftKey = `bfb-ask-draft:${now2.key}`;
     giveBack = (t) => {
       if (t.intent || q2.value.trim()) return;
       q2.value = t.q;
@@ -45640,13 +45791,13 @@ ${rows2.join("\n")}`, name: name2 };
       }
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || cancel || !chatId) return;
-      const c = chatsFor(key).find((x2) => x2.id === chatId);
-      if (c && (c.turns.length !== turns.length || c.turns.some((t, i3) => !!t.pending !== !!turns[i3].pending))) openChat(c);
+      if (document.hidden || now2.cancel || !now2.chatId) return;
+      const c = chatsFor(now2.key).find((x2) => x2.id === now2.chatId);
+      if (c && (c.turns.length !== now2.turns.length || c.turns.some((t, i3) => !!t.pending !== !!now2.turns[i3].pending))) openChat(c);
     });
     syncHistN();
     const reopen = (id) => {
-      const c = chatsFor(key).find((x2) => x2.id === id);
+      const c = chatsFor(now2.key).find((x2) => x2.id === id);
       if (!c) return;
       app2.showLens?.("ask");
       openChat(c);
@@ -45656,24 +45807,24 @@ ${rows2.join("\n")}`, name: name2 };
       return { path, name: name2, href: fileHref(path), folder: folder2, image: !folder2 && isImageName(name2) };
     };
     const setSubject = (e, id) => {
-      leave?.();
-      about = e;
-      key = e ? e.path : pageKey;
-      subject = e ? e.name : pageSubject;
-      what = e ? `this ${e.folder ? "folder" : e.image ? "image" : "file"}` : pageWhat;
-      box3.querySelector(".fe-ask-ctx").title = key;
-      box3.querySelector(".fe-ask-ctx").innerHTML = `${isFolder() ? PI.folder : UI_ICON.file}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
-      const chips = about?.image ? [["", "Describe", "Describe this image in detail, with any text in it verbatim."]] : e?.folder ? [["folder", "What is in here?"]] : e ? [["summarize", "Summarize"], ["explain", "Explain"]] : quick;
-      box3.querySelector(".fe-ask-empty p").textContent = `Ask anything about ${what}.`;
+      now2.leave?.();
+      now2.about = e;
+      now2.key = e ? e.path : pageKey;
+      now2.subject = e ? e.name : pageSubject;
+      now2.what = e ? `this ${e.folder ? "folder" : e.image ? "image" : "file"}` : pageWhat;
+      box3.querySelector(".fe-ask-ctx").title = now2.key;
+      box3.querySelector(".fe-ask-ctx").innerHTML = `${now2.isFolder() ? PI.folder : UI_ICON.file}<span>${esc(now2.subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
+      const chips = now2.about?.image ? [["", "Describe", "Describe this image in detail, with any text in it verbatim."]] : e?.folder ? [["folder", "What is in here?"]] : e ? [["summarize", "Summarize"], ["explain", "Explain"]] : quick;
+      box3.querySelector(".fe-ask-empty p").textContent = `Ask anything about ${now2.what}.`;
       box3.querySelector(".fe-ask-quick").innerHTML = chips.map(([k, l, ask2]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}"${ask2 ? ` data-q="${esc(ask2)}"` : ""}>${l}</button>`).join("");
-      chatId = "";
-      turns = [];
-      clearThread();
-      clearAttached();
-      const last = id ? chatsFor(key).find((c) => c.id === id) : chatsFor(key)[0];
+      now2.chatId = "";
+      now2.turns = [];
+      view.clear();
+      files2.clear();
+      const last = id ? chatsFor(now2.key).find((c) => c.id === id) : chatsFor(now2.key)[0];
       if (last) openChat(last);
       else chatChanged();
-      syncUsable();
+      models.sync();
     };
     app2.askAbout = (e) => {
       setSubject({ path: decodeURIComponent(new URL(e.href, location.href).pathname), name: e.name, href: e.href, folder: false, image: IMG_EXTS.has(getExt(e)) });
@@ -45683,7 +45834,7 @@ ${rows2.join("\n")}`, name: name2 };
       const gap = document.createElement("div");
       gap.className = "fe-ask-away";
       gap.innerHTML = emptyHtml("empty", "The chat is beside the preview", { icon: UI_ICON.ai, actions: [{ a: "back", label: "Bring back", title: "Show the chat here again", icon: UI_ICON.prev }] });
-      gap.querySelector('[data-a="back"]').addEventListener("click", () => leave2());
+      gap.querySelector('[data-a="back"]').addEventListener("click", () => leave());
       const point = (f) => setSubject({ path: decodeURIComponent(new URL(f.href, location.href).pathname), name: f.name, href: f.href, folder: false, image: IMG_EXTS.has(getExt(f)) });
       const end = () => {
         if (!beside) return;
@@ -45693,52 +45844,49 @@ ${rows2.join("\n")}`, name: name2 };
         gap.replaceWith(box3);
         setSubject(null);
       };
-      const leave2 = () => {
+      const leave = () => {
         left();
         end();
       };
       win2.close();
       box3.before(gap);
       host3.append(box3);
-      beside = { leave: leave2 };
+      beside = { leave };
       point(e);
-      if (!checked) void checkModel();
+      models.first();
       q2.focus({ preventScroll: true });
       return { about: point, end };
     };
     el("fe-ask-shut").addEventListener("click", () => beside?.leave());
-    addPaletteSource(() => allChats().slice(0, 60).map(({ subject: subject2, chat }) => ({
+    addPaletteSource(() => allChats().slice(0, 60).map(({ subject, chat }) => ({
       title: chat.title,
-      sub: `${subject2.split("/").filter(Boolean).pop() || "/"} \xB7 ${when(chat.at)}`,
+      sub: `${subject.split("/").filter(Boolean).pop() || "/"} \xB7 ${when(chat.at)}`,
       group: "Chats",
       tab: "chats",
       icon: UI_ICON.ai,
       run: () => {
-        if (subject2 === key) reopen(chat.id);
-        else app2.strip.go(subject2, "#ask=" + encodeURIComponent(chat.id));
+        if (subject === now2.key) reopen(chat.id);
+        else app2.strip.go(subject, "#ask=" + encodeURIComponent(chat.id));
       }
     })));
     const askHash = /^#ask=(.+)$/.exec(spotOf(location.hash));
-    const landed2 = takeQuote(key);
+    const landed2 = takeQuote(now2.key);
     if (askHash || landed2) setTimeout(() => {
       if (askHash) reopen(decodeURIComponent(askHash[1]));
       if (!landed2) return;
       app2.showLens?.("ask");
-      q2.value = landed2.text + q2.value;
-      grow();
-      q2.focus();
-      q2.setSelectionRange(q2.value.length, q2.value.length);
+      quoteHere(landed2.text);
     }, 0);
-    void settleOrphans().then(pickUp).then(() => {
-      if (chatId || askHash || landed2 || freshPref.get().includes(key)) return;
-      const last = chatsFor(key)[0];
+    void runs3.settleOrphans().then(runs3.pickUp).then(() => {
+      if (now2.chatId || askHash || landed2 || freshPref.get().includes(now2.key)) return;
+      const last = chatsFor(now2.key)[0];
       if (last) {
         openChat(last);
         reopened = last.id;
       }
-    }).then(settleTyped);
+    }).then(runs3.settleTyped);
     document.addEventListener("bfb-lens", (e) => {
-      if (e.detail === "ask" && !checked) void checkModel();
+      if (e.detail === "ask") models.first();
     });
     document.addEventListener("bfb-lens-open", (e) => {
       if (e.detail === "ask") q2.focus({ preventScroll: true });

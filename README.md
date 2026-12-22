@@ -291,6 +291,7 @@ better-file-browser/
 │   ├── deep-search.ts          pure subtree crawler behind the deep search toggle
 │   ├── tabs.ts · places.ts     pure cores for the tab strip and the Saved list
 │   ├── notes.ts · editor.ts    notes host client + front matter; undo/insert core
+│   ├── file-editor.ts · editor-*.ts   editing a file on its page: the painted text, saving and conflicts, editing a rendered block, the keys
 │   ├── llm.ts                  native-messaging client for the lm CLI
 │   ├── file-fetch.ts           service-worker fetch relay client (retries, error codes)
 │   ├── toast.ts · styles*.ts · el.ts  status message; injected CSS (parts, menus, frame); the two element lookups

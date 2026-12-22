@@ -12,7 +12,7 @@ import { notes } from './notes';
 import { homeDir, saveSettings } from './storage';
 import type { Settings } from './types';
 import { esc } from './utils';
-import { askModelPref } from './ask-panel';
+import { askModelPref } from './ask-model';
 
 const FAMILIES: { id: AiFamily; name: string; icon: string; to: string }[] = [
   { id: 'mac', name: 'This Mac', icon: UI_ICON.bot, to: '' },
