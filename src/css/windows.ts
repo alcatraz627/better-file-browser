@@ -37,6 +37,18 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
+/* Docked: a pane at the right of the page, full height, with the page live beside it. Where room is
+   short, a docked Settings, Help or preview takes its place while it is open, and the chat waits under it. */
+#fe-ask-dock{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(400px,26vw,760px));max-width:50vw;min-height:0;margin-left:var(--sp-4);border-radius:var(--r-sheet);background:var(--glass);box-shadow:var(--sheet-sh);overflow:hidden}
+#fe-ask-dock[hidden],#fe-ask-dock:has(> .fe-ask-away){display:none}
+#fe-ask-dock.arriving{animation:fe-dock-in var(--t-base) var(--ease)}
+#fe-ask-dock .fe-ask-top{margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd)}
+#fe-ask-dock .fe-ask-title{font-size:var(--fs-lg)}
+#fe-ask-dock #fe-ask-thread{gap:var(--sp-6);padding:var(--sp-6) var(--sp-6) var(--sp-7)}
+#fe-ask-dock :is(.fe-ask-q,.fe-ask-a.fe-md,#fe-ask-q){font-size:var(--fs-lg)}
+#fe-ask-dock .fe-ask-form{padding:var(--sp-4) var(--sp-5) var(--sp-5)}
+:is(.fe-ask-large-box,#fe-ql-ask-pane) #fe-ask-dock-btn{display:none}
+#fe-body:has(> #fe-side-pane:not([hidden])) > #fe-ask-dock[data-tight],#fe[data-pv-docked] #fe-ask-dock[data-tight]{position:fixed;visibility:hidden}
 /* One sheet of glass on the window's own sky, as in Settings; the side lies on the sky. */
 .fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;margin:var(--sp-4);border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh);--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
 .fe-ask-large-box .fe-ask-top{flex:none;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}

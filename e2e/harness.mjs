@@ -228,6 +228,8 @@ elif args[:2] == ['models', '--json']:
     print(json.dumps({'default': 'gemma4-e4b-warm', 'resident': [], 'available': [],
         'tiers': [{'alias': 'small', 'model': 'gemma4-e4b-warm'}, {'alias': 'big', 'model': 'gemma4:26b'}, {'alias': 'code', 'model': 'qwen3.6:35b-a3b'}],
         'gemini': [{'name': 'gemini-3.8-flash', 'default': False}, {'name': 'gemini-3.5-flash', 'default': True}]}))
+elif args[:2] == ['warm', 'on']:
+    if down: os.remove(${JSON.stringify(join(profile, 'lm-down'))})
 elif args[:1] == ['gemini']:
     asked = ' '.join(args)
     if 'Fail please' in asked:

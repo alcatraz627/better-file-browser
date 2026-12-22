@@ -51,7 +51,8 @@
   var PARTS_CSS = `/* Button, the one button part (docs/system/button.md). Class btn.
    data-variant: plain (the default), shade, surface (a solid fill for a
    button floating over content), outline, solid (the main action: accent
-   words on a tint of the accent, never a filled block).
+   words on a tint of the accent, never a filled block), fill (send, once
+   there is something to send: the one button that is a block of accent).
    data-size: xs 18, sm 22, md 28 (the default), lg 32.
    data-icon: an icon alone, square at its size and round.
    data-shape="pill": a text button with round ends, for a pill bar.
@@ -77,12 +78,14 @@
 .btn[data-variant="outline"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
 .btn[data-variant="outline"][data-tone="accent"]{border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
 .btn[data-variant="solid"]{background:var(--soft);color:var(--ac);font-weight:600}
+.btn[data-variant="fill"]{background:var(--ac);color:var(--tx-on-ac)}
 .btn[data-tone="accent"]{color:var(--ac)}
 .btn:not(:disabled):not([aria-disabled="true"]):hover{color:var(--tx);background:var(--hover)}
 .btn:not(:disabled):not([aria-disabled="true"]):is([data-variant="shade"],[data-shade]):hover{background:var(--shade2)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="surface"]:hover{background:var(--s3)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="outline"]:hover{border-color:var(--mt)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"]:hover{background:var(--soft2);color:var(--ac)}
+.btn:not(:disabled):not([aria-disabled="true"])[data-variant="fill"]:hover{background:color-mix(in srgb,var(--ac) 88%,var(--tx));color:var(--tx-on-ac)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-tone="danger"]:hover{color:var(--tone-danger)}
 .btn[data-variant="solid"][data-tone="danger"],.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"][data-tone="danger"]:hover{background:color-mix(in srgb,var(--tone-danger) 16%,transparent);color:var(--tone-danger)}
 .btn.kb{color:var(--tx);background:var(--hover)}
@@ -2476,7 +2479,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 :is(#fe-side,#fe-ql-ask-pane) .fe-ask-top{flex-wrap:wrap;row-gap:var(--sp-1)}
 :is(#fe-side,#fe-ql-ask-pane) .fe-ask-id{display:contents}
 :is(#fe-side,#fe-ql-ask-pane) :is(.fe-ask-title,.fe-ask-id > .fe-ask-rename){flex:1;min-width:0}
-:is(#fe-side,#fe-ql-ask-pane) .fe-ask-model{order:9;flex:1 1 100%}
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-model{order:9;flex:1 1 0}
+/* In a narrow place the header is two rows: the title with what acts on the chat, then the model with where the chat stands. */
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-top::after{content:'';order:8;flex:0 0 100%;height:0}
+:is(#fe-side,#fe-ql-ask-pane) :is(#fe-ask-dock-btn,#fe-ask-large,#fe-ask-shut){order:10}
 .fe-ask-title{max-width:100%;padding:0 var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.35;text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-title:disabled{cursor:default;color:var(--mt);font-weight:500}
 .fe-ask-title:not(:disabled):hover{color:var(--ac)}
@@ -2489,7 +2495,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-model > .dot{position:absolute;left:var(--sp-4);pointer-events:none;z-index:1}
 .fe-ask-model .fe-dd[data-quiet]:not([data-value="off"]) .fe-dd-btn{max-width:100%;color:var(--mt);padding-left:calc(var(--sp-4) + 7px + var(--sp-3))}
 .fe-ask-cloud{flex:none;margin-left:auto}
-.fe-ask-cloud[hidden]{display:none}
+.fe-ask-cloud[hidden],:is(#fe-side,#fe-ql-ask-pane) .fe-ask-cloud-to{display:none}
 .fe-ask-model .dot,.fe-ask-status .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dm)}
 .dot.ready{background:var(--green)}
 .dot.cold{background:var(--gold)}
@@ -2509,34 +2515,62 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-a.fe-md{padding:0;font-size:var(--fs-md);line-height:1.55;max-width:none}
 /* renderMarkdown wraps its output in its own .fe-md, which must not pad again. */
 .fe-ask-a .fe-md{padding:0;font-size:inherit;max-width:none}
-.fe-ask-wait{color:var(--dm)}
+/* What the model is doing, in one line; once it is done, the line opens to what went into the answer. */
+.fe-ask-work{color:var(--dm);font-size:var(--fs-sm)}
+.fe-ask-work[hidden]{display:none}
+.fe-ask-work > summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-xs);cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
+.fe-ask-work > summary::-webkit-details-marker{display:none}
+.fe-ask-work > summary:hover{color:var(--mt)}
+.fe-ask-work > summary svg{width:var(--sp-5);height:var(--sp-5);transition:transform var(--t-fast) var(--ease)}
+.fe-ask-work[open] > summary svg{transform:rotate(90deg)}
+.fe-ask-work[data-empty] > summary{pointer-events:none}
+.fe-ask-work[data-empty] > summary svg{display:none}
+.fe-ask-work-in{margin:var(--sp-3) 0 var(--sp-3);padding-left:var(--sp-5);border-left:2px solid var(--bd2)}
+.fe-ask-work-in ul{margin:0;padding:0;list-style:none;line-height:1.7;overflow-wrap:anywhere}
+.fe-ask-think{max-height:30em;overflow:auto;color:var(--mt);white-space:pre-wrap;line-height:1.5}
+.fe-ask-think:has(.fe-md){white-space:normal}
+.fe-ask-think .fe-md{padding:0;font-size:inherit}
+ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 .fe-ask-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-meta:empty{display:none}.fe-ask-foot2{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--btn-h)}
 .fe-ask-foot2{position:relative}
 .fe-ask-acts{position:absolute;right:0;display:flex;gap:var(--sp-1);padding-left:var(--sp-6);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-ask-turn:hover .fe-ask-acts,.fe-ask-turn:focus-within .fe-ask-acts{opacity:1}
-.fe-ask-turn:is(:hover,:focus-within) .fe-ask-meta{mask-image:linear-gradient(to left,transparent 84px,black 100px)}
+.fe-ask-turn:is(:hover,:focus-within) .fe-ask-meta{mask-image:linear-gradient(to left,transparent 104px,black 120px)}
 .fe-ask-blk{position:absolute;right:var(--sp-2);z-index:var(--z-sticky);display:flex;gap:var(--sp-1);padding:var(--sp-1);border:1px solid var(--pop-bd);border-radius:var(--r-sm);background:var(--pop-bg)}
 .fe-ask-blk[hidden]{display:none}
-.fe-ask-err{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:var(--r-sm);color:var(--mt)}
-.fe-ask-err > span{flex:1;min-width:0}
+.fe-ask-err{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:var(--r-sm);color:var(--mt)}
+.fe-ask-err > span{flex:1 1 calc(100% - var(--row-ic) - var(--sp-5));min-width:0}
 .fe-ask-err > svg{flex:none;width:var(--row-ic);height:var(--row-ic);color:var(--nc-red)}
-.fe-ask-think{margin-bottom:var(--sp-4);border-left:2px solid var(--bd2);padding-left:var(--sp-4);color:var(--mt)}
-.fe-ask-think summary{display:flex;align-items:center;gap:var(--sp-3);cursor:pointer;list-style:none;font-size:var(--fs-sm);color:var(--dm)}
-.fe-ask-think summary::-webkit-details-marker{display:none}
-.fe-ask-think summary svg{width:var(--row-ic);height:var(--row-ic)}
-.fe-ask-think-n{margin-left:auto;font-variant-numeric:tabular-nums}
-.fe-ask-think > .fe-md{max-height:30em;overflow:auto;margin-top:var(--sp-3);font-size:var(--fs-sm)}
 .fe-ask-files{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding-bottom:var(--sp-3)}
 .fe-ask-files[hidden]{display:none}
-.fe-ask-qfiles{display:flex;flex-wrap:wrap;gap:var(--sp-2);justify-content:flex-end}
+.fe-ask-qfiles{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-2);justify-content:flex-end}
 .fe-ask-file{max-width:100%;min-width:0}
-.fe-ask-file > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fe-ask-file svg{flex:none}
+.fe-ask-file > a{display:flex;align-items:center;gap:var(--sp-2);min-width:0;color:inherit;text-decoration:none}
+.fe-ask-file > a > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ask-file > a:hover > span{text-decoration:underline}
+.fe-ask-file > a > svg{flex:none;width:var(--sp-5);height:var(--sp-5)}
+/* A picture shows itself: small with its name in the box, and on its own in the question it went with. */
+.fe-ask-file[data-pic]{height:auto;padding:var(--sp-1);border-radius:var(--r-sm)}
+.fe-ask-file img{flex:none;display:block;width:var(--bar-h);height:var(--bar-h);border-radius:var(--r-xs);object-fit:cover}
+.fe-ask-qfiles .fe-ask-file[data-pic]{padding:0;background:none;border:0}
+.fe-ask-qfiles .fe-ask-file[data-pic] > a > span{display:none}
+.fe-ask-qfiles .fe-ask-file img{width:auto;height:auto;min-width:var(--ctl-lg);min-height:var(--ctl-lg);max-width:min(240px,100%);max-height:min(160px,30vh);border-radius:var(--r-md);box-shadow:var(--card-sh);object-fit:contain}
+.fe-ask-qfiles .fe-ask-file:not(:only-child) img{height:calc(var(--bar-h) * 2);max-width:calc(var(--bar-h) * 3);object-fit:cover}
+/* Edit stands beside the question and shows with the pointer or the keyboard on it. */
+.fe-ask-qrow{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);max-width:100%}
+.fe-ask-qrow > .btn{opacity:0}
+.fe-ask-turn:hover .fe-ask-qrow > .btn,.fe-ask-qrow > .btn:focus-visible{opacity:1}
+.fe-ask-qrow:has(.fe-ask-edit) > .btn,.fe-ask-q[hidden]{display:none}
+.fe-ask-edit{flex:1;display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.fe-ask-edit textarea{width:100%;height:auto;padding:var(--sp-3) var(--sp-4);resize:none;line-height:1.45}
+.fe-ask-edit-b{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+/* Only the last answer can go on. */
+.fe-ask-goon{align-self:flex-start}
+.fe-ask-turn:not(:last-child) .fe-ask-goon,.fe-ask-goon[hidden]{display:none}
 .fe-ask-box.drop{outline:2px dashed var(--ac);outline-offset:-2px}
 .fe-ask-via{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--dm)}
-.fe-ask-via svg,.fe-ask-step svg{flex:none;width:var(--row-ic);height:var(--row-ic)}
-.fe-ask-step{display:flex;align-items:center;gap:var(--sp-3);color:var(--dm);font-size:var(--fs-sm)}
+.fe-ask-via svg{flex:none;width:var(--row-ic);height:var(--row-ic)}
 .fe-ref{color:inherit;text-decoration:none}
 .fe-ref code,.tok-str>.fe-ref{text-decoration:underline dotted var(--dm);text-underline-offset:3px}
 .fe-ref:hover code,.tok-str>.fe-ref:hover{color:var(--ac)}
@@ -2572,7 +2606,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
 .fe-ask-mark svg{width:20px;height:20px}
 .fe-ask-quick{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3)}
-.fe-ask-form{flex:none;margin-top:auto;padding:var(--sp-4) var(--gut)}
+.fe-ask-form{position:relative;flex:none;margin-top:auto;padding:var(--sp-4) var(--gut)}
+.fe-ask-latest{position:absolute;left:0;right:0;bottom:100%;z-index:var(--z-sticky);display:grid;justify-items:center;pointer-events:none}
+.fe-ask-latest[hidden]{display:none}
+.fe-ask-latest > span{pointer-events:auto;border-radius:var(--r-full);background:var(--pop-bg);box-shadow:var(--pop-sh)}
 .fe-ask-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);border-radius:var(--pop-r);background:var(--field);box-shadow:var(--field-sh);transition:box-shadow var(--t-fast) var(--ease)}
 .fe-ask-box:focus-within{box-shadow:var(--ring)}
 #fe-ask-q{width:100%;min-height:var(--ctl-sm);max-height:140px;padding:0;border:0;outline:0;resize:none;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);line-height:1.45}
@@ -2582,6 +2619,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-ctx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-ctx svg{width:11px;height:11px;flex:none}
 .fe-ask-send{flex:none}
+/* The keys that send stand beside the button once there is something to send. */
+.fe-ask-keys{display:none;flex:none;color:var(--dm);font-size:var(--fs-xs)}
+.fe-ask-keys:has(+ .fe-ask-send[data-variant="fill"]){display:inline}
 
 .fe-ask-send.stop svg{display:none}
 .fe-ask-send.stop::before{content:'';width:9px;height:9px;border-radius:2px;background:currentColor}
@@ -2601,10 +2641,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-h-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);line-height:1.4}
 .fe-ask-h-m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-live{display:none;width:7px;height:7px;margin-right:var(--sp-2);border-radius:50%;background:var(--ac);vertical-align:1px;animation:fe-ask-live calc(var(--t-slow) * 3) ease-in-out infinite alternate}
-.live .fe-ask-live,.fe-ask-wait .fe-ask-live,.fe-ask-step .fe-ask-live{display:inline-block;flex:none}
+.live .fe-ask-live{display:inline-block;flex:none}
 @keyframes fe-ask-live{to{opacity:.3}}
 .fe-ask-h-acts{display:none;flex:none;gap:1px;padding-right:var(--sp-2)}
-.fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts{display:flex}
+.fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts,.fe-ask-h[data-star] .fe-ask-h-acts{display:flex}
+.fe-ask-h[data-star]:not(:hover,:focus-within) .fe-ask-h-acts > :not(.fe-ask-h-star){display:none}
+.fe-ask-h[data-star] .fe-ask-h-star svg{fill:currentColor;color:var(--gold)}
 .fe-ask-h:has(.fe-ask-rename) .fe-ask-h-acts{display:none}
 .fe-ask-h > .fe-ask-rename{margin:var(--sp-3)}
 `;
@@ -3123,6 +3165,18 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
+/* Docked: a pane at the right of the page, full height, with the page live beside it. Where room is
+   short, a docked Settings, Help or preview takes its place while it is open, and the chat waits under it. */
+#fe-ask-dock{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(400px,26vw,760px));max-width:50vw;min-height:0;margin-left:var(--sp-4);border-radius:var(--r-sheet);background:var(--glass);box-shadow:var(--sheet-sh);overflow:hidden}
+#fe-ask-dock[hidden],#fe-ask-dock:has(> .fe-ask-away){display:none}
+#fe-ask-dock.arriving{animation:fe-dock-in var(--t-base) var(--ease)}
+#fe-ask-dock .fe-ask-top{margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd)}
+#fe-ask-dock .fe-ask-title{font-size:var(--fs-lg)}
+#fe-ask-dock #fe-ask-thread{gap:var(--sp-6);padding:var(--sp-6) var(--sp-6) var(--sp-7)}
+#fe-ask-dock :is(.fe-ask-q,.fe-ask-a.fe-md,#fe-ask-q){font-size:var(--fs-lg)}
+#fe-ask-dock .fe-ask-form{padding:var(--sp-4) var(--sp-5) var(--sp-5)}
+:is(.fe-ask-large-box,#fe-ql-ask-pane) #fe-ask-dock-btn{display:none}
+#fe-body:has(> #fe-side-pane:not([hidden])) > #fe-ask-dock[data-tight],#fe[data-pv-docked] #fe-ask-dock[data-tight]{position:fixed;visibility:hidden}
 /* One sheet of glass on the window's own sky, as in Settings; the side lies on the sky. */
 .fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;margin:var(--sp-4);border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh);--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
 .fe-ask-large-box .fe-ask-top{flex:none;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
@@ -4177,13 +4231,14 @@ th.sorted{color:var(--tx)}
   #fe-page .fe-md > .fe-md-fm + :is(h1,h2){margin-top:1.1em}
 }
 @media (min-width:900px){
-  #fe{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  #fe{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr)}
   #fe-body{display:contents}
   #fe-conn{grid-column:1 / -1;grid-row:1}
   #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0}
   #fe-side-rz{grid-column:2;grid-row:2}
   #fe-main{grid-column:3;grid-row:2;min-height:0;margin:0 var(--sp-4) var(--sp-4) 0}
   :is(#fe-qlook.side,#fe-side-pane){grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
+  #fe-ask-dock{grid-column:5;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
   /* With the sidebar away the sheet keeps its margin, so its edge is still seen. */
   #fe:has(#fe-side:is([style*="display: none"],.peek)) :is(#fe-main,#fe-bar){margin-left:var(--sp-4)}
   #fe-edge{top:0}
@@ -4414,6 +4469,7 @@ th.sorted{color:var(--tx)}
     versions: svg(HISTORY),
     external: svg('<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
     pin: svg('<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>'),
+    star: svg('<path d="M11.53 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.02a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .29-.9l5.17-.76a2.12 2.12 0 0 0 1.6-1.16z"/>'),
     tag: svg('<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/>'),
     palette: svg('<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/>'),
     zoomIn: svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/>'),
@@ -5370,6 +5426,7 @@ th.sorted{color:var(--tx)}
     { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true, button: "#fe-rail-search", icon: "pi:search" },
     { id: "search-large", group: "Go", title: "Search in a large window", keys: ["g f"], own: true, icon: "pi:search" },
     { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true, button: "#fe-rail-ask", icon: "ai" },
+    { id: "ask-dock", group: "Go", title: "Dock the chat at the right, or put it back", keys: ["g d"], own: true, button: "#fe-ask-dock-btn", icon: "preview" },
     { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true, button: "#fe-rail-comments", icon: "comment" },
     { id: "lens-dp", group: "Go", title: "Decisions", keys: ["g 8"], own: true },
     // Listing

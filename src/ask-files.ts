@@ -3,7 +3,7 @@
 import { menuOf } from './ask-actions';
 import type { App } from './app';
 import { isImageName } from './ask-quote';
-import { fileChip, type ChatNow } from './ask-turns';
+import { fileChip, iconForBroken, type ChatNow } from './ask-turns';
 import { UI_ICON } from './control-icons';
 import { el } from './el';
 import { errorText } from './errors';
@@ -18,23 +18,37 @@ const COPY_MAX = 20 * 1024 * 1024;
 
 export const listDir = async (url: string): Promise<Entry[]> => parseListing(await fetchFileText(url), url);
 
+export interface AskFiles {
+  clear(): void;
+  /** They went with a question: only the pinned ones stay for the next. */
+  sent(): void;
+  /** Put back the files of a question that could not be sent. */
+  giveBack(paths: string[]): void;
+}
+
 /** `changed` runs when the list does. */
-export function askFiles(app: App, now: ChatNow, box: HTMLElement, changed: () => void): { clear(): void } {
+export function askFiles(app: App, now: ChatNow, box: HTMLElement, changed: () => void): AskFiles {
   // Attachments: chips above the box, from the attach menu or a dropped file link.
   const filesBox = el('fe-ask-files');
+  iconForBroken(filesBox);
+  // Pinned ones go with every question; the rest leave the box once sent.
+  const pinned = new Set<string>();
   // Attached files stay with the page in this Chrome tab, like the question being typed.
   const filesKey = `bfb-ask-files:${now.key}`;
   const paintFiles = () => {
     filesBox.hidden = !now.attached.length;
-    filesBox.innerHTML = now.attached.map(p => fileChip(p, true)).join('');
+    filesBox.innerHTML = now.attached.map(p => fileChip(p, { pinned: pinned.has(p) })).join('');
     changed();
-    try { if (now.attached.length) sessionStorage.setItem(filesKey, JSON.stringify(now.attached)); else sessionStorage.removeItem(filesKey); } catch { /* storage blocked */ }
+    try { if (now.attached.length) sessionStorage.setItem(filesKey, JSON.stringify(now.attached.map(p => ({ p, pin: pinned.has(p) })))); else sessionStorage.removeItem(filesKey); } catch { /* storage blocked */ }
   };
   try {
     const was = JSON.parse(sessionStorage.getItem(filesKey) ?? '[]');
-    if (Array.isArray(was) && was.length) { now.attached = was.filter(p => typeof p === 'string').slice(0, ASK_FILES_MAX); paintFiles(); }
+    if (Array.isArray(was) && was.length) {
+      for (const f of was.slice(0, ASK_FILES_MAX)) if (typeof f?.p === 'string') { now.attached.push(f.p); if (f.pin) pinned.add(f.p); }
+      paintFiles();
+    }
   } catch { /* storage blocked or an old value: start empty */ }
-  function clearAttached(): void { if (now.attached.length) { now.attached = []; paintFiles(); } }
+  const keep = (left: string[]) => { if (left.length === now.attached.length) return; now.attached = left; paintFiles(); };
   // An image being asked about is read with the files, so it takes one of their places.
   const room = () => ASK_FILES_MAX - now.attached.length - (now.about?.image && !now.attached.includes(now.key) ? 1 : 0);
   const attach = (p: string) => {
@@ -43,8 +57,10 @@ export function askFiles(app: App, now: ChatNow, box: HTMLElement, changed: () =
     now.attached.push(p); paintFiles();
   };
   filesBox.addEventListener('click', e => {
+    const pin = (e.target as Element).closest<HTMLElement>('[data-pin]')?.dataset.pin;
+    if (pin) { if (!pinned.delete(pin)) pinned.add(pin); paintFiles(); filesBox.querySelector<HTMLElement>(`[data-pin="${CSS.escape(pin)}"]`)?.focus(); return; }
     const b = (e.target as Element).closest<HTMLElement>('[data-unattach]');
-    if (b) { now.attached = now.attached.filter(p => p !== b.dataset.unattach); paintFiles(); el('fe-ask-q').focus(); }
+    if (b) { pinned.delete(b.dataset.unattach!); keep(now.attached.filter(p => p !== b.dataset.unattach)); el('fe-ask-q').focus(); }
   });
   el('fe-ask-attach').addEventListener('click', async e => {
     const anchor = e.currentTarget as HTMLElement;
@@ -89,5 +105,9 @@ export function askFiles(app: App, now: ChatNow, box: HTMLElement, changed: () =
     if (uris.length) for (const u of uris) attach(decodeURIComponent(new URL(u).pathname));
     else for (const f of list) void attachCopy(f);
   });
-  return { clear: clearAttached };
+  return {
+    clear: () => { pinned.clear(); keep([]); },
+    sent: () => keep(now.attached.filter(p => pinned.has(p))),
+    giveBack: paths => keep([...new Set([...now.attached, ...paths])].slice(0, ASK_FILES_MAX)),
+  };
 }

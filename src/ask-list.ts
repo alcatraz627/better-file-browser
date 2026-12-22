@@ -3,7 +3,7 @@
 // folder, or every chat there is, and each can be opened, renamed or deleted
 // from its row.
 import { askYesNo } from './ask-yes-no';
-import { allChats, chatModel, deleteChat, renameChat, type AskChat } from './ask-history';
+import { allChats, chatModel, deleteChat, renameChat, starChat, type AskChat } from './ask-history';
 import { segHtml, upgradeControls, type ValuedEl } from './controls';
 import { UI_ICON } from './control-icons';
 import { emptyHtml } from './empty-state';
@@ -22,7 +22,7 @@ export interface ChatListParts {
   /** The chat on screen. */
   current(): string;
   open(subject: string, id: string): void;
-  changed(subject: string, id: string, how: 'renamed' | 'deleted'): void;
+  changed(subject: string, id: string, how: 'renamed' | 'deleted' | 'starred'): void;
 }
 export interface ChatList { paint(): void }
 
@@ -92,15 +92,18 @@ export function mountChatList(host: HTMLElement, p: ChatListParts): ChatList {
     const term = find.value.trim().toLowerCase();
     const list = (everywhere.get() ? allChats() : p.here())
       .filter(({ subject, chat }) => !term || `${chat.title}\n${subject}\n${chat.turns.map(t => t.q).join('\n')}`.toLowerCase().includes(term));
+    // Starred chats first, under their own heading; the rest by day.
+    const at = (r: ChatRow) => (r.chat.star ? 0 : 1);
+    list.sort((a, b) => at(a) - at(b));
     const now = p.current();
     let day = '';
     rows.innerHTML = list.length ? list.slice(0, SHOWN).map(({ subject, chat: c }) => {
-      const place = p.place(subject), model = chatModel(c), n = c.turns.length, [on, at] = dayAndTime(c.at);
+      const place = p.place(subject), model = chatModel(c), n = c.turns.length, [on, time] = c.star ? ['Starred', whenText(c.at)] : dayAndTime(c.at);
       const head = on === day ? '' : `<div class="sect" data-level="group">${esc(day = on)}</div>`;
-      const facts = [place, at, model].filter(Boolean);
-      return `${head}<div class="row fe-ask-h${c.id === now ? ' on' : ''}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
+      const facts = [place, time, model].filter(Boolean), star = c.star ? 'Take the star off' : 'Star: keep it on top';
+      return `${head}<div class="row fe-ask-h${c.id === now ? ' on' : ''}"${c.star ? ' data-star' : ''} data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
         <button type="button" class="fe-ask-h-open" data-title="${esc(c.title)}" title="${esc(c.title)} · ${n} question${n === 1 ? '' : 's'}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts.map(esc).join(' · ')}</span></button>
-        <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
+        <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-star" data-icon data-size="xs" title="${star}" aria-label="${star}">${UI_ICON.star}</button><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
       </div>`;
     }).join('') + (list.length > SHOWN ? `<div class="fe-hint">${list.length - SHOWN} more</div>` : '')
       : emptyHtml('empty', term ? 'No chats match' : 'No chats yet', { inline: true });
@@ -127,6 +130,10 @@ export function mountChatList(host: HTMLElement, p: ChatListParts): ChatList {
         p.changed(subject, id, 'deleted');
         paint();
       });
+    } else if (t.closest('.fe-ask-h-star')) {
+      starChat(subject, id, !('star' in row.dataset));
+      p.changed(subject, id, 'starred');
+      paint();
     } else if (t.closest('.fe-ask-h-name')) {
       const open = row.querySelector<HTMLElement>('.fe-ask-h-open')!;
       editTitle(open, open.dataset.title!, title => {

@@ -281,6 +281,7 @@ export function initFocusNav(app: App): void {
   bind('home', () => app.strip.goHome(), () => !!homeDir(app.rawPath));
   const LENSES: [string, string][] = [['lens-home', 'home'], ['lens-places', 'places'], ['lens-saved', 'saved'], ['lens-notes', 'notes'], ['lens-recent', 'history'], ['lens-search', 'search'], ['lens-ask', 'ask'], ['lens-docs', 'comments'], ['lens-dp', 'decisions']];
   for (const [id, lens] of LENSES) bind(id, () => {
+    if (lens === 'ask' && app.toDockedChat?.()) return;
     if (!sidebarShown()) runCommand('sidebar');
     // The rail's own click, so a lens picked by key is remembered like one picked by mouse.
     const railBtn = document.getElementById(`fe-rail-${lens}`);

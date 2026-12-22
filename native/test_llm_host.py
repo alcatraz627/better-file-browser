@@ -26,7 +26,7 @@ DOWN = '{"ok":false,"code":"server_down","tiers":[{"alias":"small","model":"gemm
 assert h.parse_models(DOWN) == ([{'alias': 'small', 'model': 'gemma4-e4b-warm'}], [{'name': 'gemini-3.8-flash', 'default': True}]), h.parse_models(DOWN)
 assert h.parse_models('') == ([], [])
 assert h.parse_models('{"default": "x"}') == ([], [])
-assert set(h.GEMINI_PROMPTS) == {'summarize', 'explain-code', 'qa'}
+assert set(h.GEMINI_PROMPTS) == {'summarize', 'explain-code', 'qa', 'continue'}
 
 # Installed local models come from Ollama's folder on disk, so a stopped server does not hide them.
 import tempfile

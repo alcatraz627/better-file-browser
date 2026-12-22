@@ -29,7 +29,7 @@ async function askAndWait(page, text) {
   await page.waitForFunction(n => {
     const turns = document.querySelectorAll('.fe-ask-turn');
     const a = turns[n]?.querySelector('.fe-ask-a');
-    return a && !a.querySelector('.fe-ask-wait') && a.textContent.trim().length > 3;
+    return a && !document.querySelector('.fe-ask-work.live') && a.textContent.trim().length > 3;
   }, { timeout: 20000 }, before);
   return page.evaluate(n => document.querySelectorAll('.fe-ask-turn')[n].querySelector('.fe-ask-a').textContent.trim(), before);
 }

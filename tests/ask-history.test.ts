@@ -71,12 +71,42 @@ describe('ask history', () => {
     expect(ids[0]).toBe('c24');
   });
 
-  it('the line under an answer names model, tokens and time, and leaves out what is unknown', async () => {
-    const h = await fresh();
-    expect(h.turnMeta({ q: 'q', a: 'a', model: 'small', ms: 4200, at: 1, tokensIn: 1204, tokensOut: 388 })).toBe('small · in 1,204 · out 388 · 4.2s');
-    expect(h.turnMeta({ q: 'q', a: 'a', model: 'gemini-3.8-flash', ms: 900, at: 1 }, true)).toBe('gemini-3.8-flash · 0.9s · shortened to fit');
+  it('the line under an answer names the model and how it ended, and the line above says what went into it', async () => {
+    const h = await fresh(), { workRows, tookText } = await import('../src/ask-work');
+    const t = { q: 'q', a: 'a', model: 'small', ms: 4200, at: 1, tokensIn: 1204, tokensOut: 388, files: ['/x/shot.png'] };
+    expect(h.turnMeta(t)).toBe('small');
+    expect(workRows(t, { name: 'plan.md', folder: false }, ['Reading shot.png', ''])).toEqual(['Read plan.md', 'Read shot.png', '1,204 tokens in, 388 out']);
+    expect([400, 4200, 9960, 61_000].map(tookText)).toEqual(['0.4 s', '4.2 s', '10 s', '1 min 1 s']);
+    expect(h.turnMeta({ q: 'q', a: 'a', model: 'gemini-3.8-flash', ms: 900, at: 1, cut: true })).toBe('gemini-3.8-flash · shortened to fit');
     expect(h.turnMeta({ q: 'q', a: 'a', model: 'small', ms: 0, at: 1, stopped: true })).toBe('small · stopped');
     expect(h.turnMeta({ q: 'q', a: 'a', model: 'stopped', ms: 0, at: 1 })).toBe('Stopped');
+  });
+
+  it('a starred chat outlives the cap, and a replaced question can come back', async () => {
+    const h = await fresh();
+    h.addTurn('/a.md', 'kept', turn('Old and starred', 0));
+    h.starChat('/a.md', 'kept', true);
+    for (let i = 1; i < 25; i++) h.addTurn('/a.md', 'c' + i, turn('Q' + i, i));
+    expect(h.chatsFor('/a.md').map(c => c.id)).toContain('kept');
+    const was = turn('First way', 100);
+    h.addTurn('/b.md', 'c', was);
+    h.dropTurn('/b.md', 'c', 100);
+    h.addTurn('/b.md', 'c', turn('Second way', 200));
+    expect(h.chatsFor('/b.md')[0]).toMatchObject({ title: 'Second way', turns: [{ q: 'Second way' }] });
+    h.addTurn('/b.md', 'c', was);   // its answer finishing late does not bring it back
+    expect(h.chatsFor('/b.md')[0].turns).toHaveLength(1);
+    h.restoreTurn('/b.md', 'c', was);
+    expect(h.chatsFor('/b.md')[0]).toMatchObject({ title: 'First way', turns: [{ q: 'First way' }] });
+  });
+
+  it('going on from an earlier question leaves the first chat whole', async () => {
+    const h = await fresh();
+    for (const [i, q] of ['one', 'two', 'three'].entries()) h.addTurn('/a.md', 'c', turn(q, i + 1));
+    const c = h.forkChat('/a.md', 'c', 2, 'two again');
+    expect(c.turns.map(t => t.q)).toEqual(['one']);
+    expect(h.chatsFor('/a.md').find(x => x.id === 'c')!.turns).toHaveLength(3);
+    expect(h.forkChat('/a.md', 'c', 1, 'one again').turns).toEqual([]);
+    expect(h.chatsFor('/a.md')).toHaveLength(2);
   });
 
   it('a follow-up carries the last turns and stays under the limit', async () => {
@@ -140,10 +170,11 @@ describe('asking', () => {
     vi.doMock('../src/llm', async old => ({ ...await old<object>(), llmQuery: sent }));
     const { asker } = await import('../src/ask-send');
     const giveBack = vi.fn(), turn = document.createElement('div');
+    turn.innerHTML = (await import('../src/ask-work')).WORK_HTML;
     const now = { key: '/a.md', about: { name: 'a.md', path: '/a.md', href: 'file:///a.md' }, turns: [], attached: [], chatId: 'c1', subject: 'a.md', cancel: null, leave: null };
     turn.scrollIntoView = () => {};
-    const ask = asker({ settings: {} } as never, now as never, { turnEl: () => turn, turnData: new Map(), asks: new Map(), paintError() {} } as never, {
-      models: { usable: () => true, model: () => 'small', modelName: () => 'small', showStop() {} }, runs: { run() {}, watchAway() {} }, chatChanged() {}, giveBack,
+    const ask = asker({ settings: {} } as never, now as never, { turnEl: () => turn, turnData: new Map(), asks: new Map(), paintError() {}, nothing() {} } as never, {
+      models: { usable: () => true, model: () => 'small', modelName: () => 'small', showStop() {} }, runs: { run() {}, watchAway() {} }, chatChanged() {}, giveBack, sent() {},
     } as never);
     const asked = ask('qa', 'Why?');
     (now.leave as unknown as () => void)();

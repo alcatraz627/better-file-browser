@@ -56,14 +56,15 @@ const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/')) || '/';
 const extOf = (p: string) => (/\.([^./]+)$/.exec(p)?.[1] ?? '').toLowerCase();
 const drawn = (path: string) => formatFor(extOf(path))?.id === 'markdown' || TABLE_EXTS.has(extOf(path));
 
-/** An answer as HTML, with a place for each file change. While it streams, a change shows only its name and length. */
-export function answerHtml(answer: string, done: boolean, offers = true): string {
+/** An answer as HTML, with a place for each file change. While it streams, a change shows only its name and length.
+ *  Its links start from `base`, the file it is about, whatever page it is read on. */
+export function answerHtml(answer: string, done: boolean, offers = true, base = ''): string {
   // An answer that was not asked for changes shows any it holds as the code they are.
-  if (!offers) return renderMarkdown(done ? answer : closeOpenFence(answer));
+  if (!offers) return renderMarkdown(done ? answer : closeOpenFence(answer), base);
   const parts = splitAnswer(answer);
   let n = 0;
   return parts.map((p, i) => {
-    if (typeof p === 'string') return renderMarkdown(done || i < parts.length - 1 ? p : closeOpenFence(p));
+    if (typeof p === 'string') return renderMarkdown(done || i < parts.length - 1 ? p : closeOpenFence(p), base);
     if (done) return `<div class="fe-aedit card" data-edit="${n++}"></div>`;
     const lines = p.text?.split('\n').length ?? p.changes?.length ?? 0;
     return `<div class="fe-aedit card"><div class="fe-aedit-h">${icoPath(p.path)}<b>${esc(nameOf(p.path))}</b><span class="chip" data-size="sm" data-tone="quiet">${p.closed ? 'Ready' : `Writing · ${lines}`}</span></div></div>`;

@@ -28,6 +28,14 @@ describe('mergeAskStores', () => {
       expect(c.turns[0].pending).toBeUndefined();
     }
   });
+  it('a question taken back stays away, unless that was undone later', () => {
+    const c = (more: object, ...at: number[]) => ({ '/a': [{ id: 'c', at: 9, title: 'c', turns: at.map(n => ({ at: n, q: `q${n}`, a: 'yes' })), ...more }] });
+    const turns = (a: object, b: object) => mergeAskStores(a, b)['/a'][0].turns.map(t => t.at);
+    expect(turns(c({ gone: { 1: 50 } }, 2), c({}, 1))).toEqual([2]);
+    expect(turns(c({}, 1), c({ gone: { 1: 50 } }, 2))).toEqual([2]);
+    expect(turns(c({ gone: { 1: 50 } }, 2), c({ gone: { 1: -60, 2: 60 } }, 1))).toEqual([1]);
+    expect(mergeAskStores(c({ star: true, starAt: 5 }, 1), c({ star: false, starAt: 9 }, 1))['/a'][0].star).toBe(false);
+  });
   it('survives a missing or broken copy', () => {
     expect(mergeAskStores(undefined, { '/a': [chat('c', 1)] })['/a']).toHaveLength(1);
     expect(mergeAskStores({ '/a': [chat('c', 1)] }, 'junk')['/a']).toHaveLength(1);

@@ -152,7 +152,7 @@ export function chatWindow(p: ChatWindowParts): ChatWindow {
     });
     // A file an answer links to opens beside the answer. ⌘ or ⌥ and a folder go where a link always goes.
     panel.addEventListener('click', e => {
-      const a = (e.target as Element).closest<HTMLAnchorElement>('.fe-ask-a a[href]'), to = a && placeOf(a.href);
+      const a = (e.target as Element).closest<HTMLAnchorElement>('.fe-ask-a a[href], .fe-ask-file > a'), to = a && placeOf(a.href);
       if (!to || to.path.endsWith('/') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button) return;
       e.preventDefault();
       inside = to.path === p.linked().path ? null : to.path;

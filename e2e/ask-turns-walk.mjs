@@ -1,9 +1,9 @@
 // Ask's answers say what they cost and how they ended: the line under each
-// names the model, tokens in and out and the time; an answer that fails says
-// why with Retry, and stays in the chat's history; a stopped answer keeps the
+// names the model, and one above it says how long it took and opens to what it
+// read; an answer that fails says why with Retry, and stays in the chat's history; a stopped answer keeps the
 // model that gave it; and an answer streams as markdown, so a code block is a
 // code block before it ends. Runs over a stand-in lm.
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, SHOTS, THEME } from './harness.mjs';
 
@@ -25,19 +25,68 @@ try {
   await send(page, 'What is this file?');
   await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
   const meta = await page.$eval(last + ' .fe-ask-meta', m => m.textContent);
-  check(meta === 'gemma4-e4b-warm · in 1,204 · out 388 · 1.2s', `the line under an answer names model, tokens and time: ${meta}`);
+  const work = await page.$eval(last + ' .fe-ask-work', w => ({ row: w.querySelector('summary').textContent.trim(), open: w.open, rows: [...w.querySelectorAll('li')].map(l => l.textContent) }));
+  check(meta === 'gemma4-e4b-warm' && work.row === 'Worked 1.2 s' && !work.open && work.rows.join() === 'Read readme.md,1,204 tokens in, 388 out', `the line under an answer names the model, and the one above opens to what went into it: ${JSON.stringify({ meta, work })}`);
 
   // Mid-stream, the open code fence already draws as a code block.
   await send(page, 'Stream code');
   await page.waitForFunction(s => /const a/.test(document.querySelector(s + ' .fe-ask-a')?.textContent ?? ''), { timeout: 10000 }, last);
   const mid = await page.$eval(last + ' .fe-ask-a', a => ({ pre: !!a.querySelector('pre'), ticks: a.textContent.includes('```') }));
   check(mid.pre && !mid.ticks, `while it streams, an open code block draws as code: ${JSON.stringify(mid)}`);
+  const doing = await page.$eval(last + ' .fe-ask-work', w => ({ live: w.classList.contains('live'), say: w.querySelector('[data-say]').textContent }));
+  check(doing.live && doing.say === 'Writing', `one line says what the model is doing: ${JSON.stringify(doing)}`);
   await page.screenshot({ path: join(SHOTS, `ask-streaming-code${sfx}.png`), clip: { x: 0, y: 40, width: 380, height: 760 } });
 
   // Stop it before it ends: the real model stays on the answer.
   await page.click('#fe-ask-go'); await sleep(200);
   const stoppedMeta = await page.$eval(last + ' .fe-ask-meta', m => m.textContent);
-  check(/^gemma4-e4b-warm · .*stopped$/.test(stoppedMeta), `a stopped answer keeps its model: ${stoppedMeta}`);
+  check(stoppedMeta === 'gemma4-e4b-warm · stopped', `a stopped answer keeps its model: ${stoppedMeta}`);
+
+  // Continue asks for the rest of it, and only the last answer offers that.
+  await page.click(last + ' [data-act="goon"]');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-q')?.textContent === 'Continue' && document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 15000 }, last);
+  const contArgs = h.lmCalls().filter(c => c.args[0] === 'q').at(-1).args, cont = contArgs.at(-1);
+  // Kept to the document, a small model says the missing half is not in it.
+  const contTold = contArgs[contArgs.indexOf('--system') + 1];
+  check(/rest of your answer does not have to be in it/.test(contTold) && !/ONLY the provided document/.test(contTold), `and is not kept to the document for it: ${JSON.stringify(contTold.slice(0, 80))}`);
+  check(/cut off/.test(cont) && /const a = 1;/.test(cont) && !(await page.$$eval('.fe-ask-goon', b => b.some(x => x.checkVisibility()))), 'Continue gives the model the end of the stopped answer');
+  await page.click('#fe-ask-new'); await sleep(200);
+
+  // Ask again takes the last answer's place, with Undo; so does an edited question.
+  await send(page, 'First words');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
+  const turnsAre = () => page.$$eval('#fe-ask-thread .fe-ask-turn .fe-ask-q', q => q.map(x => x.textContent));
+  await page.hover(last);
+  await page.click(last + ' [data-act="again"]');
+  await page.waitForFunction(s => document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length === 1 && document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
+  check((await turnsAre()).join() === 'First words' && h.lmCalls().filter(c => c.args[0] === 'q' && c.args.at(-1) === 'First words').length === 2, 'Ask again asks the same question, in its place');
+  await page.hover(last);
+  await page.click(last + ' [data-act="edit"]');
+  await page.waitForSelector('.fe-ask-edit textarea');
+  await page.screenshot({ path: join(SHOTS, `ask-edit-question${sfx}.png`), clip: { x: 0, y: 40, width: 380, height: 760 } });
+  await page.keyboard.press('Escape');
+  check(!(await page.$('.fe-ask-edit')) && (await turnsAre()).join() === 'First words', 'Esc leaves the question as it was');
+  await page.click(last + ' [data-act="edit"]');
+  await page.click('.fe-ask-edit textarea', { count: 3 });
+  await page.keyboard.type('Second words');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-q')?.textContent === 'Second words' && document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
+  check((await turnsAre()).join() === 'Second words' && await page.$eval('#fe-ask-title', t => t.textContent) === 'Second words', `an edited question takes the old one's place and names the chat: ${await turnsAre()}`);
+  await page.click('#fe-toast .fe-toast-act'); await sleep(300);
+  check((await turnsAre()).join() === 'First words' && !!(await page.$eval(last + ' .fe-ask-a', a => a.textContent.trim())), `Undo brings the question and its answer back: ${await turnsAre()}`);
+
+  // An earlier question goes on in a chat of its own, and the first one stays whole.
+  await send(page, 'Then this');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-q')?.textContent === 'Then this' && document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
+  const chats = async () => Object.values(await h.store.get('bfb-ask-history-v1').then(v => (typeof v === 'string' ? JSON.parse(v) : v))).flat().map(c => c.turns.map(t => t.q).join('|'));
+  await page.hover('#fe-ask-thread .fe-ask-turn');
+  await page.click('#fe-ask-thread .fe-ask-turn [data-act="edit"]');
+  await page.click('.fe-ask-edit textarea', { count: 3 });
+  await page.keyboard.type('Another way');
+  await page.click('.fe-ask-edit [data-do="ask"]');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-q')?.textContent === 'Another way' && document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
+  await sleep(300);
+  check((await turnsAre()).join() === 'Another way' && (await chats()).includes('First words|Then this'), `an earlier question goes on in a new chat, and the old one is kept: ${JSON.stringify(await chats())}`);
 
   await send(page, 'Fail please');
   await page.waitForSelector(last + ' .fe-ask-err', { timeout: 10000 });
@@ -52,6 +101,13 @@ try {
   const after = await page.$$eval('#fe-ask-thread .fe-ask-turn', t => t.length);
   check(retried === 'Fail please' && after === before, `Retry asks the same question again, in its own place: ${retried}, ${after} of ${before}`);
 
+  // Another model answers in place of the one that failed.
+  await page.click(last + ' [data-act="instead"]');
+  await page.waitForSelector('.fe-ask-qmenu .fe-ctx-item');
+  await page.$$eval('.fe-ask-qmenu .fe-ctx-item', rs => rs.find(r => /gemini-3\.8-flash/.test(r.textContent)).click());
+  await sleep(1500);
+  check(/gemini-3\.8-flash/.test(h.lmCalls().filter(c => c.args[0] === 'gemini').at(-1)?.args.join(' ') ?? ''), 'Another model asks the one picked');
+
   // Asked again and answered, the question is not left in the box to be sent once more.
   await page.click('#fe-ask-q', { count: 3 }); await page.keyboard.press('Backspace');
   writeFileSync(h.lmDown, '');
@@ -60,18 +116,19 @@ try {
   const light = () => page.$eval('.fe-ask-model > .dot', d => d.className);
   await page.waitForFunction(() => !document.querySelector('.fe-ask-model > .dot').classList.contains('ready'), { timeout: 5000 }).catch(() => null);
   check(!/ready/.test(await light()) && await page.$eval('#fe-ask-q', q => q.value) === 'Which line comes second?', `a model that is not running loses its green light, and the question waits in the box: ${await light()}`);
-  rmSync(h.lmDown);
-  await page.click(last + ' [data-act="retry"]');
+  // Start wakes this Mac's model and asks again by itself.
+  await page.screenshot({ path: join(SHOTS, `ask-model-down${sfx}.png`), clip: { x: 0, y: 40, width: 380, height: 760 } });
+  await page.click(last + ' [data-act="start"]');
   await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
-  check(await page.$eval('#fe-ask-q', q => q.value) === '', 'Retry takes it out of the box');
+  check(!existsSync(h.lmDown) && await page.$eval('#fe-ask-q', q => q.value) === '', 'Start wakes the model, asks again, and takes the question out of the box');
 
   // Reopened from history, the failure and the stop still show as they were.
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#fe-ask-hist-btn');
   await page.click('#fe-ask-hist-btn');
   await page.click('#fe-ask-hist .fe-ask-h-open'); await sleep(200);
-  const back = await page.$$eval('#fe-ask-thread .fe-ask-turn', ts => ts.map(t => t.querySelector('.fe-ask-err') ? 'error' : t.querySelector('.fe-ask-meta').textContent));
-  check(back.length === 4 && back[2] === 'error' && /stopped$/.test(back[1]) && /in 1,204/.test(back[0]), `history keeps each turn as it ended: ${JSON.stringify(back)}`);
+  const back = await page.$$eval('#fe-ask-thread .fe-ask-turn', ts => ts.map(t => t.querySelector('.fe-ask-err') ? 'error' : `${t.querySelector('.fe-ask-work > summary').textContent.trim()} ${t.querySelector('.fe-ask-meta').textContent}`));
+  check(back.length === 3 && back[0] === 'Worked 1.2 s gemma4-e4b-warm' && back[1] === 'error' && back[2] === 'Worked 1.2 s gemma4-e4b-warm', `history keeps each turn as it ended: ${JSON.stringify(back)}`);
   const sent = h.lmCalls().filter(c => c.args[0] === 'q').at(-1);
   check(!/Fail please\nA:/.test(sent?.args.at(-1) ?? ''), 'a failed turn is not sent as part of the chat so far');
   // The failed question went back into the box, so it is cleared first.

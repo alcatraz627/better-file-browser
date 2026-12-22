@@ -89,7 +89,7 @@ export const helpTabs = (): DialogTab[] => [
       journey(UI_ICON.tab, T.green, 'Tabs and back', [['Focus the sidebar', 'to-sidebar'], ['Open as a tab', 'side-open'], ['Type a path', 'path'], ['Step through tabs', 'tab-step'], ['Back to the listing', 'to-listing']]) +
       journey(UI_ICON.link, T.blue, 'Path picker', [['Type or paste a path', 'path'], ['Open it as a background tab', 'goto-bg'], ['All tabs', 'tab-list']]) +
       journey(UI_ICON.comment, T.yellow, 'Comments', [['Comments panel', 'fp-comments'], ['Step through threads', 'fp-cm-step'], ['Comment on a selection', 'fp-comment'], ['Post it', 'fp-cm-post'], ['Reply', 'fp-cm-reply']]) +
-      journey(UI_ICON.ai, T.purple, 'Ask', [['Ask about the previewed file', 'pv-ask'], ['Go to Ask', 'lens-ask'], ['Back to the listing', 'to-listing']]) +
+      journey(UI_ICON.ai, T.purple, 'Ask', [['Ask about the previewed file', 'pv-ask'], ['Go to Ask', 'lens-ask'], ['Dock it at the right', 'ask-dock'], ['Back to the listing', 'to-listing']]) +
       journey(UI_ICON.notes, T.pink, 'Notes', [['New note', 'new-note'], ['Save', 'ed-save'], ['Rename', 'note-rename'], ['Colour, pin and tags', 'side-props'], ['Move to .trash', 'note-delete']]) +
       journey(PI.gear, T.red, 'Settings', [['Open Settings', 'settings'], ['Next page', 'dlg-tabs'], ['Next control', 'dlg-fields'], ['Change a choice', 'dlg-choice']])) },
 
@@ -111,6 +111,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.trash, T.orange, 'Move to Trash', 'The selected files, with Undo in the message.', keyFor('list-trash'))) +
     cards('Panels',
       card(UI_ICON.preview, T.blue, 'Dock the preview', 'Float it, or pin it right.', keyFor('pv-dock')) +
+      card(UI_ICON.ai, T.purple, 'Dock the chat', 'At the right, with the page live beside it.', keyFor('ask-dock')) +
       card(UI_ICON.fit, T.teal, 'Resize', 'Drag any edge or corner.', '<span class="fe-hc-tag">drag</span>') +
       card(UI_ICON.pin, T.yellow, 'Kept preview', 'A hover card opens here in the page, or pinned as a window.', '<span class="fe-hc-tag">drag</span>') +
       card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, 'Sidebar', 'Toggle, or drag its edge.', keyFor('sidebar'))) },
@@ -148,6 +149,8 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.bug, T.teal, 'Feedback', 'File it, with screenshots. Edit it in the page.', keyFor('feedback'))) +
     cards('AI',
       card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file, folder or pasted picture.', keyFor('lens-ask')) +
+      card(UI_ICON.refresh, T.purple, 'Ask another way', 'Edit a question, ask again, or continue a stopped answer.') +
+      card(UI_ICON.star, T.yellow, 'Star a chat', 'It stays on top of the list.') +
       card(UI_ICON.bot, T.green, 'On this Mac', 'Local models stay local.') +
       card(UI_ICON.edit, T.green, 'File changes', 'Ask for one. You see it, then Save.') +
       card(UI_ICON.quote, T.purple, 'Prompts', 'Settings, AI. Per model or folder.') +

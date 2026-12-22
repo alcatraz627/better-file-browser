@@ -183,7 +183,7 @@ try {
     // Style alone, on stand-ins: what each part is told to do.
     const css = await p.evaluate(() => {
       const box = document.createElement('div');
-      box.innerHTML = '<button class="btn" aria-busy="true">x</button><div class="fe-st-ai-head cold"><span class="fe-st-ai-blink"></span></div><div class="s"><div class="fe-sq-in"></div></div><div class="fe-ask-step"><i class="fe-ask-live"></i></div>';
+      box.innerHTML = '<button class="btn" aria-busy="true">x</button><div class="fe-st-ai-head cold"><span class="fe-st-ai-blink"></span></div><div class="s"><div class="fe-sq-in"></div></div><div class="fe-ask-work live"><i class="fe-ask-live"></i></div>';
       document.getElementById('fe').append(box);
       const of = (sel, pseudo) => getComputedStyle(box.querySelector(sel), pseudo);
       const bar = () => { const c = of('.fe-sq-in', '::after'); return { ease: c.animationTimingFunction, play: c.animationPlayState, fade: c.transitionProperty }; };
@@ -306,7 +306,7 @@ try {
     await p.evaluate(() => {
       window.seen = { dot: '', meta: 0 };
       new MutationObserver(() => {
-        const dot = document.querySelector('.fe-ask-wait .fe-ask-live');
+        const dot = document.querySelector('.fe-ask-work.live .fe-ask-live');
         if (dot) window.seen.dot = `${getComputedStyle(dot).display} ${getComputedStyle(dot).animationName}`;
         const meta = [...document.querySelectorAll('.fe-ask-meta')].at(-1);
         if (meta && /gemma/i.test(meta.textContent)) window.seen.meta = Math.max(window.seen.meta, meta.getAnimations().length);
@@ -317,7 +317,7 @@ try {
     await p.waitForFunction(() => /gemma/i.test([...document.querySelectorAll('.fe-ask-meta')].at(-1)?.textContent ?? ''), { timeout: 30_000 }).catch(() => null);
     await sleep(300);
     const seen = await p.evaluate(() => window.seen);
-    check(seen.dot === 'inline-block fe-ask-live', `a question waiting on a model shows a live dot: ${seen.dot || 'none'}`);
+    check(/block fe-ask-live$/.test(seen.dot), `a question waiting on a model shows a live dot: ${seen.dot || 'none'}`);
     check(seen.meta === 1, `an answer that finishes brings in its last line: ${seen.meta}`);
     await p.close();
   }

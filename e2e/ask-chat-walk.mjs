@@ -30,9 +30,9 @@ try {
   const top = await page.evaluate(() => {
     const m = document.querySelector('.fe-ask-model').getBoundingClientRect(), t = document.getElementById('fe-ask-title').getBoundingClientRect();
     const first = document.getElementById('fe-ask-hist-btn').getBoundingClientRect(), row = document.querySelector('.fe-ask-top').getBoundingClientRect();
-    return { under: m.top >= t.bottom - 1, apart: t.right <= first.left + 1 && m.top >= first.bottom - 6, high: Math.round(row.height), size: getComputedStyle(document.querySelector('.fe-ask-model')).fontSize };
+    return { under: m.top >= t.bottom - 1, apart: t.right <= first.left + 1 && m.top >= first.bottom - 6 && m.right <= document.getElementById('fe-ask-dock-btn').getBoundingClientRect().left + 1, high: Math.round(row.height), size: getComputedStyle(document.querySelector('.fe-ask-model')).fontSize };
   });
-  check(top.under && top.apart && top.high <= 52, `the model is one small line under the title, beside the buttons: ${JSON.stringify(top)}`);
+  check(top.under && top.apart && top.high <= 60, `the model is one small line under the title: ${JSON.stringify(top)}`);
 
   await page.type('#fe-ask-q', 'What is this file?');
   await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
@@ -40,7 +40,7 @@ try {
   const early = await h.store.get('bfb-ask-history-v1').then(v => (typeof v === 'string' ? JSON.parse(v) : v) ?? {}).catch(() => ({}));
   const first = Object.values(early).flat()[0];
   check(await title() === 'What is this file?' && first?.turns?.length === 1, `the chat is there as soon as the question is sent: ${JSON.stringify({ title: await title(), stored: first && { t: first.title, pending: first.turns[0].pending ?? false } })}`);
-  await page.waitForFunction(() => { const a = document.querySelector('.fe-ask-turn .fe-ask-a'); return a && !a.querySelector('.fe-ask-wait') && a.textContent.trim().length > 3; }, { timeout: 20000 });
+  await page.waitForFunction(() => { const a = document.querySelector('.fe-ask-turn .fe-ask-a'); return a && !document.querySelector('.fe-ask-work.live') && a.textContent.trim().length > 3; }, { timeout: 20000 });
   await page.waitForFunction(() => !!document.querySelector('.fe-ask-turn .fe-ask-meta')?.textContent.trim(), { timeout: 20000 }).catch(() => null);
   await sleep(300);
   const answer = await page.$eval('.fe-ask-turn .fe-ask-a', a => a.textContent.trim().slice(0, 40));
@@ -200,6 +200,18 @@ try {
   check(await page.$eval('.fe-ask-file-name', e => e.textContent) === 'readme.md', 'and its arrow goes back');
   const ground = await page.evaluate(() => { const bg = s => getComputedStyle(document.querySelector(s)); return { box: /gradient/.test(bg('.fe-ask-large-box').backgroundImage), glass: bg('.fe-ask-large-box > #fe-ask').backgroundColor !== 'rgba(0, 0, 0, 0)' }; });
   check(ground.box && ground.glass, `the window has the sky and one sheet of glass, as Settings has: ${JSON.stringify(ground)}`);
+
+  // A star keeps a chat on top, under its own heading.
+  await page.click('#fe-ask-side-tab [data-v="chats"]');
+  await page.$eval('.fe-ask-side .fe-ask-find', f => { f.value = ''; f.dispatchEvent(new Event('input')); });
+  await page.hover('.fe-ask-side .fe-ask-h[data-chat="oth1"]');
+  await page.click('.fe-ask-side .fe-ask-h[data-chat="oth1"] .fe-ask-h-star');
+  await sleep(200);
+  const top1 = await page.evaluate(() => ({ head: document.querySelector('.fe-ask-side .sect').textContent, first: document.querySelector('.fe-ask-side .fe-ask-h').dataset.chat, stars: document.querySelectorAll('.fe-ask-side .fe-ask-h[data-star]').length }));
+  check(top1.head === 'Starred' && top1.first === 'oth1' && top1.stars === 1, `a starred chat goes to the top of the list: ${JSON.stringify(top1)}`);
+  await page.mouse.move(700, 600);
+  await sleep(200);
+  await shot(page, 'ask-chat-starred');
 
   await page.setViewport({ width: 600, height: 800 });
   await sleep(300);

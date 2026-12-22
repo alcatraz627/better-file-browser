@@ -192,7 +192,7 @@ export interface LlmCallbacks {
   onChunk: (text: string) => void;
   onDone:  (info: LlmDone) => void;
   onError: (code: string, message: string) => void;
-  /// A step the host takes before answering, such as reading an attached image.
+  /// A step the host takes before answering, such as reading an attached image; empty once the reading is over.
   onStep?: (text: string) => void;
 }
 
@@ -303,13 +303,13 @@ function follow(port: chrome.runtime.Port, cb: LlmCallbacks, jobId?: string,
 }
 
 /** Warm or unwarm the default model (runs `lm warm on|off`). User-initiated. */
-export function llmWarm(on: boolean): Promise<{ ok: boolean; message?: string }> {
+export function llmWarm(on: boolean, wait = 30_000): Promise<{ ok: boolean; message?: string }> {
   return new Promise(resolve => {
     let done = false;
     const settle = (r: { ok: boolean; message?: string }) => { if (!done) { done = true; resolve(r); } };
     const port = openProxyPort();
     if (!port) { settle({ ok: false, message: 'AI host not installed' }); return; }
-    const timer = setTimeout(() => { try { port.disconnect(); } catch { /* gone */ } settle({ ok: false, message: 'timed out' }); }, 30_000);
+    const timer = setTimeout(() => { try { port.disconnect(); } catch { /* gone */ } settle({ ok: false, message: 'timed out' }); }, wait);
     port.onMessage.addListener((msg: NativeFrame) => {
       if (msg?.t !== 'warm' && msg?.t !== 'error' && msg?.t !== 'native-gone') return;
       clearTimeout(timer);
@@ -323,7 +323,7 @@ export function llmWarm(on: boolean): Promise<{ ok: boolean; message?: string }>
 
 /** Human messages keyed by stable error code — never branch on message text. */
 export const LLM_ERROR_TEXT: Record<string, string> = {
-  server_down:   'The local model is not running. Start it with lm in a terminal, then try again.',
+  server_down:   'The local model is not running.',
   model_missing: 'The model is not available on the server.',
   ctx_too_large: 'This file is too large for the model.',
   timeout:       'The model took too long and was stopped.',

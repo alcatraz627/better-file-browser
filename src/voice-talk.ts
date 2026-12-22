@@ -32,7 +32,7 @@ let layer: Layer | null = null;
 
 /** The words into the chat's box, with the caret after them. */
 function toAsk(app: App, words: string): void {
-  app.showLens?.('ask');
+  if (!app.toDockedChat?.()) app.showLens?.('ask');
   const q = document.getElementById('fe-ask-q') as HTMLTextAreaElement | null;
   if (q) typeIn(q, words, { start: q.value.length, end: q.value.length });
 }

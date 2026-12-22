@@ -4,7 +4,8 @@
 export const PARTS_CSS = `/* Button, the one button part (docs/system/button.md). Class btn.
    data-variant: plain (the default), shade, surface (a solid fill for a
    button floating over content), outline, solid (the main action: accent
-   words on a tint of the accent, never a filled block).
+   words on a tint of the accent, never a filled block), fill (send, once
+   there is something to send: the one button that is a block of accent).
    data-size: xs 18, sm 22, md 28 (the default), lg 32.
    data-icon: an icon alone, square at its size and round.
    data-shape="pill": a text button with round ends, for a pill bar.
@@ -30,12 +31,14 @@ export const PARTS_CSS = `/* Button, the one button part (docs/system/button.md)
 .btn[data-variant="outline"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
 .btn[data-variant="outline"][data-tone="accent"]{border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
 .btn[data-variant="solid"]{background:var(--soft);color:var(--ac);font-weight:600}
+.btn[data-variant="fill"]{background:var(--ac);color:var(--tx-on-ac)}
 .btn[data-tone="accent"]{color:var(--ac)}
 .btn:not(:disabled):not([aria-disabled="true"]):hover{color:var(--tx);background:var(--hover)}
 .btn:not(:disabled):not([aria-disabled="true"]):is([data-variant="shade"],[data-shade]):hover{background:var(--shade2)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="surface"]:hover{background:var(--s3)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="outline"]:hover{border-color:var(--mt)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"]:hover{background:var(--soft2);color:var(--ac)}
+.btn:not(:disabled):not([aria-disabled="true"])[data-variant="fill"]:hover{background:color-mix(in srgb,var(--ac) 88%,var(--tx));color:var(--tx-on-ac)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-tone="danger"]:hover{color:var(--tone-danger)}
 .btn[data-variant="solid"][data-tone="danger"],.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"][data-tone="danger"]:hover{background:color-mix(in srgb,var(--tone-danger) 16%,transparent);color:var(--tone-danger)}
 .btn.kb{color:var(--tx);background:var(--hover)}

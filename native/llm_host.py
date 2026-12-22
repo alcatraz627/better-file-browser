@@ -180,6 +180,7 @@ GEMINI_PROMPTS = {
     'summarize':    'Summarize the document piped in as context ({name}) in a few short paragraphs.',
     'explain-code': 'Explain what the code piped in as context ({name}) does, and flag anything dangerous.',
     'qa':           'Answer from the document piped in as context ({name}) only. Question: {question}',
+    'continue':     'The document piped in as context ({name}) is background. {question}',
 }
 
 def handle_gemini(lm, msg, model, extra):
@@ -358,7 +359,10 @@ def with_files(lm, msg):
     files = msg.get('files') or []
     if not files:
         return msg
-    extra = read_files(lm, files, str(msg.get('question') or ''), lambda text: write_msg({'t': 'step', 'text': text}))
+    said = []
+    extra = read_files(lm, files, str(msg.get('question') or ''), lambda text: (said.append(text), write_msg({'t': 'step', 'text': text})))
+    if said:
+        write_msg({'t': 'step', 'text': ''})   # the reading is over; what follows is the model's own time
     ctx = str(msg.get('ctx') or '')
     if not ctx:     # an image's own page: the image is the whole context
         return {**msg, 'ctx': extra}
@@ -377,7 +381,14 @@ def watch(child):
             child.terminate()
     threading.Thread(target=watch_disconnect, daemon=True).start()
 
+# The rest of a stopped answer. The question prompt keeps a model to the document, so a small one looks for the
+# missing half there and says it is not in it (gemma4-e4b, 23 Dec 2026).
+GO_ON = """You are the author of an answer that was cut off part way. Write the rest of that answer, in the same form and
+the same language, from where it stopped. The document is background: the rest of your answer does not have to be in it."""
+
 def intent_prompt(lm, intent):
+    if intent == 'continue':
+        return GO_ON
     try:
         out = subprocess.run([lm, 'q', 'intents', intent], capture_output=True, stdin=subprocess.DEVNULL, timeout=8)
         return out.stdout.decode('utf-8', 'replace').strip() if out.returncode == 0 else ''
@@ -427,13 +438,14 @@ def handle_query(lm, msg):
     # person has saved for q in a terminal: no web search, no change of plan.
     args = [lm, 'q', '--stream-json', '--no-web', '--no-diy', '--no-route', '--ctx', '-']
     if msg.get('ctxName'):  args += ['--ctx-name', str(msg['ctxName'])]
-    if msg.get('intent'):   args += ['--intent', str(msg['intent'])]
+    intent = str(msg.get('intent') or 'qa')
+    args += ['--intent', 'qa' if intent == 'continue' else intent]
     if msg.get('model'):    args += ['-m', str(msg['model'])]
     if msg.get('maxCtx'):   args += ['--max-ctx', str(int(msg['maxCtx']))]
     if msg.get('timeout'):  args += ['--timeout', str(int(msg['timeout']))]
-    if extra:
+    if extra or intent == 'continue':
         # lm takes a system prompt in place of its own, so its own goes in first.
-        args += ['--system', f"{intent_prompt(lm, str(msg.get('intent') or 'qa'))}\n\n{extra}".strip()]
+        args += ['--system', f"{intent_prompt(lm, intent)}\n\n{extra}".strip()]
     question = str(msg.get('question') or '')
     if question:
         args.append(question)

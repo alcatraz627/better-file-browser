@@ -10,7 +10,7 @@ const SRC = join(__dirname, '../src');
 const files = readdirSync(SRC).filter(f => f.endsWith('.ts') && !f.startsWith('styles'));
 const read = (f: string) => readFileSync(join(SRC, f), 'utf8');
 // The variants the stylesheet (src/css/parts.ts) gives a look to (docs/system/button.md); plain is the default and takes no attribute.
-const VARIANTS = ['shade', 'surface', 'outline', 'solid'];
+const VARIANTS = ['shade', 'surface', 'outline', 'solid', 'fill'];
 
 describe('surfaces use the shared controls', () => {
   it('every button variant named in markup has a style', () => {

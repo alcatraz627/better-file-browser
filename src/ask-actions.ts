@@ -3,6 +3,7 @@
 import type { App } from './app';
 import { allChats, chatsFor, dropTurn } from './ask-history';
 import type { AskModel } from './ask-model';
+import type { Redo } from './ask-redo';
 import { bareLabel, quoteMarkdown, quoteTargets, secondOpinion, sendQuote } from './ask-quote';
 import type { TurnOpts } from './ask-send';
 import type { ChatNow, ChatView } from './ask-turns';
@@ -10,7 +11,8 @@ import { bind } from './commands';
 import { UI_ICON } from './control-icons';
 import { copyWithCheck } from './copy-done';
 import { openLayer, type Layer } from './layer';
-import { isRemote } from './llm';
+import { errorText } from './errors';
+import { isRemote, llmWarm } from './llm';
 import { esc } from './utils';
 
 export interface MenuRow { label: string; sub?: string; icon: string; group?: string }
@@ -34,6 +36,8 @@ export function menuOf(anchor: HTMLElement, head: string, rows: MenuRow[], onPic
 export interface ActionsHost {
   models: AskModel;
   ask(intent: string, question?: string, o?: TurnOpts): Promise<void>;
+  /** Edit a question, ask it again, or have a stopped answer go on. */
+  redo: Redo;
   /** Put a quote at the head of the question being typed. */
   quoteHere(md: string): void;
   /** A question put back in the box after it failed is being asked again: take it out, if it is still as it was. */
@@ -99,28 +103,44 @@ export function answerActions(app: App, now: ChatNow, thread: HTMLElement, view:
     if (!btn) return;
     const inBar = blkBar.contains(btn);
     const turn = btn.closest<HTMLElement>('.fe-ask-turn');
-    if (btn.dataset.act === 'retry') {
-      const a = turn && asks.get(turn), t = turn && turnData.get(turn);
-      if (!a) return;
-      // A question that got nothing back is asked again in its own place.
-      if (t && !t.a) { dropTurn(now.key, now.chatId, t.at); now.turns = now.turns.filter(x => x.at !== t.at); turn!.remove(); }
-      if (a.question) o.takeBack(a.shown ?? a.question);
-      void ask(a.intent, a.question, a);
-      return;
-    }
+    if (btn.dataset.act === 'edit' && turn) { o.redo.edit(turn); return; }
+    if (btn.dataset.act === 'again' && turn) { o.redo.again(turn); return; }
+    if (btn.dataset.act === 'goon') { o.redo.goOn(); return; }
+    if (btn.dataset.act === 'retry' && turn) { retry(turn); return; }
+    if (btn.dataset.act === 'start' && turn) { void start(turn, btn); return; }
+    if (btn.dataset.act === 'instead' && turn) { pickModel(btn, 'Ask another model', 'question', m => retry(turn, m.value)); return; }
     if (btn.dataset.act === 'other' && turn) { askOther(turn, btn); return; }
     const text = selected() || (inBar ? (hoverBlock ? blockText(hoverBlock) : '') : turn ? answers.get(turn) ?? '' : '');
     if (btn.dataset.act === 'copy') copyText(text, btn);
     else quote(text, btn);
   });
+  // A failed question asked once more, of another model when one is named. One that got nothing back is asked in its own place.
+  const retry = (turn: HTMLElement, model?: string) => {
+    const a = asks.get(turn), t = turnData.get(turn);
+    if (!a) return;
+    if (t && !t.a) { dropTurn(now.key, now.chatId, t.at); now.turns = now.turns.filter(x => x.at !== t.at); turn.remove(); }
+    if (a.question) o.takeBack(a.shown ?? a.question);
+    void ask(a.intent, a.question, { ...a, files: t?.files ?? [], ...(model ? { model } : {}) });
+  };
+  // Start this Mac's model, then ask again.
+  const start = async (turn: HTMLElement, btn: HTMLElement) => {
+    btn.setAttribute('aria-busy', 'true');
+    const r = await llmWarm(true, 90_000);
+    btn.removeAttribute('aria-busy');
+    o.models.recheck();
+    if (!r.ok) { app.toast(errorText(r, 'Starting the model')); return; }
+    if (turn.isConnected) retry(turn);
+  };
+  const pickModel = (anchor: HTMLElement, head: string, goes: string, then: (m: { value: string; label: string }) => void) => {
+    const opts = o.models.options().filter(m => m.value);
+    menuOf(anchor, head, opts.map(m => ({ label: m.label, group: m.group, sub: !isRemote(m.value) ? undefined : `Sends the ${goes} to ${m.value.startsWith('gpt:') ? 'OpenAI' : 'Google'}`, icon: isRemote(m.value) ? UI_ICON.info : UI_ICON.ai })), i => then(opts[i]));
+  };
   // Another model checks an answer; its reply lands as a new turn.
   const askOther = (turn: HTMLElement, anchor: HTMLElement) => {
     const answer = answers.get(turn) ?? '';
     const asked = asks.get(turn);
     if (!answer || !asked) return;
-    const opts = o.models.options().filter(o => o.value);
-    menuOf(anchor, 'Ask another model to check this', opts.map(o => ({ label: o.label, group: o.group, sub: !isRemote(o.value) ? undefined : `Sends the answer to ${o.value.startsWith('gpt:') ? 'OpenAI' : 'Google'}`, icon: isRemote(o.value) ? UI_ICON.info : UI_ICON.ai })), i => {
-      const m = opts[i];
+    pickModel(anchor, 'Ask another model to check this', 'answer', m => {
       const label = bareLabel(m.label);
       const away = isRemote(m.value) ? `, sent to ${m.value.startsWith('gpt:') ? 'OpenAI' : 'Google'}` : '';
       void ask('qa', secondOpinion(asked.question ?? asked.shown ?? '', answer), { model: m.value, shown: `Second opinion from ${label}`, via: `Second opinion from ${label}${away}` });

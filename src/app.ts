@@ -56,6 +56,8 @@ export interface App {
   arrangeLenses?(s: Settings): void;
   /** Open the sidebar's Ask on a file from this folder, without leaving the page. */
   askAbout?(e: Entry): void;
+  /** Put the keyboard in the chat if it is docked at the right; false when it is not, and the sidebar has it. */
+  toDockedChat?(): boolean;
   /** Move the chat into `host`, about this file; `left` runs when the chat goes back to the sidebar by itself. */
   askBeside?(e: Entry, host: HTMLElement, left: () => void): AskBeside;
   /** Open a note's colour, pin and tags menu beside `anchor`; `rel` is its path inside the notes folder. */

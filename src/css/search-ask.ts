@@ -81,7 +81,10 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 :is(#fe-side,#fe-ql-ask-pane) .fe-ask-top{flex-wrap:wrap;row-gap:var(--sp-1)}
 :is(#fe-side,#fe-ql-ask-pane) .fe-ask-id{display:contents}
 :is(#fe-side,#fe-ql-ask-pane) :is(.fe-ask-title,.fe-ask-id > .fe-ask-rename){flex:1;min-width:0}
-:is(#fe-side,#fe-ql-ask-pane) .fe-ask-model{order:9;flex:1 1 100%}
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-model{order:9;flex:1 1 0}
+/* In a narrow place the header is two rows: the title with what acts on the chat, then the model with where the chat stands. */
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-top::after{content:'';order:8;flex:0 0 100%;height:0}
+:is(#fe-side,#fe-ql-ask-pane) :is(#fe-ask-dock-btn,#fe-ask-large,#fe-ask-shut){order:10}
 .fe-ask-title{max-width:100%;padding:0 var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.35;text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-title:disabled{cursor:default;color:var(--mt);font-weight:500}
 .fe-ask-title:not(:disabled):hover{color:var(--ac)}
@@ -94,7 +97,7 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ask-model > .dot{position:absolute;left:var(--sp-4);pointer-events:none;z-index:1}
 .fe-ask-model .fe-dd[data-quiet]:not([data-value="off"]) .fe-dd-btn{max-width:100%;color:var(--mt);padding-left:calc(var(--sp-4) + 7px + var(--sp-3))}
 .fe-ask-cloud{flex:none;margin-left:auto}
-.fe-ask-cloud[hidden]{display:none}
+.fe-ask-cloud[hidden],:is(#fe-side,#fe-ql-ask-pane) .fe-ask-cloud-to{display:none}
 .fe-ask-model .dot,.fe-ask-status .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dm)}
 .dot.ready{background:var(--green)}
 .dot.cold{background:var(--gold)}
@@ -114,34 +117,62 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ask-a.fe-md{padding:0;font-size:var(--fs-md);line-height:1.55;max-width:none}
 /* renderMarkdown wraps its output in its own .fe-md, which must not pad again. */
 .fe-ask-a .fe-md{padding:0;font-size:inherit;max-width:none}
-.fe-ask-wait{color:var(--dm)}
+/* What the model is doing, in one line; once it is done, the line opens to what went into the answer. */
+.fe-ask-work{color:var(--dm);font-size:var(--fs-sm)}
+.fe-ask-work[hidden]{display:none}
+.fe-ask-work > summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-xs);cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
+.fe-ask-work > summary::-webkit-details-marker{display:none}
+.fe-ask-work > summary:hover{color:var(--mt)}
+.fe-ask-work > summary svg{width:var(--sp-5);height:var(--sp-5);transition:transform var(--t-fast) var(--ease)}
+.fe-ask-work[open] > summary svg{transform:rotate(90deg)}
+.fe-ask-work[data-empty] > summary{pointer-events:none}
+.fe-ask-work[data-empty] > summary svg{display:none}
+.fe-ask-work-in{margin:var(--sp-3) 0 var(--sp-3);padding-left:var(--sp-5);border-left:2px solid var(--bd2)}
+.fe-ask-work-in ul{margin:0;padding:0;list-style:none;line-height:1.7;overflow-wrap:anywhere}
+.fe-ask-think{max-height:30em;overflow:auto;color:var(--mt);white-space:pre-wrap;line-height:1.5}
+.fe-ask-think:has(.fe-md){white-space:normal}
+.fe-ask-think .fe-md{padding:0;font-size:inherit}
+ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 .fe-ask-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-meta:empty{display:none}.fe-ask-foot2{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--btn-h)}
 .fe-ask-foot2{position:relative}
 .fe-ask-acts{position:absolute;right:0;display:flex;gap:var(--sp-1);padding-left:var(--sp-6);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-ask-turn:hover .fe-ask-acts,.fe-ask-turn:focus-within .fe-ask-acts{opacity:1}
-.fe-ask-turn:is(:hover,:focus-within) .fe-ask-meta{mask-image:linear-gradient(to left,transparent 84px,black 100px)}
+.fe-ask-turn:is(:hover,:focus-within) .fe-ask-meta{mask-image:linear-gradient(to left,transparent 104px,black 120px)}
 .fe-ask-blk{position:absolute;right:var(--sp-2);z-index:var(--z-sticky);display:flex;gap:var(--sp-1);padding:var(--sp-1);border:1px solid var(--pop-bd);border-radius:var(--r-sm);background:var(--pop-bg)}
 .fe-ask-blk[hidden]{display:none}
-.fe-ask-err{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:var(--r-sm);color:var(--mt)}
-.fe-ask-err > span{flex:1;min-width:0}
+.fe-ask-err{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:var(--r-sm);color:var(--mt)}
+.fe-ask-err > span{flex:1 1 calc(100% - var(--row-ic) - var(--sp-5));min-width:0}
 .fe-ask-err > svg{flex:none;width:var(--row-ic);height:var(--row-ic);color:var(--nc-red)}
-.fe-ask-think{margin-bottom:var(--sp-4);border-left:2px solid var(--bd2);padding-left:var(--sp-4);color:var(--mt)}
-.fe-ask-think summary{display:flex;align-items:center;gap:var(--sp-3);cursor:pointer;list-style:none;font-size:var(--fs-sm);color:var(--dm)}
-.fe-ask-think summary::-webkit-details-marker{display:none}
-.fe-ask-think summary svg{width:var(--row-ic);height:var(--row-ic)}
-.fe-ask-think-n{margin-left:auto;font-variant-numeric:tabular-nums}
-.fe-ask-think > .fe-md{max-height:30em;overflow:auto;margin-top:var(--sp-3);font-size:var(--fs-sm)}
 .fe-ask-files{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding-bottom:var(--sp-3)}
 .fe-ask-files[hidden]{display:none}
-.fe-ask-qfiles{display:flex;flex-wrap:wrap;gap:var(--sp-2);justify-content:flex-end}
+.fe-ask-qfiles{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-2);justify-content:flex-end}
 .fe-ask-file{max-width:100%;min-width:0}
-.fe-ask-file > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fe-ask-file svg{flex:none}
+.fe-ask-file > a{display:flex;align-items:center;gap:var(--sp-2);min-width:0;color:inherit;text-decoration:none}
+.fe-ask-file > a > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ask-file > a:hover > span{text-decoration:underline}
+.fe-ask-file > a > svg{flex:none;width:var(--sp-5);height:var(--sp-5)}
+/* A picture shows itself: small with its name in the box, and on its own in the question it went with. */
+.fe-ask-file[data-pic]{height:auto;padding:var(--sp-1);border-radius:var(--r-sm)}
+.fe-ask-file img{flex:none;display:block;width:var(--bar-h);height:var(--bar-h);border-radius:var(--r-xs);object-fit:cover}
+.fe-ask-qfiles .fe-ask-file[data-pic]{padding:0;background:none;border:0}
+.fe-ask-qfiles .fe-ask-file[data-pic] > a > span{display:none}
+.fe-ask-qfiles .fe-ask-file img{width:auto;height:auto;min-width:var(--ctl-lg);min-height:var(--ctl-lg);max-width:min(240px,100%);max-height:min(160px,30vh);border-radius:var(--r-md);box-shadow:var(--card-sh);object-fit:contain}
+.fe-ask-qfiles .fe-ask-file:not(:only-child) img{height:calc(var(--bar-h) * 2);max-width:calc(var(--bar-h) * 3);object-fit:cover}
+/* Edit stands beside the question and shows with the pointer or the keyboard on it. */
+.fe-ask-qrow{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);max-width:100%}
+.fe-ask-qrow > .btn{opacity:0}
+.fe-ask-turn:hover .fe-ask-qrow > .btn,.fe-ask-qrow > .btn:focus-visible{opacity:1}
+.fe-ask-qrow:has(.fe-ask-edit) > .btn,.fe-ask-q[hidden]{display:none}
+.fe-ask-edit{flex:1;display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.fe-ask-edit textarea{width:100%;height:auto;padding:var(--sp-3) var(--sp-4);resize:none;line-height:1.45}
+.fe-ask-edit-b{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+/* Only the last answer can go on. */
+.fe-ask-goon{align-self:flex-start}
+.fe-ask-turn:not(:last-child) .fe-ask-goon,.fe-ask-goon[hidden]{display:none}
 .fe-ask-box.drop{outline:2px dashed var(--ac);outline-offset:-2px}
 .fe-ask-via{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--dm)}
-.fe-ask-via svg,.fe-ask-step svg{flex:none;width:var(--row-ic);height:var(--row-ic)}
-.fe-ask-step{display:flex;align-items:center;gap:var(--sp-3);color:var(--dm);font-size:var(--fs-sm)}
+.fe-ask-via svg{flex:none;width:var(--row-ic);height:var(--row-ic)}
 .fe-ref{color:inherit;text-decoration:none}
 .fe-ref code,.tok-str>.fe-ref{text-decoration:underline dotted var(--dm);text-underline-offset:3px}
 .fe-ref:hover code,.tok-str>.fe-ref:hover{color:var(--ac)}
@@ -177,7 +208,10 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ask-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
 .fe-ask-mark svg{width:20px;height:20px}
 .fe-ask-quick{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3)}
-.fe-ask-form{flex:none;margin-top:auto;padding:var(--sp-4) var(--gut)}
+.fe-ask-form{position:relative;flex:none;margin-top:auto;padding:var(--sp-4) var(--gut)}
+.fe-ask-latest{position:absolute;left:0;right:0;bottom:100%;z-index:var(--z-sticky);display:grid;justify-items:center;pointer-events:none}
+.fe-ask-latest[hidden]{display:none}
+.fe-ask-latest > span{pointer-events:auto;border-radius:var(--r-full);background:var(--pop-bg);box-shadow:var(--pop-sh)}
 .fe-ask-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);border-radius:var(--pop-r);background:var(--field);box-shadow:var(--field-sh);transition:box-shadow var(--t-fast) var(--ease)}
 .fe-ask-box:focus-within{box-shadow:var(--ring)}
 #fe-ask-q{width:100%;min-height:var(--ctl-sm);max-height:140px;padding:0;border:0;outline:0;resize:none;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);line-height:1.45}
@@ -187,6 +221,9 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ask-ctx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-ctx svg{width:11px;height:11px;flex:none}
 .fe-ask-send{flex:none}
+/* The keys that send stand beside the button once there is something to send. */
+.fe-ask-keys{display:none;flex:none;color:var(--dm);font-size:var(--fs-xs)}
+.fe-ask-keys:has(+ .fe-ask-send[data-variant="fill"]){display:inline}
 
 .fe-ask-send.stop svg{display:none}
 .fe-ask-send.stop::before{content:'';width:9px;height:9px;border-radius:2px;background:currentColor}
@@ -206,10 +243,12 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ask-h-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);line-height:1.4}
 .fe-ask-h-m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-live{display:none;width:7px;height:7px;margin-right:var(--sp-2);border-radius:50%;background:var(--ac);vertical-align:1px;animation:fe-ask-live calc(var(--t-slow) * 3) ease-in-out infinite alternate}
-.live .fe-ask-live,.fe-ask-wait .fe-ask-live,.fe-ask-step .fe-ask-live{display:inline-block;flex:none}
+.live .fe-ask-live{display:inline-block;flex:none}
 @keyframes fe-ask-live{to{opacity:.3}}
 .fe-ask-h-acts{display:none;flex:none;gap:1px;padding-right:var(--sp-2)}
-.fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts{display:flex}
+.fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts,.fe-ask-h[data-star] .fe-ask-h-acts{display:flex}
+.fe-ask-h[data-star]:not(:hover,:focus-within) .fe-ask-h-acts > :not(.fe-ask-h-star){display:none}
+.fe-ask-h[data-star] .fe-ask-h-star svg{fill:currentColor;color:var(--gold)}
 .fe-ask-h:has(.fe-ask-rename) .fe-ask-h-acts{display:none}
 .fe-ask-h > .fe-ask-rename{margin:var(--sp-3)}
 `;

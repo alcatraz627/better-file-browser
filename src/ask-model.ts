@@ -32,7 +32,7 @@ export function askModel(app: App, now: ChatNow, box: HTMLElement) {
   const cloud = el('fe-ask-cloud'), cloudTo = cloud.querySelector<HTMLElement>('.fe-ask-cloud-to')!;
   const chipDot = box.querySelector<HTMLElement>('.fe-ask-model .dot')!;
   recheck.addEventListener('click', () => void checkModel());
-  let checked = false, localReady = false;
+  let checked = false, answered = false, localReady = false, cold = false;
   // The default chosen in Settings; '' leaves it to lm.
   let chosen = app.settings.aiModel ?? '';
   const model = () => pick.value || chosen;
@@ -43,14 +43,18 @@ export function askModel(app: App, now: ChatNow, box: HTMLElement) {
   // A cloud model answers even when the local server is down.
   // Why Ask is off, said on the controls themselves, since a disabled button gives no hint of its own.
   let reason = '';
+  /** Ask is filled once there is something to send. */
+  const paintGo = () => { go.dataset.variant = now.cancel ? 'solid' : q.value.trim() ? 'fill' : 'plain'; };
   const syncUsable = () => {
-    const usable = localReady || isCloud();
+    // Until the check has an answer the box takes typing, so no letter is lost to it.
+    const usable = !answered || localReady || isCloud();
     // Read-only, not disabled: a disabled box lets typed keys through to the page's shortcuts.
     q.readOnly = !usable;
     go.disabled = !usable && !now.cancel;   // Stop keeps working whatever the picker says
     const why = usable ? '' : reason;
+    paintGo();
     go.title = why || (now.cancel ? 'Stop' : 'Ask (⌘↩)');
-    q.placeholder = why ? 'Ask is off until the model runs' : `Ask about ${now.what}`;
+    q.placeholder = why ? 'Ask is off until the model runs' : `Ask about ${now.about ? now.subject : now.what}`;
     box.querySelectorAll<HTMLButtonElement>('.fe-ask-chip').forEach(b => { b.disabled = !usable; b.title = why; });
     chipDot.className = isCloud() ? 'dot ready' : chipDot.dataset.local ?? 'dot';
     cloud.hidden = !isCloud();
@@ -66,6 +70,7 @@ export function askModel(app: App, now: ChatNow, box: HTMLElement) {
     const [a, models] = await Promise.all([llmAvailability(), llmModels()]);
     // lm starts the server on demand and stops it when idle, so "down" only means the first answer takes a moment.
     const runnable = a.kind === 'ready' || a.kind === 'down';
+    cold = a.kind === 'down' || (a.kind === 'ready' && a.cold);
     const kind = a.kind === 'ready' ? (a.cold ? 'cold' : 'ready') : a.kind === 'down' ? 'cold' : a.kind;
     statusRow.className = `fe-ask-status ${kind}`;
     recheck.hidden = runnable;
@@ -77,6 +82,7 @@ export function askModel(app: App, now: ChatNow, box: HTMLElement) {
     chipDot.className = chipDot.dataset.local = `dot ${kind}`;
     chipDot.title = a.kind === 'ready' && !a.cold ? 'Ready' : runnable ? 'Starts on the first question' : state.textContent;
     localReady = runnable;
+    answered = true;
     const saved = askModelPref.get();
     // The first row names the model lm answers with, so no other row has to
     // claim "default": Gemini's own pick is tagged as Gemini's.
@@ -104,12 +110,14 @@ export function askModel(app: App, now: ChatNow, box: HTMLElement) {
     /** The picker's rows, for @name and for a second opinion. */
     options: modelOpts,
     /** What is asked about, or what goes with it, changed. */
-    sync: syncUsable,
+    sync: syncUsable, paintGo,
     /** Look for the model, once. */
     first(): void { if (!checked) void checkModel(); },
     /** Look again, after a question failed. */
     recheck: (): void => void checkModel(),
     usable: () => !go.disabled,
+    /** Whether this model is on this Mac and not loaded yet, so its first words take longer. */
+    asleep: (name: string) => cold && name === defaultName,
     /** The button reads Stop while an answer runs. */
     showStop,
   };

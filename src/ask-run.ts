@@ -3,28 +3,20 @@
 // ended while no page watched.
 import type { App } from './app';
 import { saveAllowed } from './ask-edit-card';
-import { addTurn, chatsFor, endedTurn, turnMeta, type AskChat, type AskTurn } from './ask-history';
+import { addTurn, chatsFor, endedTurn, splitThinking, type AskChat, type AskTurn } from './ask-history';
 import type { AskModel } from './ask-model';
-import { NOTHING_SAID, type ChatNow, type ChatView } from './ask-turns';
-import { UI_ICON } from './control-icons';
+import type { ChatNow, ChatView } from './ask-turns';
+import { workSay } from './ask-work';
 import { kvFlush } from './kv';
 import { llmAttach, llmFiled, llmOrphans, llmRunning, type Answer, type FinishedAnswer, type LlmCallbacks } from './llm';
 import { riseIn } from './motion';
 import { notes } from './notes';
 import { onPhone } from './phone';
-import { esc } from './utils';
-
-/** The images read for an answer, folded away once there are several. */
-function readHtml(steps: string[]): string {
-  const read = steps.map(s => esc(s.replace(/^Reading/, 'Read')));
-  return read.length === 1 ? `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read[0]}</span></div>`
-    : read.length ? `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read.length} images</span></summary><div class="fe-md">${read.map(s => `<p>${s}</p>`).join('')}</div></details>` : '';
-}
 
 export interface RunHost {
   models: AskModel;
   chatChanged(): void;
-  giveBack(t: Pick<AskTurn, 'q' | 'intent'>): void;
+  giveBack(t: Pick<AskTurn, 'q' | 'intent' | 'files'>): void;
   openChat(c: AskChat): void;
   /** Whether the person has opened no chat or list of their own, so a finished answer may be shown. */
   idle(): boolean;
@@ -32,7 +24,7 @@ export interface RunHost {
 export type AskRuns = ReturnType<typeof askRuns>;
 
 export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatView, o: RunHost) {
-  const { turnEl, turnData, asks, paint, paintError } = view, { chatChanged, giveBack, openChat } = o, { showStop } = o.models;
+  const { turnEl, turnData, asks, paint, paintError, nothing, settle } = view, { chatChanged, giveBack, openChat } = o, { showStop } = o.models;
   // One answer as it streams into its turn, whether it was just asked or is a
   // background answer this page picked up again (`resume` replays what it had).
   function run(turn: HTMLElement, base: Omit<AskTurn, 'a' | 'ms'>, chat: { subject: string; id: string }, jobId: string, begin: (cb: LlmCallbacks, resume: { replay: (text: string, steps: string[]) => void; gone: () => void }) => Answer): void {
@@ -51,13 +43,14 @@ export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatV
       chatChanged();
     };
     const steps: string[] = [];
-    const showSteps = () => { if (!full) out.innerHTML = steps.map((x, i) => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x)}…</span>${i === steps.length - 1 ? '<i class="fe-ask-live"></i>' : ''}</div>`).join(''); };
+    // The first question to a model that sleeps waits for it to wake; after that it thinks until its first words.
+    const waits = o.models.asleep(base.model) ? `Starting ${base.model}` : 'Thinking';
+    const say = () => workSay(turn, full ? (splitThinking(full).open ? 'Thinking' : 'Writing') : steps[steps.length - 1] || waits, started);
     let full = '';
     let frame = 0;
-    // Some models send nothing until they finish, so the wait shows it is alive.
-    const waiting = window.setInterval(() => { if (full) return; const s = `${Math.round((Date.now() - started) / 1000)}s`, wait = out.querySelector('.fe-ask-wait > span'); if (wait) wait.textContent = `Thinking… ${s}`; else meta.textContent = s; }, 1000);
+    say();
     const own: { cancel: () => void; leave: () => void } = { cancel: () => {}, leave: () => {} };
-    const done = () => { clearInterval(waiting); if (!full) meta.textContent = ''; cancelAnimationFrame(frame); if (now.cancel === own.cancel) { now.cancel = now.leave = null; showStop(false); } };
+    const done = () => { cancelAnimationFrame(frame); if (now.cancel === own.cancel) { now.cancel = now.leave = null; showStop(false); } };
     // Stopping ends the answer: the button returns to Ask and what arrived is
     // kept, marked as stopped. Opening another chat only leaves it, and the
     // background worker finishes it.
@@ -65,20 +58,20 @@ export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatV
     const stopped = () => {
       if (over) return;
       over = true; done();
-      if (!full.trim()) { out.textContent = NOTHING_SAID; save({ ...base, a: '', ms: Date.now() - started, stopped: true }); return; }
+      if (!full.trim()) { nothing(turn); save({ ...base, a: '', ms: Date.now() - started, stopped: true }); return; }
       paint(turn, full, true);
       const t: AskTurn = { ...base, a: full, ms: Date.now() - started, stopped: true };
-      meta.textContent = turnMeta(t);
+      settle(turn, t, steps);
       save(t);
     };
     const answer = begin(
       {
-        // Reading an image takes a while; each one shows as a step until the answer starts.
-        onStep: s => { steps.push(s); showSteps(); },
+        // Reading an image takes a while, so each is named while it is read. An empty step means the reading is over.
+        onStep: s => { steps.push(s); say(); },
         // At most one paint per frame, however fast the text arrives.
         onChunk: t => {
-          if (!full) meta.textContent = '';
           full += t;
+          say();
           // A selection inside the answer would vanish on repaint, so the text waits until it is let go.
           const s = getSelection();
           if (s && !s.isCollapsed && out.contains(s.anchorNode)) return;
@@ -89,8 +82,7 @@ export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatV
           if (!full.trim()) { paintError(turn, 'empty', ''); save({ ...base, a: '', ms: info.ms, model: info.model || base.model, error: 'empty' }); return; }
           const t: AskTurn = { ...base, a: full, model: info.model || base.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut, ...(info.truncated ? { cut: true } : {}) };
           turnData.set(turn, t); paint(turn, full, true);
-          out.insertAdjacentHTML('afterbegin', readHtml(steps));
-          meta.textContent = turnMeta(t, info.truncated); riseIn(meta);
+          settle(turn, t, steps); riseIn(meta);
           save(t);
           if (base.offers && app.settings.askEdits !== 'off') void saveAllowed(out);
         },
@@ -102,13 +94,14 @@ export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatV
           const kept = !!full.trim();
           // A question that got no answer at all goes back in the box, so it is not typed again.
           if (!kept) giveBack(base);
-          if (kept) paint(turn, full, true);
+          const t: AskTurn = { ...base, a: full, ms: Date.now() - started, error: code };
+          if (kept) { paint(turn, full, true); settle(turn, t, steps); }
           paintError(turn, code, message, kept);
-          save({ ...base, a: full, ms: Date.now() - started, error: code });
+          save(t);
         },
       },
       {
-        replay: (text, had) => { steps.push(...had); full = text; if (full) paint(turn, full, false); else showSteps(); },
+        replay: (text, had) => { steps.push(...had); full = text; say(); if (full) paint(turn, full, false); },
         // It ended between the check and the pick-up; it is parked, so file it and show the chat.
         gone: () => { over = true; done(); void settleOrphans().then(() => { const c = chatsFor(now.key).find(x => x.id === now.chatId); if (c) openChat(c); }); },
       });

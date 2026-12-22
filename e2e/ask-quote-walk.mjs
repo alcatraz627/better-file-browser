@@ -34,15 +34,14 @@ try {
   await ready(page);
   await askIt(page, 'Show your thinking');
   const think = await page.$eval('#fe-ask-thread .fe-ask-turn:last-of-type', t => ({
-    row: t.querySelector('.fe-ask-think summary')?.textContent.replace(/\s+/g, ' ').trim(),
-    open: t.querySelector('.fe-ask-think')?.open,
+    row: t.querySelector('.fe-ask-work > summary')?.textContent.replace(/\s+/g, ' ').trim(),
+    open: t.querySelector('.fe-ask-work')?.open,
     items: [...t.querySelectorAll('.fe-ask-a > .fe-md > ul li')].map(li => li.textContent),
   }));
-  check(/Thought it through/.test(think.row ?? '') && /5 words/.test(think.row ?? '') && think.open === false,
-    `thinking folds into one closed row with its word count: ${JSON.stringify(think)}`);
+  check(think.row === 'Worked 1.2 s' && think.open === false, `thinking folds into the one line above the answer: ${JSON.stringify(think)}`);
   check(think.items.join('|') === 'point one|point two', `the answer after the thinking renders as markdown: ${think.items}`);
-  await page.click('#fe-ask-thread .fe-ask-turn:last-of-type .fe-ask-think summary'); await sleep(150);
-  const shown = await page.$eval('#fe-ask-thread .fe-ask-turn:last-of-type .fe-ask-think', d => ({ open: d.open, text: d.querySelector('.fe-md').textContent.trim() }));
+  await page.click('#fe-ask-thread .fe-ask-turn:last-of-type .fe-ask-work > summary'); await sleep(150);
+  const shown = await page.$eval('#fe-ask-thread .fe-ask-turn:last-of-type .fe-ask-work', d => ({ open: d.open, text: d.querySelector('.fe-ask-think').textContent.trim() }));
   check(shown.open && shown.text === 'Weigh the two points first.', `clicking the row shows the thinking: ${JSON.stringify(shown)}`);
   await sleep(400);
   await page.screenshot({ path: join(SHOTS, `ask-thinking${sfx}.png`), clip: { x: 0, y: 40, width: 380, height: 760 } });

@@ -93,6 +93,16 @@ export function fitColumns(table: HTMLTableElement): void {
   table.classList.add('fe-rz-fixed', 'fe-rz-fit');
 }
 
+function unfix(table: HTMLTableElement): void {
+  table.classList.remove('fe-rz-fixed', 'fe-rz-fit');
+  table.style.width = '';
+  cellsOf(table).forEach(th => { th.style.width = ''; });
+}
+/// Fit tables again after their box changed width. One sized by hand keeps its widths.
+export function refitColumns(root: ParentNode): void {
+  root.querySelectorAll<HTMLTableElement>('table.fe-rz:is(.fe-rz-fit,:not(.fe-rz-fixed))').forEach(t => { unfix(t); fitColumns(t); });
+}
+
 export function installColumnResize(): void {
   if (installed) return;
   installed = true;
@@ -127,9 +137,7 @@ export function installColumnResize(): void {
     if (!hit) return;
     e.stopPropagation();
     const { table } = hit;
-    table.classList.remove('fe-rz-fixed', 'fe-rz-fit');
-    table.style.width = '';
-    cellsOf(table).forEach(th => { th.style.width = ''; });
+    unfix(table);
     fitColumns(table);
   }, true);
 
@@ -139,6 +147,7 @@ export function installColumnResize(): void {
     e.stopPropagation();
     const { table, th } = hit;
     freeze(table);
+    table.classList.remove('fe-rz-fit');
     const startW = parseFloat(th.style.width);
     const startTable = parseFloat(table.style.width);
     th.querySelector('.fe-col-rz')?.classList.add('drag');

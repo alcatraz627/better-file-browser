@@ -4,7 +4,7 @@
 // without bound.
 import { jsonPref } from './storage';
 import { onKvChange } from './kv';
-import { mergeAskStores, type AskStore } from './ask-merge';
+import { capChats, capSubjects, isGone, mergeAskStores, type AskStore, type Gone } from './ask-merge';
 import { isWithin } from './places';
 import { whenText } from './utils';
 import type { EditState } from './ask-edit-card';
@@ -32,20 +32,12 @@ export interface AskTurn {
   edits?: Record<number, EditState>;
 }
 
-/** The line under an answer: model, tokens in and out, time, and how it ended.
- *  A part that is not known is left out rather than shown as zero. */
-export function turnMeta(t: AskTurn, truncated = false): string {
+/** The line under an answer: the model, and anything the reader should know about how it ended.
+ *  What it read, its tokens and its time are in the line above the answer (ask-work.ts). */
+export function turnMeta(t: AskTurn): string {
   // Turns saved before `stopped` existed kept "stopped" as their model.
   if (t.model === 'stopped') return 'Stopped';
-  const n = (v: number) => v.toLocaleString('en-US');
-  return [
-    t.model,
-    t.tokensIn ? `in ${n(t.tokensIn)}` : '',
-    t.tokensOut ? `out ${n(t.tokensOut)}` : '',
-    t.ms ? `${(t.ms / 1000).toFixed(1)}s` : '',
-    truncated ? 'shortened to fit' : '',
-    t.stopped ? 'stopped' : '',
-  ].filter(Boolean).join(' · ');
+  return [t.model, t.cut ? 'shortened to fit' : '', t.stopped ? 'stopped' : ''].filter(Boolean).join(' · ');
 }
 /** The turn an answer became once it ended: finished, or cut off with what it
  *  had said kept as a stopped answer, or failed with nothing said. */
@@ -56,8 +48,9 @@ export function endedTurn(base: Omit<AskTurn, 'a' | 'ms'>, text: string,
   return { ...base, a: '', ms: 0, error: end.code || 'unknown' };
 }
 
-/** `namedAt` is when the person last gave the chat a title of their own. */
-export interface AskChat { id: string; at: number; title: string; turns: AskTurn[]; namedAt?: number }
+/** `namedAt` is when the person last gave the chat a title of their own, `starAt` when they last starred it or took the
+ *  star off, and `gone` the turns taken back, so a copy from another device does not bring one in again. */
+export interface AskChat { id: string; at: number; title: string; turns: AskTurn[]; namedAt?: number; star?: boolean; starAt?: number; gone?: Gone }
 type Store = Record<string, AskChat[]>;
 
 const HISTORY_KEY = 'bfb-ask-history-v1';
@@ -66,7 +59,7 @@ const historyPref = jsonPref<Store>(HISTORY_KEY, {}, v => !!v && typeof v === 'o
 // coming back from another tab or the Mac stays out of sight.
 const deletedPref = jsonPref<Record<string, number>>('bfb-ask-deleted-v1', {}, v => !!v && typeof v === 'object' && !Array.isArray(v));
 const DELETED_KEPT = 300;
-const CHATS_PER_SUBJECT = 20, SUBJECTS = 100, ANSWER_MAX = 20_000;
+const ANSWER_MAX = 20_000;
 
 function read(): Store {
   const gone = deletedPref.get(), store = historyPref.get();
@@ -126,19 +119,17 @@ export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat
   const list = store[subject] ?? [];
   let chat = list.find(c => c.id === chatId);
   if (!chat) { chat = { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [] }; list.push(chat); }
+  if (isGone(chat.gone, turn.at)) return chat;
+  // Its first question was taken back and asked another way, so the chat is called by the new one.
+  if (!chat.turns.length && !chat.namedAt) chat.title = turn.q.slice(0, 80);
   const had = chat.turns.findIndex(t => t.at === turn.at && t.q === turn.q);
   // Two tabs watching one answer both finish it; the first one filed stays.
   if (had >= 0 && !chat.turns[had].pending) return chat;
   const kept = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
   if (had >= 0) chat.turns[had] = kept; else chat.turns.push(kept);
   chat.at = Math.max(chat.at, turn.at);
-  store[subject] = list.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT);
-  // Past the subject cap, the subjects asked about longest ago go first.
-  const subjects = Object.keys(store);
-  if (subjects.length > SUBJECTS) {
-    const last = (k: string) => Math.max(...store[k].map(c => c.at));
-    subjects.sort((a, b) => last(a) - last(b)).slice(0, subjects.length - SUBJECTS).forEach(k => { delete store[k]; });
-  }
+  store[subject] = capChats(list);
+  capSubjects(store);
   write(store, subject, chatId);
   return chat;
 }
@@ -152,12 +143,46 @@ export function keepEdits(subject: string, chatId: string, at: number, edits: Re
   write(store, subject, chatId);
 }
 
-/** Take back a question that never got an answer, so asking it again does not leave the dead one above. */
+/** Take a turn back, so the question can be asked again in its place. */
 export function dropTurn(subject: string, chatId: string, at: number): void {
   const store = read();
   const chat = store[subject]?.find(c => c.id === chatId);
   if (!chat) return;
-  chat.turns = chat.turns.filter(t => t.at !== at || !!t.a);
+  chat.turns = chat.turns.filter(t => t.at !== at);
+  chat.gone = { ...chat.gone, [at]: Date.now() };
+  write(store, subject, chatId);
+}
+/** Undo that: the turn comes back, and whatever was asked after it goes. */
+export function restoreTurn(subject: string, chatId: string, turn: AskTurn): AskChat | undefined {
+  const store = read();
+  const chat = store[subject]?.find(c => c.id === chatId);
+  if (!chat) return undefined;
+  const now = Date.now(), later = chat.turns.filter(t => t.at > turn.at);
+  chat.gone = { ...chat.gone, ...Object.fromEntries(later.map(t => [t.at, now])), [turn.at]: -now };
+  chat.turns = [...chat.turns.filter(t => t.at < turn.at), turn];
+  if (chat.turns.length === 1 && !chat.namedAt) chat.title = turn.q.slice(0, 80);
+  write(store, subject, chatId);
+  return chat;
+}
+/** Go on from an earlier question in a chat of its own: a copy of what came before it. The first chat stays whole. */
+export function forkChat(subject: string, chatId: string, before: number, title: string): AskChat {
+  const store = read();
+  const from = store[subject]?.find(c => c.id === chatId);
+  const chat: AskChat = { id: newChatId(), at: Date.now(), title: title.slice(0, 80), turns: structuredClone(from?.turns.filter(t => t.at < before) ?? []) };
+  if (!chat.turns.length) return chat;   // nothing to keep yet: the question about to be asked starts it
+  store[subject] = capChats([...(store[subject] ?? []), chat]);
+  write(store, subject, chat.id);
+  return chat;
+}
+export const newChatId = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** Star a chat, or take its star off. A starred chat is listed first and never dropped for age. */
+export function starChat(subject: string, chatId: string, star: boolean): void {
+  const store = read();
+  const chat = store[subject]?.find(c => c.id === chatId);
+  if (!chat) return;
+  chat.star = star;
+  chat.starAt = Date.now();
   write(store, subject, chatId);
 }
 

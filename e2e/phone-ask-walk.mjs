@@ -129,9 +129,10 @@ try {
   await sleep(300);
   await page.goto(`${BASE}${readme}`, { waitUntil: 'load' });
   await page.tap('#fe-rail-ask');
-  await page.waitForFunction(s => /Stream code two/.test(document.querySelector(s + ' .fe-ask-q')?.textContent ?? ''), {}, last).catch(() => null);
+  // The question is drawn first and the words so far a moment later.
+  await page.waitForFunction(s => /Stream code two/.test(document.querySelector(s + ' .fe-ask-q')?.textContent ?? '') && /Here/.test(document.querySelector(s + ' .fe-ask-a')?.textContent ?? ''), { timeout: 5000 }, last).catch(() => null);
   const back = await page.$eval(last, t => ({ q: t.querySelector('.fe-ask-q')?.textContent, a: t.querySelector('.fe-ask-a')?.textContent ?? '' })).catch(() => null);
-  check(!!back && back.q === 'Stream code two' && /Here/.test(back.a), `coming back mid-answer shows it still running: ${JSON.stringify(back && { q: back.q, a: back.a.slice(0, 30) })}`);
+  check(!!back && back.q === 'Stream code two' && /Here/.test(back.a) && !/Done/.test(back.a), `coming back mid-answer shows it still running: ${JSON.stringify(back && { q: back.q, a: back.a.slice(0, 30) })}`);
   await page.waitForFunction(s => /Done\./.test(document.querySelector(s + ' .fe-ask-a')?.textContent ?? ''), {}, last);
   await sleep(300);
   const two = (await turnsOf(page)).filter(t => t.q === 'Stream code two');

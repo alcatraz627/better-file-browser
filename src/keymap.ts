@@ -77,6 +77,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'lens-search', group: 'Go', title: 'Search', keys: ['g 5'], own: true, button: '#fe-rail-search', icon: 'pi:search' },
   { id: 'search-large', group: 'Go', title: 'Search in a large window', keys: ['g f'], own: true, icon: 'pi:search' },
   { id: 'lens-ask', group: 'Go', title: 'Ask', keys: ['g 6'], own: true, button: '#fe-rail-ask', icon: 'ai' },
+  { id: 'ask-dock', group: 'Go', title: 'Dock the chat at the right, or put it back', keys: ['g d'], own: true, button: '#fe-ask-dock-btn', icon: 'preview' },
   { id: 'lens-docs', group: 'Go', title: 'Comments', keys: ['g 7'], own: true, button: '#fe-rail-comments', icon: 'comment' },
   { id: 'lens-dp', group: 'Go', title: 'Decisions', keys: ['g 8'], own: true },
 

@@ -314,7 +314,7 @@ export function initSidebar(app: App): void {
       if (!a || !isFileUrl(a.href) || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       const path = anchorPath(a);
       if (e.altKey) { e.preventDefault(); app.strip.open(isViewPath(path) ? path.split('#')[0] : path, true); return; }
-      if (host.id !== 'fe-side' || a.closest('#fe-nt-list') || isViewPath(path)) return;
+      if (host.id !== 'fe-side' || a.closest('#fe-nt-list, .fe-ask-file') || isViewPath(path)) return;
       // Prevent the anchor's own navigation on both clicks, so the second click
       // of a double-click cannot navigate before the rename fires.
       e.preventDefault();

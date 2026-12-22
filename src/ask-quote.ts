@@ -88,6 +88,13 @@ export function secondOpinion(question: string, answer: string): string {
   return `Another model answered the question "${question}" as below. Check that answer against the context: say plainly what is wrong or missing, then give a better answer.\n\nTheir answer:\n${answer}`;
 }
 
+/** What a model is asked so that an answer that was stopped goes on: the end of it, and to add only what is missing. */
+export function goOnFrom(answer: string): string {
+  // A word cut in half is written again whole, so the new part reads on its own.
+  const said = answer.replace(/^\s*<think>[\s\S]*?<\/think>/, '').replace(/(\s)\S+$/, '$1').trim();
+  return `Your last answer was cut off. It ended with:\n<<<\n${said.slice(-1200)}\n>>>\nWrite only what comes next, from exactly there. Do not repeat any of it, and do not say that you are continuing.`;
+}
+
 /** Whether a file is an image the local vision model reads. */
 export const isImageName = (name: string) => /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i.test(name);
 
