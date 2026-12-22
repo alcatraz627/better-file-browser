@@ -101,10 +101,10 @@ export const STEP_HTML = `
     <span id="fe-ql-at"></span>
     <button id="fe-ql-next" class="btn" data-icon title="Next file (↓)" aria-label="Next file">${UI_ICON.next}</button>
   </span>`;
-export const LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder (l)" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
+export const LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
 export const FILES_NAV = `<nav id="fe-ql-files" aria-label="Files in this folder" hidden>
     <form class="fe-qf-top">
-      <input type="search" id="fe-qf-q" class="tb" data-lead="search" placeholder="Find" spellcheck="false" autocomplete="off" title="Find by name, subfolders too (/)" aria-label="Find a file">
+      <input type="search" id="fe-qf-q" class="tb" data-lead="search" placeholder="Find" spellcheck="false" autocomplete="off" title="Find by name, subfolders too" aria-label="Find a file">
       <button type="button" id="fe-qf-sort" class="btn" data-icon title="Sort" aria-label="Sort" aria-haspopup="menu">${SORT_ICON}</button>
       <button type="button" id="fe-qf-type" class="btn" data-icon title="Kind of file" aria-label="Kind of file" aria-haspopup="menu">${FILTER_ICON}</button>
     </form>

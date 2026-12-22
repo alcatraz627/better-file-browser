@@ -143,8 +143,12 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
 #fe-page:focus{outline:none}
 .fe-tab-menu{max-height:calc(100vh - var(--sp-9));overflow-y:auto}
 .fe-yesno-box{position:relative;z-index:1;width:min(420px,calc(100vw - var(--sp-9)));padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-5);outline:none}
-.fe-yesno-box p{margin:0;color:var(--tx)}
-.fe-yesno-acts{display:flex;justify-content:flex-end;gap:var(--sp-4)}
+/* The title leads with what will happen, as an icon. Its line sits under the words, not under the icon. */
+.fe-yesno-head{display:flex;gap:var(--sp-4)}
+.fe-yesno-head>div{min-width:0;padding-top:var(--sp-1);overflow-wrap:anywhere;color:var(--tx)}
+.fe-yesno-head b{font-weight:600}
+.fe-yesno-head p{margin:var(--sp-1) 0 0;color:var(--mt)}
+.fe-yesno-acts{display:flex;justify-content:flex-end;gap:var(--sp-3)}
 #fe-ed-conflict.flash{outline:2px solid var(--nc-red)}
 #fe-ed-diff{max-height:40%;overflow:auto;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd);background:var(--s1);font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5}
 .fe-col-line{box-shadow:inset -2px 0 0 var(--ac)}

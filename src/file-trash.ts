@@ -6,6 +6,7 @@ import type { Listing } from './listing';
 import type { Entry } from './types';
 import { askYesNo } from './ask-yes-no';
 import { bind } from './commands';
+import { UI_ICON } from './control-icons';
 import { errorText } from './errors';
 import { placeOf } from './file-links';
 import { listingShown } from './main-surface';
@@ -29,7 +30,7 @@ const named = (l: Entry[]) => l.length === 1 ? leaf(l[0].name) : `${l.length} it
 export async function moveToTrash(app: App, listing: Listing, list: Entry[]): Promise<void> {
   const { ls } = listing, going = list.filter(canTrash);
   if (!going.length) return;
-  if ((going.length > 1 || going[0].isDir || going[0].isHidden) && !(await askYesNo(`Move ${named(going)} to the Trash?`, 'Move to Trash'))) return;
+  if ((going.length > 1 || going[0].isDir || going[0].isHidden) && !(await askYesNo({ title: `Move ${named(going)} to Trash?`, yes: 'Move to Trash', icon: UI_ICON.trash, danger: true }))) return;
   const root = app.folderPath.replace(/(.)\/+$/, '$1');
   const pathOf = (en: Entry) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(app.rawPath, en);
   try {

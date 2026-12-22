@@ -23,8 +23,8 @@ export const webBarHtml = (): string => `<div id="fe-bar" class="bar">
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this page’s link" aria-label="Copy link">${UI_ICON.link}</button>
     ${here() ? `<button id="fe-bug-btn" class="btn" data-icon title="File feedback about bfb" aria-label="File feedback">${UI_ICON.bug}</button>` : ''}
     <span class="bar-sep" aria-hidden="true"></span>
-    <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light (t)" aria-label="Dark or light">${withId(UI_ICON.appearance, 'fe-sun')}${withId(UI_ICON.moon, 'fe-moon')}</button>
-    <button id="fe-help-btn" class="btn" data-icon title="Keys on this page (?)" aria-label="Keys on this page">${PI.help}</button>
+    <button id="fe-theme-btn" class="btn" data-icon title="Dark or light" aria-label="Dark or light">${withId(UI_ICON.appearance, 'fe-sun')}${withId(UI_ICON.moon, 'fe-moon')}</button>
+    <button id="fe-help-btn" class="btn" data-icon title="Keys on this page" aria-label="Keys on this page">${PI.help}</button>
     <button id="fe-settings-btn" class="btn" data-icon title="Settings for this page" aria-label="Settings">${PI.gear}</button>
   </div>`;
 

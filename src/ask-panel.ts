@@ -255,7 +255,7 @@ export function initAsk(app: App): void {
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
-        <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat (q)">${UI_ICON.quote}</button>
+        <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat">${UI_ICON.quote}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="other" title="Ask another model to check this answer">${UI_ICON.opinion}</button></span></div>`;
     thread.appendChild(turn);
     syncEmpty();
@@ -600,7 +600,7 @@ export function initAsk(app: App): void {
   const blkBar = document.createElement('div');
   blkBar.className = 'fe-ask-blk';
   blkBar.hidden = true;
-  blkBar.innerHTML = `<button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this part">${UI_ICON.copy}</button><button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this part into a chat (q)">${UI_ICON.quote}</button>`;
+  blkBar.innerHTML = `<button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this part">${UI_ICON.copy}</button><button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this part into a chat">${UI_ICON.quote}</button>`;
   thread.prepend(blkBar);
   let hoverBlock: HTMLElement | null = null;
   let hoverTurn: HTMLElement | null = null;
@@ -690,7 +690,7 @@ export function initAsk(app: App): void {
       if (i === 0) void copyToClipboard(chatMarkdown(chatSubject(), turns, title())).then(ok => app.toast(ok ? 'Chat copied' : 'Copy failed'));
       else if (i === 1) saveToNotes(chatMarkdown(chatSubject(), turns, title()), title() ?? turns[0].q);
       else if (i === 2) rename();
-      else void askYesNo('Delete this chat? This cannot be undone.', 'Delete').then(yes => { if (yes) { cancel?.(); deleteChat(key, chatId); newChat(); } });
+      else void askYesNo({ title: 'Delete chat?', yes: 'Delete chat', icon: UI_ICON.trash, danger: true, lasting: true }).then(yes => { if (yes) { cancel?.(); deleteChat(key, chatId); newChat(); } });
     });
   });
   thread.addEventListener('click', e => {

@@ -143,8 +143,8 @@ export function initPreview(d: PreviewDeps): void {
         <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
-        <button id="fe-ql-go" class="btn" data-icon title="Open in this tab (Enter)" aria-label="Open in this tab">${UI_ICON.files}</button>
-        <button id="fe-ql-tab" class="btn" data-icon title="Keep as a strip tab (t)" aria-label="Keep as a strip tab">${UI_ICON.tab}</button>
+        <button id="fe-ql-go" class="btn" data-icon title="Open in this tab" aria-label="Open in this tab">${UI_ICON.files}</button>
+        <button id="fe-ql-tab" class="btn" data-icon title="Keep as a tab" aria-label="Keep as a strip tab">${UI_ICON.tab}</button>
         <span id="fe-ql-app-group">
           <span class="bar-sep" aria-hidden="true"></span>
           ${openSplitHtml('id="fe-ql-app"', 'id="fe-ql-app-more"')}
@@ -153,7 +153,7 @@ export function initPreview(d: PreviewDeps): void {
         <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         ${COMMENTS_BTN}
-        <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file (a)" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
+        <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         ${SIZE_BTN('fe-ql-size')}
         <button id="fe-ql-dock" class="btn" data-icon title="Dock the preview to the side">

@@ -14,7 +14,6 @@ import { listingShown } from './main-surface';
 import { isPreviewOpen, openPreview, noteAction, askInPreview, togglePreviewComments } from './preview';
 import { raise, rovingFocus } from './layer';
 import { declareArea, areaOf, areaNamed, cycleArea, allRoots } from './areas';
-import { setTooltipKeys } from './tooltip';
 import { sidebarShown } from './side-shown';
 import { closeSideDialog } from './dialog';
 import { gotoBackground } from './goto';
@@ -335,8 +334,6 @@ export function initFocusNav(app: App): void {
   })));
 
   // Key badges: hold ⌥ alone for a moment and every control with a key shows it.
-  // A control's tooltip shows the keys of the row in the key map that names it.
-  setTooltipKeys(x => rowOfButton(x)?.keys ?? []);
   // A real click on a control is counted, so Settings can point out the key worth learning, or offer
   // a free one. Dialogs and Settings are left out: their buttons are answers, not places to go.
   fe.addEventListener('click', e => {

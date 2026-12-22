@@ -68,7 +68,7 @@ export function captureHtml(c: DpCapture, context: string): string {
     ${context}
     ${c.prompts?.length ? `<ol class="fe-dp-cap-lines">${linesHtml(c, [], 0, null)}</ol>` : ''}
     ${files ? `<div class="fe-dp-cap-tools">
-      ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record (r)">${UI_ICON.mic}<span>Record</span></button>
+      ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record">${UI_ICON.mic}<span>Record</span></button>
       <span class="fe-dp-cap-live" hidden><i></i><span class="fe-dp-cap-time">0:00</span></span>` : ''}
       <button type="button" class="btn" data-variant="outline" data-cap="attach" title="Pick files, or drop or paste them here">${UI_ICON.attach}<span>Attach</span></button>
       <input type="file" multiple hidden data-cap-files${pick ? ` accept="${pick}"` : ''}>

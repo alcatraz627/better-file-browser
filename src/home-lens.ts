@@ -104,12 +104,12 @@ const statCell = (s: HomeStat) =>
 
 // The head's actions: things that start work from nowhere, each named with its key.
 const ACTIONS: [string, string, string][] = [
-  ['note', UI_ICON.add, 'New note (n)'],
+  ['note', UI_ICON.add, 'New note'],
   ['ask', UI_ICON.ai, 'Ask about a file or folder'],
-  ['pick', UI_ICON.folderOpen, 'Open a file or folder from Finder (o)'],
-  ['palette', line(LINE_ICON.apps, 16), 'Command palette (⌘K)'],
-  ['keys', UI_ICON.keyboard, 'Keyboard map (?)'],
-  ['settings', line(LINE_ICON.gear, 16), 'Settings (,)'],
+  ['pick', UI_ICON.folderOpen, 'Open a file or folder from Finder'],
+  ['palette', line(LINE_ICON.apps, 16), 'Command palette'],
+  ['keys', UI_ICON.keyboard, 'Keyboard map'],
+  ['settings', line(LINE_ICON.gear, 16), 'Settings'],
 ];
 const actionBtn = ([act, icon, title]: [string, string, string]) =>
   `<button type="button" class="btn" data-icon data-hp-act="${act}" title="${esc(title)}" aria-label="${esc(title)}">${icon}</button>`;
@@ -170,7 +170,7 @@ function paintPage(d: HomeData, allShown: boolean, folded: Set<string>): string 
         <datalist id="fe-hp-go-list"></datalist>
         <button type="submit" class="btn" data-icon title="Open this path here (↵)" aria-label="Open this path here">${UI_ICON.next}</button>
         <button type="button" class="btn fe-hp-go-link" data-icon title="Open as a web link in a tab" aria-label="Open as a web link">${UI_ICON.link}</button>
-        <button type="button" class="btn" data-icon data-hp-act="pick" title="Choose a file or folder in Finder (o)" aria-label="Choose in Finder">${UI_ICON.folderOpen}</button>
+        <button type="button" class="btn" data-icon data-hp-act="pick" title="Choose a file or folder in Finder" aria-label="Choose in Finder">${UI_ICON.folderOpen}</button>
       </form>
       <p class="fe-hp-go-msg" role="status" hidden></p>
     </header>

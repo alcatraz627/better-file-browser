@@ -293,7 +293,7 @@ export function mountStrip(host: StripHost): Strip {
     return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
-      ${t.pinned ? '' : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
+      ${t.pinned ? '' : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close">${UI_ICON.close}</button>`}
     </a>`;
   }
   // Pinned tabs stay at the left edge while the rest scroll under them, side
@@ -357,7 +357,7 @@ export function mountStrip(host: StripHost): Strip {
     if (!here && !homeMode) {
       const ico = kindOf(rawPath) === 'file' ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
       rows.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}\nNot kept yet · t or double-click keeps · p pins">${ico}${lblHtml(labelFor(rawPath))}`
-        + `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
+        + `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close">${UI_ICON.close}</button></a>`);
     }
     el.innerHTML = rows.join('');
     pinLeft();

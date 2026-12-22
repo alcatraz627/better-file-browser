@@ -39,6 +39,19 @@ small window and the docked pane share one set of rules.
   rule counts any selector defined twice.
 - A page with an icon gets a header: a large tile, its title and a line.
 
+## Asking yes or no
+
+`askYesNo({ title, yes, icon, note?, danger?, lasting? })` in `src/ask-yes-no.ts` is the only one.
+
+| Part | Rule |
+|---|---|
+| Title | The action and the thing: "Delete chat?". The action's icon leads it |
+| Line | One fact that matters first, or none |
+| `lasting` | Adds "This cannot be undone.", only where that is true |
+| Main button | The title's words and icon again: "Delete chat", never "Yes" or "Delete" |
+| Cancel | Quiet, holds the keyboard. Esc and a click away also cancel |
+| `danger` | Red, for what removes something. Sending and replacing stay in the accent |
+
 ## What it replaced
 
 Three generations of dialog CSS laid over each other. The title, box, tabs

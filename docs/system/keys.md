@@ -17,13 +17,21 @@ Every action in bfb has one row in the key map. The row holds the action's name,
                                                  page           Settings row      shows clicked often
 ```
 
+## How a tooltip reads
+
+| Part | Rule |
+|---|---|
+| Name | What it does, in a few words. A button that shows its words has a tooltip only when there is more to say |
+| Second line | One fact, after ` · ` or as `Talk: note, question or search`. A comma never splits |
+| Key | Drawn from the row, and left out where the page does not answer it |
+
 ## The six parts
 
 | Part | What it means | Today |
 |---|---|---|
 | **Action** | The thing done, with its name and icon. The row holds both, so the palette, Help and the design page draw the same icon and words. | Every action. The code that does it is bound by the module that owns it. |
 | **Listener** | One key handler for the whole app. It knows where the keyboard is (the listing, a file page, the editor, a dialog), so one key can mean different things in different places without clashing. | Every key. Key sequences such as `g h` show a hint of what comes next. |
-| **Tooltip and badge** | A control's tooltip shows its key, and holding ⌥ puts a badge under every control on screen that has one. Both read the row, so they show the current key. | 50 controls. Titles no longer carry keys written by hand. |
+| **Tooltip and badge** | A control's tooltip shows its key, and holding ⌥ puts a badge under every control on screen that has one. Both read the row, so they show the current key. | 80 controls, on served decision pages too. No title carries a key written by hand; `tests/ui-words.test.ts` fails on one. |
 | **Menus** | A menu row that does the same as an action shows that action's key. | The right-click file menu (Preview, Rename, Copy path, Copy name, Keep as tab). The tab list shows its jump keys. |
 | **Settings link and value pick** | A Settings row shows the key that changes it. The palette can set a setting by name ("Palette: Ocean") or open Settings at its row ("Settings: Movement"). | Mode, Hidden files, Sidebar, Reading width and Detail show their keys. Mode, Palette, Shape, Colours and Movement can be picked from the palette. |
 | **Key use** | bfb counts, on this Mac only, how each action is run: by key, by a click on its control, or from the palette. Settings, Keyboard lists first the actions you click often that have a key. | Working. An action appears there once it has been clicked at least 5 times and more often than its key has been pressed. |
@@ -35,7 +43,7 @@ Keys can be changed in Settings, Keyboard. A key already in use says who has it,
 1. Pick a key no other action uses in the same place. Settings, Keyboard tells you who has it, and the key map test fails on a clash.
 2. Add the row with its name, group, keys, place and icon. If a control on screen does the same thing, name it as the row's control. If the key changes a setting, name the Settings control.
 3. Bind the code that does it. If pressing the control is all the action does, skip this: a row with a control and no code presses the control.
-4. Write the control's tooltip without the key. Where a key appears in text, such as an empty list's "Press n", draw it with the key cap helper.
+4. Write the control's tooltip without the key. A control that repeats, such as the Note button on every card, goes in the row's `named`: its tooltip shows the key, and the key does not press it. Only Esc and Enter for one box are written in its title, as in "Cancel (Esc)". Where a key appears in text, such as an empty list's "Press n", draw it with the key cap helper.
 
 The key then works, and the tooltip, badge, menu, Settings, palette, Help and key use all follow.
 
@@ -67,6 +75,6 @@ The other apps (decision pages, Switchboard, the terminal tools) should follow b
 - Listener, palette and a control's row: `src/commands.ts` (`dispatch`, `bindButtons`, `rowOfButton`, `iconFor`).
 - Changed keys, key caps and repainting them: `src/key-overrides.ts` (`currentKeys`, `keyCap`, `repaintKeyCaps`).
 - Settings links and palette picks: `src/setting-actions.ts`. Key use: `src/key-use.ts`. Settings, Keyboard: `src/settings-keys.ts`.
-- Tooltips and ⌥ badges: `src/focus-nav.ts`. File menu rows: `src/file-menu.ts`.
+- Tooltips: `src/tooltip.ts` draws them and `src/commands.ts` (`tipKeys`) names their keys. ⌥ badges: `src/focus-nav.ts`. File menu rows: `src/file-menu.ts`.
 - Checks: `tests/keymap.test.ts` and `e2e/keys-walk.mjs`.
 - Theme key on decision pages: `src/keymap.ts`, the `dp-theme` row. Written 2026-12-18.

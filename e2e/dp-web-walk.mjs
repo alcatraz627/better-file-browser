@@ -144,6 +144,19 @@ try {
   const classes = p => p.evaluate(() => [...new Set([...document.querySelectorAll('#fe-dp *')].flatMap(e => [...e.classList]))].sort());
   const web = await classes(tab);
 
+  // Tooltips name the keys here as they do in bfb, and leave out one this page does not answer.
+  const tipOf = async sel => {
+    await tab.mouse.move(700, 500); await new Promise(r => setTimeout(r, 120));
+    await tab.hover(sel);
+    await tab.waitForSelector('#fe-hint.on', { timeout: 2000 }).catch(() => null);
+    return tab.$$eval('#fe-hint kbd', l => l.map(k => k.textContent).join(' ')).catch(() => '');
+  };
+  const tips = {};
+  for (const sel of ['#fe-dp-speak', '#fe-dp-one', '#fe-dp-flagged', '#fe-dp-submit', '#fe-theme-btn', '#fe-help-btn', '.fe-dp-addnote', '#fe-bug-btn']) tips[sel] = await tipOf(sel);
+  await tab.hover('#fe-dp-speak'); await tab.waitForSelector('#fe-hint.on').catch(() => null); await new Promise(r => setTimeout(r, 200));
+  await tab.screenshot({ path: join(SHOTS, `dp-web-tip${THEME === 'light' ? '-light' : ''}.png`) });
+  await tab.mouse.move(5, 5);
+  check(Object.values(tips).join() === 'v,o,f,s ⌘↩,t,?,n,', `tooltips on the served page name its keys: ${JSON.stringify(tips)}`);
   // Speak by its key: first with a server from before it could listen, then with one that can.
   const said = () => tab.$eval('#fe-dp-said', c => c.innerText.replace(/\s+/g, ' ').trim());
   const speak = async () => {

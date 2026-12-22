@@ -114,7 +114,7 @@ export function mountTagColours(host: HTMLElement, o: { root: () => string; toas
     const name = cleanTag(typed);
     if (!name || name === tag) { await draw(); return; }
     const taken = await inUse(name);
-    if (taken && !(await askYesNo(`"${name}" is already a tag on ${taken} ${taken === 1 ? 'item' : 'items'}. Merge "${tag}" into it? This cannot be undone.`, 'Merge tags'))) { await draw(); return; }
+    if (taken && !(await askYesNo({ title: `Merge "${tag}" into "${name}"?`, note: `"${name}" is already on ${taken} ${taken === 1 ? 'item' : 'items'}.`, yes: 'Merge tags', icon: UI_ICON.tag, danger: true, lasting: true }))) { await draw(); return; }
     try {
       const n = await renameTag(o.root(), tag, name);
       if (n) o.toast(`${taken ? 'Merged' : 'Renamed'} on ${n} ${n === 1 ? 'item' : 'items'}`, 8000, taken ? undefined : { label: 'Undo', run: () => { void rename(name, tag); } });

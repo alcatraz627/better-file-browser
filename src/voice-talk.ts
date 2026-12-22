@@ -7,7 +7,7 @@ import { listen, type Hearing } from './voice-mic';
 import { readTalk, timeIn, type Meant, type TalkTo } from './voice-intent';
 import { openLayer, rovingFocus, type Layer } from './layer';
 import { clipboardNote, createFree, notes, setReminder } from './notes';
-import { typeIn, talkKey } from './voice-box';
+import { typeIn } from './voice-box';
 import { openFeedback, addToFeedback } from './feedback-file';
 import { keyToken, openPalette, takeKeys } from './commands';
 import { currentKeys } from './key-overrides';
@@ -67,7 +67,7 @@ export function openTalk(app: App, anchor: HTMLElement): void {
 
   const draw = () => {
     const none = !ta.value.trim();
-    box.querySelectorAll<HTMLButtonElement>('[data-to]').forEach(b => { b.disabled = none; b.dataset.variant = !none && b.dataset.to === meant?.to ? 'solid' : 'outline'; });
+    box.querySelectorAll<HTMLButtonElement>('[data-to]').forEach(b => { b.disabled = none; const on = !none && b.dataset.to === meant?.to; b.dataset.variant = on ? 'solid' : 'outline'; b.title = PLACES.find(p => p.to === b.dataset.to)!.title + (on ? ' (⌘↩)' : ''); });
     when.hidden = none || !meant?.at || meant.to !== 'note';
     if (meant?.at) when.querySelector('span')!.textContent = `Remind me ${ringAt(meant.at)}`;
   };
@@ -75,7 +75,7 @@ export function openTalk(app: App, anchor: HTMLElement): void {
     box.dataset.state = s;
     mic.innerHTML = `${s === 'listening' ? UI_ICON.stop : UI_ICON.mic}<span>${s === 'listening' ? 'Stop' : ta.value.trim() ? 'Say more' : 'Talk'}</span>`;
     mic.setAttribute('aria-busy', String(s === 'writing' || s === 'starting'));
-    mic.title = s === 'listening' ? `Stop (${talkKey()})` : `Talk (${talkKey()})`;
+    mic.title = s === 'listening' ? 'Stop' : 'Talk';
     if (s !== 'listening') live.style.removeProperty('--lv');
     if (s === 'off') { on = null; say.textContent = ''; }
   };

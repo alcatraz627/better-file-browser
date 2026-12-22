@@ -6,6 +6,7 @@
 // the Raw / Split / Rich switch for formats with a rendered view, and Done.
 // The text saves itself shortly after you stop typing (⌘S saves at once, ⌘↩
 // saves and closes).
+import { askYesNo } from './ask-yes-no';
 import { highlightCode, splitHighlighted } from './renderers';
 import { formatFor, diagnose, type Diagnostic } from './formats';
 import { textPref, getSettings, notesFolder } from './storage';
@@ -84,7 +85,8 @@ export interface FileEditorHost {
   /** Ask to allow it again. */
   allow?(): Promise<boolean>;
   /** Ask a yes or no question in the page's own style. */
-  confirm?(message: string, yes: string): Promise<boolean>;
+  /** Another way to ask, for the tests. */
+  confirm?: typeof askYesNo;
   /** Whether this text is too large to wrap while it is edited. */
   noWrap?(fixed: boolean): void;
   /** A short message at the bottom of the page. */
@@ -639,7 +641,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     return !isDirty();
   };
   const close = async () => {
-    if (!(await settle()) && !(await (host.confirm ?? (m => Promise.resolve(confirm(m))))('Your last changes are not saved. Leave anyway?', 'Leave without saving'))) return;
+    if (!(await settle()) && !(await (host.confirm ?? askYesNo)({ title: 'Leave without saving?', note: 'Your last changes will be lost.', yes: 'Leave without saving', icon: UI_ICON.edit, danger: true }))) return;
     clearTimeout(timer);
     clearTimeout(retryTimer);
     ends.abort();

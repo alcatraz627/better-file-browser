@@ -189,8 +189,12 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
 #fe-page:focus{outline:none}
 .fe-tab-menu{max-height:calc(100vh - var(--sp-9));overflow-y:auto}
 .fe-yesno-box{position:relative;z-index:1;width:min(420px,calc(100vw - var(--sp-9)));padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-5);outline:none}
-.fe-yesno-box p{margin:0;color:var(--tx)}
-.fe-yesno-acts{display:flex;justify-content:flex-end;gap:var(--sp-4)}
+/* The title leads with what will happen, as an icon. Its line sits under the words, not under the icon. */
+.fe-yesno-head{display:flex;gap:var(--sp-4)}
+.fe-yesno-head>div{min-width:0;padding-top:var(--sp-1);overflow-wrap:anywhere;color:var(--tx)}
+.fe-yesno-head b{font-weight:600}
+.fe-yesno-head p{margin:var(--sp-1) 0 0;color:var(--mt)}
+.fe-yesno-acts{display:flex;justify-content:flex-end;gap:var(--sp-3)}
 #fe-ed-conflict.flash{outline:2px solid var(--nc-red)}
 #fe-ed-diff{max-height:40%;overflow:auto;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd);background:var(--s1);font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5}
 .fe-col-line{box-shadow:inset -2px 0 0 var(--ac)}
@@ -2505,6 +2509,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ref:hover code,.tok-str>.fe-ref:hover{color:var(--ac)}
 .fe-ref-card{width:380px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.45}
 .fe-ref-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.fe-ref-kind{flex:none;display:grid;justify-items:center;min-width:24px}
+.fe-ref-kind svg{width:var(--ctl-xs);height:var(--ctl-xs)}
+.fe-ref-kind small{font-size:calc(var(--fs-xs) * .84);line-height:1.2;color:var(--dm)}
 .fe-ref-name{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ref-do{display:inline-flex;gap:var(--sp-1);margin-left:auto;flex:none}
 .fe-ref-lead{margin:0 0 var(--sp-3);color:var(--tx)}
@@ -5227,23 +5234,23 @@ th.sorted{color:var(--tx)}
   // src/keymap.ts
   var KEYMAP = [
     // Anywhere
-    { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true },
-    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard" },
-    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear" },
+    { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true, named: '[data-hp-act="palette"]' },
+    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard", named: '[data-hp-act="keys"]' },
+    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear", named: '[data-hp-act="settings"]' },
     { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true, icon: "keyboard" },
     { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true, icon: "stack" },
     { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true, icon: "stack" },
     { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle", icon: "preview", setting: "#fe-st-sidebar" },
     { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["t"], own: true, over: true, button: "#fe-theme-btn", icon: "appearance", setting: 'input[name="bfb-theme"]' },
-    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug" },
-    { id: "talk", group: "Anywhere", title: "Talk: into this text box, or choose where it goes", keys: ["\u2325M"], own: true, over: true, field: true, button: "#fe-talk-btn", icon: "mic" },
+    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug", named: ".fe-fb-new" },
+    { id: "talk", group: "Anywhere", title: "Talk: into this text box, or choose where it goes", keys: ["\u2325M"], own: true, over: true, field: true, button: "#fe-talk-btn", icon: "mic", named: ".fe-voice, .fe-talk [data-talk]" },
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true, icon: "close" },
     // Go
     { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"], icon: "prev" },
     { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true, icon: "pi:home" },
     { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path", icon: "link" },
     { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true, icon: "link" },
-    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick", icon: "folderOpen" },
+    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick", icon: "folderOpen", named: '[data-hp-act="pick"]' },
     { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn", icon: "pi:bm" },
     { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn", icon: "terminal" },
     { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true, icon: "copy" },
@@ -5277,7 +5284,7 @@ th.sorted{color:var(--tx)}
     { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
     { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true, icon: "external" },
-    { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true },
+    { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true, named: ".fe-act-pv" },
     { id: "tree-open", group: "Listing", title: "Expand folder (Tree)", keys: ["\u2192"], scope: "tree", own: true, icon: "folderOpen" },
     { id: "tree-close", group: "Listing", title: "Collapse folder (Tree)", keys: ["\u2190"], scope: "tree", own: true, icon: "pi:folder" },
     { id: "tree-all", group: "Listing", title: "Expand all (Tree)", keys: ["\u21E7\u2192"], scope: "tree", own: true },
@@ -5290,7 +5297,7 @@ th.sorted{color:var(--tx)}
     { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp", icon: "copyPath" },
     { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm", icon: "copy" },
     { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true, button: "#fe-search", icon: "pi:search" },
-    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true, icon: "add" },
+    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true, icon: "add", button: "#fe-nt-add", named: '[data-hp-act="note"]' },
     { id: "new-note-path", group: "Listing", title: "New note and copy its path", keys: [], own: true, icon: "add" },
     { id: "new-note-clip", group: "Listing", title: "New note from the clipboard", keys: [], own: true, icon: "add" },
     // View
@@ -5314,7 +5321,7 @@ th.sorted{color:var(--tx)}
     { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true, icon: "actualSize", setting: "#fe-st-density" },
     // Tabs
     { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["m"], own: true, icon: "tab" },
-    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true, icon: "close" },
+    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true, icon: "close", named: ".fe-tab-x" },
     { id: "tab-pin", group: "Tabs", title: "Pin", keys: ["p"], own: true, icon: "pin" },
     { id: "tab-step", group: "Tabs", title: "Previous or next", keys: ["[", "]"], own: true, over: true, slots: ["Previous", "Next"], icon: "next" },
     { id: "tab-jump", group: "Tabs", title: "Jump to tab 1 to 9", keys: ["e 1\u20269"], own: true, over: true, slots: ["Tab number"] },
@@ -5331,7 +5338,7 @@ th.sorted{color:var(--tx)}
     { id: "side-lens", group: "Sidebar", title: "Switch lens (on the bar)", keys: ["\u2190", "\u2192"], scope: "sidebar", fixed: true },
     { id: "side-open", group: "Sidebar", title: "Open as a tab", keys: ["\u21A9"], scope: "sidebar", fixed: true },
     { id: "side-bg", group: "Sidebar", title: "Background tab", keys: ["\u2325\u21A9"], scope: "sidebar", own: true },
-    { id: "side-rename", group: "Sidebar", title: "Rename", keys: ["F2"], scope: "sidebar", own: true },
+    { id: "side-rename", group: "Sidebar", title: "Rename", keys: ["F2"], scope: "sidebar", own: true, named: ".fe-nt-label" },
     { id: "side-tags", group: "Sidebar", title: "Tags", keys: ["#"], scope: "sidebar", fixed: true },
     { id: "side-remove", group: "Sidebar", title: "Remove", keys: ["\u232B"], scope: "sidebar", own: true },
     { id: "side-reorder", group: "Sidebar", title: "Move a Saved or Notes row up or down (\u2325\u2193 on the bar goes into the lens)", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "sidebar", own: true, slots: ["Up", "Down"] },
@@ -5339,7 +5346,7 @@ th.sorted{color:var(--tx)}
     { id: "side-into", group: "Sidebar", title: "Into the open lens (on the bar)", keys: ["\u2325\u2193"], scope: "sidebar", fixed: true },
     { id: "side-fold", group: "Sidebar", title: "Fold a group", keys: ["Space"], scope: "sidebar", fixed: true },
     { id: "lens-filter", group: "Sidebar", title: "Filter this list", keys: ["/"], scope: "sidebar", own: true },
-    { id: "ask-quote", group: "Sidebar", title: "Quote the selection or the part of a chat under the pointer into a chat", keys: ["q"], own: true },
+    { id: "ask-quote", group: "Sidebar", title: "Quote the selection or the part of a chat under the pointer into a chat", keys: ["q"], own: true, named: '[data-act="quote"]' },
     { id: "lens-tags", group: "Sidebar", title: "Tag chips", keys: ["g #"], own: true },
     { id: "side-look", group: "Sidebar", title: "Preview a file", keys: ["Space"], scope: "sidebar", own: true },
     { id: "side-chrome", group: "Sidebar", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "sidebar", own: true },
@@ -5349,20 +5356,20 @@ th.sorted{color:var(--tx)}
     { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
     { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go", icon: "external" },
     { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["m"], scope: "preview", own: true, button: "#fe-ql-tab", icon: "tab" },
-    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true, icon: "list" },
-    { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
+    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true, icon: "list", button: "#fe-ql-list" },
+    { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true, named: "#fe-qf-q" },
     { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
     { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true, button: "#fe-ql-dock", icon: "preview" },
     { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true, button: "#fe-ql-copy", icon: "copy" },
-    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm", icon: "comment" },
-    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true, icon: "ai" },
+    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm", icon: "comment", named: '[data-cm-do="hide"]' },
+    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true, icon: "ai", button: "#fe-ql-ai-btn" },
     // File page
     { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true, button: "#fe-fp-raw", icon: "fmtCode" },
     { id: "fp-line", group: "File page", title: "Scroll a little", keys: ["k", "j"], scope: "file", own: true, slots: ["Up", "Down"] },
     { id: "fp-ends", group: "File page", title: "Top or end of the file", keys: ["g g", "\u21E7G"], scope: "file", own: true, slots: ["Top", "End"] },
     { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true, button: "#fe-fp-edit", icon: "edit" },
-    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true, icon: "pi:search" },
-    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true, icon: "comment" },
+    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true, icon: "pi:search", named: "#fe-ff, #fe-ff-q" },
+    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true, icon: "comment", named: "#fe-cm-add:not([data-picking])" },
     { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true, icon: "comment" },
     { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true, button: "#fe-fp-toc", icon: "contents" },
     { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true, button: "#fe-fp-column", icon: "fit", setting: "#fe-st-rd-column" },
@@ -5396,25 +5403,25 @@ th.sorted{color:var(--tx)}
     { id: "note-rename", group: "Editor", title: "Rename this note", keys: ["F2"], scope: "editor", own: true, field: true, icon: "rename" },
     { id: "note-delete", group: "Editor", title: "Move this note to .trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true, icon: "trash" },
     // Decision page: a folder an agent asked the owner to answer
-    { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true },
-    { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true },
-    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true, icon: "image" },
+    { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true, button: "#fe-dp-next" },
+    { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true, button: "#fe-dp-prev" },
+    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true, icon: "image", button: "#fe-dp-one" },
     { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"], icon: "next" },
-    { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"] },
+    { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"], named: "#fe-dp-look" },
     { id: "dp-first", group: "Decision page", title: "First card", keys: ["g", "Home"], scope: "decision", own: true },
     { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
     { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
-    { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true },
-    { id: "dp-record", group: "Decision page", title: "Record in this box, or stop", keys: ["r"], scope: "decision", own: true },
+    { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true, named: ".fe-dp-agree-sw" },
+    { id: "dp-record", group: "Decision page", title: "Record in this box, or stop", keys: ["r"], scope: "decision", own: true, named: '[data-cap="record"]' },
     { id: "dp-speak", group: "Decision page", title: "Say your answers, and have them filled in", keys: ["v"], scope: "decision", own: true, button: "#fe-dp-speak", icon: "mic" },
-    { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true },
-    { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true },
+    { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true, named: ".fe-dp-addnote" },
+    { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true, button: "#fe-dp-notes" },
     { id: "dp-end-notes", group: "Decision page", title: "Notes for Claude at the end", keys: ["\u21E7N"], scope: "decision", own: true },
-    { id: "dp-flagged", group: "Decision page", title: "Only the cards you changed", keys: ["f"], scope: "decision", own: true },
+    { id: "dp-flagged", group: "Decision page", title: "Only the cards you changed", keys: ["f"], scope: "decision", own: true, button: "#fe-dp-flagged" },
     { id: "dp-theme", group: "Decision page", title: "Dark or light", keys: ["t"], scope: "decision", own: true },
-    { id: "dp-panel", group: "Decision page", title: "Show the answer as it will be sent", keys: ["p"], scope: "decision", own: true },
-    { id: "dp-copy", group: "Decision page", title: "Copy the answer", keys: ["c"], scope: "decision", own: true },
-    { id: "dp-submit", group: "Decision page", title: "Send the answer, or replace the one sent", keys: ["s", "\u2318\u21A9"], scope: "decision", own: true },
+    { id: "dp-panel", group: "Decision page", title: "Show the answer as it will be sent", keys: ["p"], scope: "decision", own: true, button: "#fe-dp-panel" },
+    { id: "dp-copy", group: "Decision page", title: "Copy the answer", keys: ["c"], scope: "decision", own: true, button: "#fe-dp-copy" },
+    { id: "dp-submit", group: "Decision page", title: "Send the answer, or replace the one sent", keys: ["s", "\u2318\u21A9"], scope: "decision", own: true, button: "#fe-dp-submit" },
     { id: "dp-esc", group: "Decision page", title: "Shrink grown pictures, or leave the note you are typing in", keys: ["Esc"], scope: "decision", own: true, field: true, fixed: true },
     { id: "dp-view-step", group: "Decision page", title: "Previous or next picture in the large view", keys: ["\u2190", "\u2192"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
     // Menus and dialogs

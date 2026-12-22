@@ -48,7 +48,7 @@ const noteHtml = (id: string, notes: boolean) => notes ? `
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
   </div>
   <div class="fe-dp-notefoot">
-    <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
+    <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : '';
 
 // An option's name in bold, then the rest of its label as it was written.
@@ -118,7 +118,7 @@ function sectionHtml(x: DpSection, base: string, notes: boolean): string {
       <h3 class="fe-dp-q">${esc(x.title || x.id)}</h3>
       ${x.prio ? `<span class="badge fe-dp-prio" data-prio="${esc(x.prio.toLowerCase())}">${esc(x.prio)}</span>` : ''}
       ${twins(pics) ? toneHtml() : ''}
-      <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: 'Agree with this as drafted (a)', label: `Agree with ${x.id}`, checked: true, small: true, cls: 'fe-dp-agree-sw' })}</label>
+      <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: 'Agree with this as drafted', label: `Agree with ${x.id}`, checked: true, small: true, cls: 'fe-dp-agree-sw' })}</label>
     </header>
     ${x.read ? clampHtml(md(x.read, base), 4) : ''}
     ${x.pre ? preHtml(x.pre, base) : ''}

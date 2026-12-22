@@ -37,7 +37,7 @@ try {
   const micAt = () => page.evaluate(() => { const b = document.querySelector('.fe-voice'), t = document.getElementById('fe-ask-q'), r = b?.getBoundingClientRect(), q = t.getBoundingClientRect(); return b && { in: r.right <= q.right + 1 && r.bottom <= q.bottom + 1 && r.left >= q.left && r.top >= q.top - 1, title: b.title, n: document.querySelectorAll('.fe-voice').length }; });
   await until(async () => (await micAt())?.in);
   const at = await micAt();
-  check(at?.in && at.n === 1 && /^Talk \(⌥M\)$/.test(at.title), 'a text box in use has one microphone, inside its corner', at);
+  check(at?.in && at.n === 1 && at.title === 'Talk', 'a text box in use has one microphone, inside its corner', at);
   await page.evaluate(() => { const d = document.createElement('div'); d.id = 'walk-push'; d.style.height = '40px'; document.getElementById('fe-ask-q').parentElement.prepend(d); });
   await sleep(200);
   check((await micAt()).in, 'and it follows when something above moves the box', await micAt());
@@ -71,6 +71,18 @@ try {
   await page.$eval('#fe-ask-q', q => { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); });
   check(!await page.$('.fe-voice'), 'the microphone leaves with the caret');
 
+  // Every way in names the key.
+  await h.store.edit('bfb-settings-v1', o => { o.tooltips = true; });
+  const tip = async sel => {
+    await page.mouse.move(700, 500); await sleep(120);
+    await page.hover(sel);
+    await page.waitForSelector('#fe-hint.on', { timeout: 2000 }).catch(() => null);
+    return page.$eval('#fe-hint', e => ({ says: e.innerText.replace(/\s+/g, ' ').trim(), keys: [...e.querySelectorAll('kbd')].map(k => k.textContent) })).catch(() => null);
+  };
+  let t = await tip('#fe-talk-btn');
+  check(t?.keys.join() === '⌥M' && t.says === 'Talk note, question or search ⌥M', 'the Talk button says what it is and names its key', t);
+  await sleep(150);
+  await shot(page, 'voice-tip');
   // Talk, from anywhere: a note with its reminder.
   const pick = () => page.evaluate(() => ({ words: document.querySelector('.fe-talk textarea').value, to: document.querySelector('.fe-talk [data-variant="solid"][data-to]')?.dataset.to, on: document.activeElement?.dataset?.to, ring: document.querySelector('.fe-talk-when:not([hidden])')?.textContent.trim() }));
   const before = notesNow().length;
@@ -84,6 +96,11 @@ try {
   let p = await pick();
   check(p.words === 'The kettle has boiled' && p.to === 'note' && p.on === 'note' && /Remind me .*16:00/.test(p.ring ?? ''), 'it hears a note and its time, with Note under the keys', p);
   check(notesNow().length === before, 'nothing is saved before a press');
+  t = await tip('.fe-talk [data-talk]');
+  check(t?.keys.join() === '⌥M', 'and so does the microphone in Talk', t);
+  t = await tip('.fe-talk [data-to="note"]');
+  check(t?.keys.join() === '⌘↩', 'and the place it picked says what sends it there', t);
+  await page.mouse.move(5, 5);
   await page.evaluate(() => document.getElementById('fe-toast').classList.remove('show')); await sleep(300);
   await shot(page, 'voice-talk-note');
   await page.keyboard.press('Enter');

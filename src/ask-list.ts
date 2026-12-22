@@ -112,7 +112,7 @@ export function mountChatList(host: HTMLElement, p: ChatListParts): ChatList {
     if (!row) return;
     const subject = row.dataset.subject!, id = row.dataset.chat!;
     if (t.closest('.fe-ask-h-del')) {
-      void askYesNo('Delete this chat? This cannot be undone.', 'Delete').then(yes => {
+      void askYesNo({ title: 'Delete chat?', yes: 'Delete chat', icon: UI_ICON.trash, danger: true, lasting: true }).then(yes => {
         if (!yes) return;
         deleteChat(subject, id);
         p.changed(subject, id, 'deleted');

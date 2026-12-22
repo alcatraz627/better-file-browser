@@ -838,7 +838,7 @@ export function mountComments(o: {
   addBtn.className = 'btn';
   addBtn.hidden = true;
   function drawAdd(): void {
-    addBtn.title = picking ? 'Put the comment here (↵)' : 'Comment on the selection (c)';
+    addBtn.toggleAttribute('data-picking', !!picking); addBtn.title = picking ? 'Put the comment here (↵)' : 'Comment on the selection';
     addBtn.innerHTML = picking ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
   }
   drawAdd();
@@ -990,7 +990,7 @@ export function mountComments(o: {
       if (a === 'undue') { void write([{ op: 'due', thread: active }], 'Due date'); return; }
       if (a === 'del') {
         const thread = active;
-        void askYesNo('Delete this comment? This cannot be undone.', 'Delete').then(yes => { if (yes) void write([{ op: 'delete', thread, comment: v }], 'Delete'); });
+        void askYesNo({ title: 'Delete comment?', yes: 'Delete comment', icon: UI_ICON.trash, danger: true, lasting: true }).then(yes => { if (yes) void write([{ op: 'delete', thread, comment: v }], 'Delete'); });
         return;
       }
       if (a === 'edit') { startEdit(v); return; }

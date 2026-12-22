@@ -12673,23 +12673,23 @@ ${end.comment}` : end.comment;
   ];
   var KEYMAP = [
     // Anywhere
-    { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true },
-    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard" },
-    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear" },
+    { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true, named: '[data-hp-act="palette"]' },
+    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard", named: '[data-hp-act="keys"]' },
+    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear", named: '[data-hp-act="settings"]' },
     { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true, icon: "keyboard" },
     { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true, icon: "stack" },
     { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true, icon: "stack" },
     { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle", icon: "preview", setting: "#fe-st-sidebar" },
     { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["t"], own: true, over: true, button: "#fe-theme-btn", icon: "appearance", setting: 'input[name="bfb-theme"]' },
-    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug" },
-    { id: "talk", group: "Anywhere", title: "Talk: into this text box, or choose where it goes", keys: ["\u2325M"], own: true, over: true, field: true, button: "#fe-talk-btn", icon: "mic" },
+    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug", named: ".fe-fb-new" },
+    { id: "talk", group: "Anywhere", title: "Talk: into this text box, or choose where it goes", keys: ["\u2325M"], own: true, over: true, field: true, button: "#fe-talk-btn", icon: "mic", named: ".fe-voice, .fe-talk [data-talk]" },
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true, icon: "close" },
     // Go
     { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"], icon: "prev" },
     { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true, icon: "pi:home" },
     { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path", icon: "link" },
     { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true, icon: "link" },
-    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick", icon: "folderOpen" },
+    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick", icon: "folderOpen", named: '[data-hp-act="pick"]' },
     { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn", icon: "pi:bm" },
     { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn", icon: "terminal" },
     { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true, icon: "copy" },
@@ -12723,7 +12723,7 @@ ${end.comment}` : end.comment;
     { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
     { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true, icon: "external" },
-    { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true },
+    { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true, named: ".fe-act-pv" },
     { id: "tree-open", group: "Listing", title: "Expand folder (Tree)", keys: ["\u2192"], scope: "tree", own: true, icon: "folderOpen" },
     { id: "tree-close", group: "Listing", title: "Collapse folder (Tree)", keys: ["\u2190"], scope: "tree", own: true, icon: "pi:folder" },
     { id: "tree-all", group: "Listing", title: "Expand all (Tree)", keys: ["\u21E7\u2192"], scope: "tree", own: true },
@@ -12736,7 +12736,7 @@ ${end.comment}` : end.comment;
     { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp", icon: "copyPath" },
     { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm", icon: "copy" },
     { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true, button: "#fe-search", icon: "pi:search" },
-    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true, icon: "add" },
+    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true, icon: "add", button: "#fe-nt-add", named: '[data-hp-act="note"]' },
     { id: "new-note-path", group: "Listing", title: "New note and copy its path", keys: [], own: true, icon: "add" },
     { id: "new-note-clip", group: "Listing", title: "New note from the clipboard", keys: [], own: true, icon: "add" },
     // View
@@ -12760,7 +12760,7 @@ ${end.comment}` : end.comment;
     { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true, icon: "actualSize", setting: "#fe-st-density" },
     // Tabs
     { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["m"], own: true, icon: "tab" },
-    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true, icon: "close" },
+    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true, icon: "close", named: ".fe-tab-x" },
     { id: "tab-pin", group: "Tabs", title: "Pin", keys: ["p"], own: true, icon: "pin" },
     { id: "tab-step", group: "Tabs", title: "Previous or next", keys: ["[", "]"], own: true, over: true, slots: ["Previous", "Next"], icon: "next" },
     { id: "tab-jump", group: "Tabs", title: "Jump to tab 1 to 9", keys: ["e 1\u20269"], own: true, over: true, slots: ["Tab number"] },
@@ -12777,7 +12777,7 @@ ${end.comment}` : end.comment;
     { id: "side-lens", group: "Sidebar", title: "Switch lens (on the bar)", keys: ["\u2190", "\u2192"], scope: "sidebar", fixed: true },
     { id: "side-open", group: "Sidebar", title: "Open as a tab", keys: ["\u21A9"], scope: "sidebar", fixed: true },
     { id: "side-bg", group: "Sidebar", title: "Background tab", keys: ["\u2325\u21A9"], scope: "sidebar", own: true },
-    { id: "side-rename", group: "Sidebar", title: "Rename", keys: ["F2"], scope: "sidebar", own: true },
+    { id: "side-rename", group: "Sidebar", title: "Rename", keys: ["F2"], scope: "sidebar", own: true, named: ".fe-nt-label" },
     { id: "side-tags", group: "Sidebar", title: "Tags", keys: ["#"], scope: "sidebar", fixed: true },
     { id: "side-remove", group: "Sidebar", title: "Remove", keys: ["\u232B"], scope: "sidebar", own: true },
     { id: "side-reorder", group: "Sidebar", title: "Move a Saved or Notes row up or down (\u2325\u2193 on the bar goes into the lens)", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "sidebar", own: true, slots: ["Up", "Down"] },
@@ -12785,7 +12785,7 @@ ${end.comment}` : end.comment;
     { id: "side-into", group: "Sidebar", title: "Into the open lens (on the bar)", keys: ["\u2325\u2193"], scope: "sidebar", fixed: true },
     { id: "side-fold", group: "Sidebar", title: "Fold a group", keys: ["Space"], scope: "sidebar", fixed: true },
     { id: "lens-filter", group: "Sidebar", title: "Filter this list", keys: ["/"], scope: "sidebar", own: true },
-    { id: "ask-quote", group: "Sidebar", title: "Quote the selection or the part of a chat under the pointer into a chat", keys: ["q"], own: true },
+    { id: "ask-quote", group: "Sidebar", title: "Quote the selection or the part of a chat under the pointer into a chat", keys: ["q"], own: true, named: '[data-act="quote"]' },
     { id: "lens-tags", group: "Sidebar", title: "Tag chips", keys: ["g #"], own: true },
     { id: "side-look", group: "Sidebar", title: "Preview a file", keys: ["Space"], scope: "sidebar", own: true },
     { id: "side-chrome", group: "Sidebar", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "sidebar", own: true },
@@ -12795,20 +12795,20 @@ ${end.comment}` : end.comment;
     { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
     { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go", icon: "external" },
     { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["m"], scope: "preview", own: true, button: "#fe-ql-tab", icon: "tab" },
-    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true, icon: "list" },
-    { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
+    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true, icon: "list", button: "#fe-ql-list" },
+    { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true, named: "#fe-qf-q" },
     { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
     { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true, button: "#fe-ql-dock", icon: "preview" },
     { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true, button: "#fe-ql-copy", icon: "copy" },
-    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm", icon: "comment" },
-    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true, icon: "ai" },
+    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm", icon: "comment", named: '[data-cm-do="hide"]' },
+    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true, icon: "ai", button: "#fe-ql-ai-btn" },
     // File page
     { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true, button: "#fe-fp-raw", icon: "fmtCode" },
     { id: "fp-line", group: "File page", title: "Scroll a little", keys: ["k", "j"], scope: "file", own: true, slots: ["Up", "Down"] },
     { id: "fp-ends", group: "File page", title: "Top or end of the file", keys: ["g g", "\u21E7G"], scope: "file", own: true, slots: ["Top", "End"] },
     { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true, button: "#fe-fp-edit", icon: "edit" },
-    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true, icon: "pi:search" },
-    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true, icon: "comment" },
+    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true, icon: "pi:search", named: "#fe-ff, #fe-ff-q" },
+    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true, icon: "comment", named: "#fe-cm-add:not([data-picking])" },
     { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true, icon: "comment" },
     { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true, button: "#fe-fp-toc", icon: "contents" },
     { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true, button: "#fe-fp-column", icon: "fit", setting: "#fe-st-rd-column" },
@@ -12842,25 +12842,25 @@ ${end.comment}` : end.comment;
     { id: "note-rename", group: "Editor", title: "Rename this note", keys: ["F2"], scope: "editor", own: true, field: true, icon: "rename" },
     { id: "note-delete", group: "Editor", title: "Move this note to .trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true, icon: "trash" },
     // Decision page: a folder an agent asked the owner to answer
-    { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true },
-    { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true },
-    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true, icon: "image" },
+    { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true, button: "#fe-dp-next" },
+    { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true, button: "#fe-dp-prev" },
+    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true, icon: "image", button: "#fe-dp-one" },
     { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"], icon: "next" },
-    { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"] },
+    { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"], named: "#fe-dp-look" },
     { id: "dp-first", group: "Decision page", title: "First card", keys: ["g", "Home"], scope: "decision", own: true },
     { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
     { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
-    { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true },
-    { id: "dp-record", group: "Decision page", title: "Record in this box, or stop", keys: ["r"], scope: "decision", own: true },
+    { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true, named: ".fe-dp-agree-sw" },
+    { id: "dp-record", group: "Decision page", title: "Record in this box, or stop", keys: ["r"], scope: "decision", own: true, named: '[data-cap="record"]' },
     { id: "dp-speak", group: "Decision page", title: "Say your answers, and have them filled in", keys: ["v"], scope: "decision", own: true, button: "#fe-dp-speak", icon: "mic" },
-    { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true },
-    { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true },
+    { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true, named: ".fe-dp-addnote" },
+    { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true, button: "#fe-dp-notes" },
     { id: "dp-end-notes", group: "Decision page", title: "Notes for Claude at the end", keys: ["\u21E7N"], scope: "decision", own: true },
-    { id: "dp-flagged", group: "Decision page", title: "Only the cards you changed", keys: ["f"], scope: "decision", own: true },
+    { id: "dp-flagged", group: "Decision page", title: "Only the cards you changed", keys: ["f"], scope: "decision", own: true, button: "#fe-dp-flagged" },
     { id: "dp-theme", group: "Decision page", title: "Dark or light", keys: ["t"], scope: "decision", own: true },
-    { id: "dp-panel", group: "Decision page", title: "Show the answer as it will be sent", keys: ["p"], scope: "decision", own: true },
-    { id: "dp-copy", group: "Decision page", title: "Copy the answer", keys: ["c"], scope: "decision", own: true },
-    { id: "dp-submit", group: "Decision page", title: "Send the answer, or replace the one sent", keys: ["s", "\u2318\u21A9"], scope: "decision", own: true },
+    { id: "dp-panel", group: "Decision page", title: "Show the answer as it will be sent", keys: ["p"], scope: "decision", own: true, button: "#fe-dp-panel" },
+    { id: "dp-copy", group: "Decision page", title: "Copy the answer", keys: ["c"], scope: "decision", own: true, button: "#fe-dp-copy" },
+    { id: "dp-submit", group: "Decision page", title: "Send the answer, or replace the one sent", keys: ["s", "\u2318\u21A9"], scope: "decision", own: true, button: "#fe-dp-submit" },
     { id: "dp-esc", group: "Decision page", title: "Shrink grown pictures, or leave the note you are typing in", keys: ["Esc"], scope: "decision", own: true, field: true, fixed: true },
     { id: "dp-view-step", group: "Decision page", title: "Previous or next picture in the large view", keys: ["\u2190", "\u2192"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
     // Menus and dialogs
@@ -13144,6 +13144,129 @@ ${end.comment}` : end.comment;
     return document.querySelectorAll(sel).length === 1 ? { title: label, sel } : null;
   }
 
+  // src/tooltip.ts
+  var DELAY = 350;
+  function tipParts(text2, keys2 = []) {
+    let t = text2;
+    if (!keys2.length) {
+      const m = t.match(/\s*\(((?:[⌘⇧⌥⌃]+)?(?:↵|↩|Enter|Esc|Space|Tab|[A-Za-z0-9,./[\]`]))\)\s*$/);
+      if (m) {
+        keys2 = [m[1].replace(/↵|Enter/, "\u21A9")];
+        t = t.slice(0, m.index);
+      }
+    }
+    for (const k of keys2) {
+      const q2 = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      t = t.replace(new RegExp(`\\s*\\((?:press\\s+)?${q2}\\)`, "g"), "");
+    }
+    const nl = t.indexOf("\n");
+    if (nl >= 0) return { title: t.slice(0, nl).trim(), sub: t.slice(nl + 1).trim(), keys: keys2 };
+    const dot2 = t.indexOf(" \xB7 ");
+    if (dot2 >= 0) return { title: t.slice(0, dot2).trim(), sub: t.slice(dot2 + 3).trim(), keys: keys2 };
+    const colon = t.indexOf(": ");
+    if (colon > 0 && t.slice(0, colon).split(" ").length <= 3) return { title: t.slice(0, colon).trim(), sub: t.slice(colon + 2).trim(), keys: keys2 };
+    return { title: t.trim(), sub: "", keys: keys2 };
+  }
+  var keysFor = () => [];
+  function setTooltipKeys(fn) {
+    keysFor = fn;
+  }
+  var nameOf3 = (k) => k;
+  function setTooltipKeyNames(fn) {
+    nameOf3 = fn;
+  }
+  var shown = true;
+  function setTooltips(on) {
+    shown = on;
+  }
+  function initTooltips(root2) {
+    const tip = document.createElement("div");
+    tip.id = "fe-hint";
+    tip.setAttribute("role", "tooltip");
+    root2.appendChild(tip);
+    let target = null;
+    let lifted = "";
+    let labelled = false;
+    let timer3 = 0, watch2 = 0;
+    function hide() {
+      clearTimeout(timer3);
+      clearInterval(watch2);
+      tip.classList.remove("on");
+      if (target && lifted && !target.hasAttribute("title")) target.setAttribute("title", lifted);
+      if (target && labelled) target.removeAttribute("aria-label");
+      target = null;
+      lifted = "";
+      labelled = false;
+    }
+    function place2() {
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      const t = tip.getBoundingClientRect();
+      let top2 = r.bottom + 6;
+      if (top2 + t.height > innerHeight - 4) top2 = r.top - t.height - 6;
+      const anchor = target.closest(".fe-tab") || target.dataset.tip === "problem" ? r.left : r.left + r.width / 2 - t.width / 2;
+      const left = Math.min(Math.max(4, anchor), innerWidth - t.width - 4);
+      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
+    }
+    root2.addEventListener("pointerover", (e) => {
+      if (e.pointerType === "touch") return;
+      const el3 = e.target.closest("[title]");
+      if (!el3 || el3 === target || !root2.contains(el3)) return;
+      hide();
+      const text2 = el3.getAttribute("title")?.trim();
+      if (!text2) return;
+      if (text2 === el3.textContent?.trim() && el3.scrollWidth <= el3.clientWidth) return;
+      target = el3;
+      lifted = text2;
+      el3.removeAttribute("title");
+      if (!el3.hasAttribute("aria-label")) {
+        el3.setAttribute("aria-label", text2);
+        labelled = true;
+      }
+      timer3 = window.setTimeout(() => {
+        if (target !== el3 || !shown) return;
+        const gone = () => !el3.getClientRects().length;
+        if (gone()) {
+          hide();
+          return;
+        }
+        watch2 = window.setInterval(() => {
+          if (gone()) hide();
+        }, 200);
+        if (el3.dataset.tip === "problem") {
+          const err = el3.classList.contains("err");
+          const msgs = text2.split("\n").map((m) => m.replace(/^Line \d+:\s*/, ""));
+          tip.className = `rich problem ${err ? "err" : "warn"}`;
+          tip.innerHTML = `<span class="fe-hint-h"><b>${err ? "Error" : "Warning"}</b>${el3.dataset.line ? `<span class="fe-hint-ln">line ${esc(el3.dataset.line)}</span>` : ""}</span>` + msgs.map((m) => `<span class="fe-hint-s">${esc(m)}</span>`).join("");
+          raise(tip);
+          tip.classList.add("on");
+          place2();
+          return;
+        }
+        const keys2 = keysFor(el3);
+        const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
+        if (keys2.length || icon3) {
+          const p = tipParts(text2, keys2);
+          if (!keys2.length) p.keys = p.keys.map(nameOf3).filter(Boolean);
+          tip.className = "rich";
+          tip.innerHTML = `<span class="fe-hint-h">${icon3 ? icon3.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
+        } else {
+          tip.className = "";
+          tip.textContent = text2;
+        }
+        raise(tip);
+        tip.classList.add("on");
+        place2();
+      }, DELAY);
+    });
+    root2.addEventListener("pointerout", (e) => {
+      if (target && !target.contains(e.relatedTarget)) hide();
+    });
+    root2.addEventListener("pointerdown", hide, true);
+    root2.addEventListener("scroll", hide, true);
+    document.addEventListener("keydown", hide, true);
+  }
+
   // src/commands.ts
   var bound = /* @__PURE__ */ new Map();
   function bind(id, run2, when2) {
@@ -13159,6 +13282,10 @@ ${end.comment}` : end.comment;
     return true;
   }
   var rowOfButton = (el3) => KEYMAP.find((d) => d.button && el3.matches(d.button));
+  var tipKeys = (el3) => {
+    const d = KEYMAP.find((x2) => x2.button && el3.matches(x2.button) || x2.named && el3.matches(x2.named));
+    return d && (!d.own || bound.has(d.id)) ? d.keys : [];
+  };
   function bindButtons() {
     for (const d of KEYMAP) {
       if (!d.button || bound.has(d.id)) continue;
@@ -13304,6 +13431,7 @@ ${end.comment}` : end.comment;
     };
   }
   function listenForKeys(first) {
+    setTooltipKeys(tipKeys);
     document.addEventListener("keydown", (e) => {
       if (e.defaultPrevented || wasSent(e)) return;
       if ([...takers].some((t) => t(e))) {
@@ -14853,16 +14981,18 @@ ${body}
   }
 
   // src/ask-yes-no.ts
-  function askYesNo(message, yes, no = "Cancel") {
+  function askYesNo({ title: title2, yes, icon: icon3, note: note2 = "", danger = false, lasting = false }) {
     return new Promise((resolve) => {
       const root2 = document.createElement("div");
       root2.className = "fe-dlg fe-yesno";
+      const more = [note2, lasting ? "This cannot be undone." : ""].filter(Boolean).join(" ");
       root2.innerHTML = `<div class="fe-dlg-bg scrim"></div>
-      <div class="panel fe-yesno-box" role="alertdialog" aria-label="${esc(message)}" tabindex="-1">
-        <p>${esc(message)}</p>
+      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${more ? ' aria-describedby="fe-yesno-n"' : ""} tabindex="-1">
+        <div class="fe-yesno-head"><span class="fe-dlg-tile" style="--tone:var(${danger ? "--tone-danger" : "--ac"})" aria-hidden="true">${icon3}</span>
+          <div><b id="fe-yesno-t">${esc(title2)}</b>${more ? `<p id="fe-yesno-n">${esc(more)}</p>` : ""}</div></div>
         <div class="fe-yesno-acts">
-          <button type="button" class="btn" data-a="no">${esc(no)}</button>
-          <button type="button" class="btn" data-variant="solid" data-tone="danger" data-a="yes">${esc(yes)}</button>
+          <button type="button" class="btn" data-a="no">${UI_ICON.close}Cancel</button>
+          <button type="button" class="btn" data-variant="solid"${danger ? ' data-tone="danger"' : ""} data-a="yes">${icon3}${esc(yes)}</button>
         </div>
       </div>`;
       (document.getElementById("fe") ?? document.body).append(root2);
@@ -16620,7 +16750,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     addBtn.className = "btn";
     addBtn.hidden = true;
     function drawAdd() {
-      addBtn.title = picking ? "Put the comment here (\u21B5)" : "Comment on the selection (c)";
+      addBtn.toggleAttribute("data-picking", !!picking);
+      addBtn.title = picking ? "Put the comment here (\u21B5)" : "Comment on the selection";
       addBtn.innerHTML = picking ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
     }
     drawAdd();
@@ -16887,7 +17018,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
         if (a === "del") {
           const thread = active;
-          void askYesNo("Delete this comment? This cannot be undone.", "Delete").then((yes) => {
+          void askYesNo({ title: "Delete comment?", yes: "Delete comment", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
             if (yes) void write3([{ op: "delete", thread, comment: v }], "Delete");
           });
           return;
@@ -18306,7 +18437,7 @@ and ${diags.length - 12} more` : "");
       return !isDirty();
     };
     const close = async () => {
-      if (!await settle2() && !await (host3.confirm ?? ((m) => Promise.resolve(confirm(m))))("Your last changes are not saved. Leave anyway?", "Leave without saving")) return;
+      if (!await settle2() && !await (host3.confirm ?? askYesNo)({ title: "Leave without saving?", note: "Your last changes will be lost.", yes: "Leave without saving", icon: UI_ICON.edit, danger: true })) return;
       clearTimeout(timer3);
       clearTimeout(retryTimer);
       ends.abort();
@@ -18805,7 +18936,7 @@ and ${diags.length - 12} more` : "");
   var COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
   <header class="bar" data-inset><h3 class="sect" data-level="panel">Comments</h3><span class="fe-cm-grow"></span>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="pick" title="Pick a spot to comment on" aria-label="Pick a spot">${UI_ICON.pickText}</button>
-    <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments (\u21E7C)" aria-label="Hide comments">${UI_ICON.close}</button></header>
+    <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments" aria-label="Hide comments">${UI_ICON.close}</button></header>
   <div class="fe-cm-host"></div>${PANE_EDGE}</aside>`;
   function mountPreviewComments(o) {
     const btn2 = document.getElementById("fe-ql-cm"), n = btn2.querySelector(".fe-cm-btn-n");
@@ -19168,10 +19299,10 @@ and ${diags.length - 12} more` : "");
     <span id="fe-ql-at"></span>
     <button id="fe-ql-next" class="btn" data-icon title="Next file (\u2193)" aria-label="Next file">${UI_ICON.next}</button>
   </span>`;
-  var LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder (l)" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
+  var LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
   var FILES_NAV = `<nav id="fe-ql-files" aria-label="Files in this folder" hidden>
     <form class="fe-qf-top">
-      <input type="search" id="fe-qf-q" class="tb" data-lead="search" placeholder="Find" spellcheck="false" autocomplete="off" title="Find by name, subfolders too (/)" aria-label="Find a file">
+      <input type="search" id="fe-qf-q" class="tb" data-lead="search" placeholder="Find" spellcheck="false" autocomplete="off" title="Find by name, subfolders too" aria-label="Find a file">
       <button type="button" id="fe-qf-sort" class="btn" data-icon title="Sort" aria-label="Sort" aria-haspopup="menu">${SORT_ICON}</button>
       <button type="button" id="fe-qf-type" class="btn" data-icon title="Kind of file" aria-label="Kind of file" aria-haspopup="menu">${FILTER_ICON}</button>
     </form>
@@ -19478,8 +19609,8 @@ and ${diags.length - 12} more` : "");
         <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
-        <button id="fe-ql-go" class="btn" data-icon title="Open in this tab (Enter)" aria-label="Open in this tab">${UI_ICON.files}</button>
-        <button id="fe-ql-tab" class="btn" data-icon title="Keep as a strip tab (t)" aria-label="Keep as a strip tab">${UI_ICON.tab}</button>
+        <button id="fe-ql-go" class="btn" data-icon title="Open in this tab" aria-label="Open in this tab">${UI_ICON.files}</button>
+        <button id="fe-ql-tab" class="btn" data-icon title="Keep as a tab" aria-label="Keep as a strip tab">${UI_ICON.tab}</button>
         <span id="fe-ql-app-group">
           <span class="bar-sep" aria-hidden="true"></span>
           ${openSplitHtml('id="fe-ql-app"', 'id="fe-ql-app-more"')}
@@ -19488,7 +19619,7 @@ and ${diags.length - 12} more` : "");
         <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         ${COMMENTS_BTN}
-        <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file (a)" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
+        <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         ${SIZE_BTN("fe-ql-size")}
         <button id="fe-ql-dock" class="btn" data-icon title="Dock the preview to the side">
@@ -23179,7 +23310,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ${context}
     ${c.prompts?.length ? `<ol class="fe-dp-cap-lines">${linesHtml(c, [], 0, null)}</ol>` : ""}
     ${files2 ? `<div class="fe-dp-cap-tools">
-      ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record (r)">${UI_ICON.mic}<span>Record</span></button>
+      ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record">${UI_ICON.mic}<span>Record</span></button>
       <span class="fe-dp-cap-live" hidden><i></i><span class="fe-dp-cap-time">0:00</span></span>` : ""}
       <button type="button" class="btn" data-variant="outline" data-cap="attach" title="Pick files, or drop or paste them here">${UI_ICON.attach}<span>Attach</span></button>
       <input type="file" multiple hidden data-cap-files${pick ? ` accept="${pick}"` : ""}>
@@ -23213,7 +23344,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
   </div>
   <div class="fe-dp-notefoot">
-    <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
+    <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : "";
   var labelHtml = (label) => {
     const { key, rest } = choiceParts(label);
@@ -23269,7 +23400,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       <h3 class="fe-dp-q">${esc(x2.title || x2.id)}</h3>
       ${x2.prio ? `<span class="badge fe-dp-prio" data-prio="${esc(x2.prio.toLowerCase())}">${esc(x2.prio)}</span>` : ""}
       ${twins(pics) ? toneHtml() : ""}
-      <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: "Agree with this as drafted (a)", label: `Agree with ${x2.id}`, checked: true, small: true, cls: "fe-dp-agree-sw" })}</label>
+      <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: "Agree with this as drafted", label: `Agree with ${x2.id}`, checked: true, small: true, cls: "fe-dp-agree-sw" })}</label>
     </header>
     ${x2.read ? clampHtml(md(x2.read, base5), 4) : ""}
     ${x2.pre ? preHtml(x2.pre, base5) : ""}
@@ -24239,7 +24370,7 @@ ${added}`;
         btn2.innerHTML = on ? `${UI_ICON.stop}<span>Stop</span>` : `${UI_ICON.mic}<span>${again ? "Redo" : "Record"}${line2 === null ? "" : ` line ${line2 + 1}`}</span>`;
         btn2.toggleAttribute("data-live", on);
         btn2.disabled = done;
-        btn2.title = done ? "Every line has a take" : on ? "Stop and save (r)" : "Record (r)";
+        btn2.title = done ? "Every line has a take" : on ? "Stop and save" : "Record";
         part(b, ".fe-dp-cap-live").hidden = !on;
         part(b, ".fe-dp-cap-mic").hidden = !mics.length;
         if (!mics.length) return;
@@ -24526,7 +24657,7 @@ ${more}` : more;
   }
 
   // src/dp-speak.ts
-  var speakBtnHtml = () => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers (v)" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
+  var speakBtnHtml = () => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
   var saidHtml = () => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
   function wireSpeak(cfg, box2, host3) {
     const btn2 = box2.querySelector("#fe-dp-speak"), card5 = box2.querySelector("#fe-dp-said");
@@ -24539,7 +24670,7 @@ ${more}` : more;
       btn2.dataset.state = s;
       btn2.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : "Speak"}</span>`;
       btn2.setAttribute("aria-busy", String(s === "writing" || s === "filling" || s === "starting"));
-      btn2.title = s === "listening" ? "Stop and fill in (v)" : "Say your answers (v)";
+      btn2.title = s === "listening" ? "Stop and fill in" : "Say your answers";
     };
     const shut = () => {
       card5.hidden = true;
@@ -24636,9 +24767,9 @@ ${more}` : more;
   var DOWN = /* @__PURE__ */ new Set(["unavailable", "dp_unavailable"]);
   var codeOf2 = (e) => e?.code ?? "";
   var answerBarHtml = () => `<span class="fe-dp-bar-end">
-  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer (p)">${UI_ICON.eye}Answer</button>
-  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer (c)">${UI_ICON.copy}<span>Copy</span></button>
-  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent (s or \u2318\u21A9)">${UI_ICON.send}Submit</button></span>`;
+  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer">${UI_ICON.eye}Answer</button>
+  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer">${UI_ICON.copy}<span>Copy</span></button>
+  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent">${UI_ICON.send}Submit</button></span>`;
   var answerPanelHtml = () => `
   <section class="card fe-dp-answer" id="fe-dp-answer" hidden aria-label="The answer as it will be sent">
     <p class="notice" id="fe-dp-answer-note" hidden></p>
@@ -24665,7 +24796,7 @@ ${more}` : more;
       copyBtn.querySelector("span").textContent = p.flagged ? `Copy (${p.flagged})` : "Copy";
       submitBtn.innerHTML = UI_ICON.send + (sent2 ? "Replace answer" : "Submit");
       submitBtn.disabled = mode !== "gcc" || busy2;
-      submitBtn.title = mode === "outside" ? "This page is not in gcc's registry, so it cannot be sent; Copy gives the picks line" : mode === "down" ? "gcc cannot be reached, so nothing can be sent; Copy gives the picks line" : sent2 ? "Send a new answer in place of the one already sent (s or \u2318\u21A9)" : "Send the answer to the agent that asked (s or \u2318\u21A9)";
+      submitBtn.title = mode === "outside" ? "This page is not in gcc's registry, so it cannot be sent; Copy gives the picks line" : mode === "down" ? "gcc cannot be reached, so nothing can be sent; Copy gives the picks line" : sent2 ? "Send a new answer in place of the one already sent" : "Send the answer to the agent that asked";
     };
     const compose = () => {
       const mine2 = ++seq2;
@@ -24785,7 +24916,7 @@ ${more}` : more;
         busy2 = false;
         paintButtons();
       });
-      if (!whole && !await askYesNo("Something in a box is not saved. Submit without it?", "Submit")) return;
+      if (!whole && !await askYesNo({ title: "Submit without it?", note: "Something in a box is not saved.", yes: "Submit", icon: UI_ICON.send })) return;
       if (mode !== "gcc" || !slug) {
         const ok = await copyToClipboard(text2);
         showPanel(true);
@@ -24793,7 +24924,7 @@ ${more}` : more;
         return;
       }
       const replace = !!sent2;
-      if (replace && !await askYesNo("Replace the answer you already sent? The agent is told again.", "Replace")) return;
+      if (replace && !await askYesNo({ title: "Replace answer?", note: "The agent is told again.", yes: "Replace answer", icon: UI_ICON.send })) return;
       busy2 = true;
       paintButtons();
       try {
@@ -24870,11 +25001,11 @@ ${more}` : more;
     <div class="bar fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
-      <span class="fe-dp-bar-tools"><button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.docTabs}</button>
-      ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}</button>` : ""}
-      <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size (- =)">${UI_ICON.size}</button>
+      <span class="fe-dp-bar-tools"><button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time">${UI_ICON.docTabs}</button>
+      ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card">${UI_ICON.notes}</button>` : ""}
+      <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size">${UI_ICON.size}</button>
       <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
-      <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted">${UI_ICON.pin}</button>
       <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button></span>
       <span class="fe-dp-bar-gap"></span>${speakBtnHtml()}${answerBarHtml()}
     </div>
@@ -24906,10 +25037,10 @@ ${more}` : more;
       box2.innerHTML = `<div class="fe-dp-layout">
         <div class="fe-dp-col">${headHtml(cfg, base5)}<div id="fe-dp-body">${bodyHtml2(cfg, base5)}</div></div>
         <aside class="fe-dp-side">
-          <button type="button" class="btn fe-dp-step" data-size="sm" id="fe-dp-prev" title="Previous card (k)">${UI_ICON.prev}Back</button>
+          <button type="button" class="btn fe-dp-step" data-size="sm" id="fe-dp-prev" title="Previous card">${UI_ICON.prev}Back</button>
           ${outlineHtml(outlineItems(cfg), "On this page")}
           <span class="fe-dp-step" id="fe-dp-at" aria-live="polite"></span>
-          <button type="button" class="btn fe-dp-step" data-size="sm" data-variant="outline" id="fe-dp-next" title="Next card (j)"><span>Next</span>${UI_ICON.next}</button>
+          <button type="button" class="btn fe-dp-step" data-size="sm" data-variant="outline" id="fe-dp-next" title="Next card"><span>Next</span>${UI_ICON.next}</button>
         </aside>
       </div>`;
       if (cfg.accent) box2.style.setProperty("--ac", cfg.accent);
@@ -25122,7 +25253,7 @@ ${more}` : more;
       box2.classList.toggle("one", on);
       const btn2 = box2.querySelector("#fe-dp-one");
       btn2.setAttribute("aria-pressed", String(on));
-      btn2.title = on ? "Every card in a list (o)" : "One card at a time (o)";
+      btn2.title = on ? "Every card in a list" : "One card at a time";
       const g = current5?.closest("details");
       if (on && g && !g.open) g.open = true;
       paintStep();
@@ -25156,7 +25287,7 @@ ${more}` : more;
     box2.querySelector("#fe-dp-notes")?.addEventListener("click", () => allNotes(!notesOn.get()));
     box2.querySelector("#fe-dp-flagged").addEventListener("click", () => flaggedOnly(!box2.classList.contains("flagged-only")));
     box2.querySelector("#fe-dp-reset").addEventListener("click", async () => {
-      if (!await askYesNo("Put every answer back as drafted? Your picks and notes on this page are cleared.", "Clear my answers")) return;
+      if (!await askYesNo({ title: "Clear answers?", note: "Your picks and notes go back to the draft.", yes: "Clear answers", icon: UI_ICON.reset, danger: true })) return;
       state2 = draftedState(cfg);
       saved.set(null);
       editedAt.set(Date.now());
@@ -26611,7 +26742,7 @@ ${more}` : more;
   var TONE2 = { check: "needs", open: "waiting", done: "done" };
   var LABEL = { check: "to check", open: "open", done: "done" };
   var ORDER2 = ["check", "open", "done"];
-  var shown = /* @__PURE__ */ new Set();
+  var shown2 = /* @__PURE__ */ new Set();
   var words2 = "";
   var opened2 = /* @__PURE__ */ new Set();
   var form = { open: false, focused: false, caret: 0 };
@@ -26851,7 +26982,7 @@ ${i3.text}`;
     const count3 = (s) => items.filter((i3) => i3.state === s).length;
     const bar2 = document.createElement("div");
     bar2.className = "fe-dir-sum fe-fb-bar";
-    bar2.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count3(s), label: LABEL[s] })), "", [...shown].map((s) => TONE2[s]))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter feedback" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
+    bar2.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count3(s), label: LABEL[s] })), "", [...shown2].map((s) => TONE2[s]))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter feedback" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback">${UI_ICON.add}New</button>`;
     const title2 = root2.querySelector(":scope > h1, :scope > h2");
     if (title2 && !root2.querySelector("h3")?.compareDocumentPosition(title2)) title2.after(bar2);
     else if (title2) title2.after(bar2);
@@ -26901,7 +27032,7 @@ ${i3.text}`;
       const w = words2.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       for (const [it, li2] of els2) {
-        const hit = (!shown.size || shown.has(it.state)) && w.every((x2) => `${it.topic} ${li2.textContent}`.toLowerCase().includes(x2));
+        const hit = (!shown2.size || shown2.has(it.state)) && w.every((x2) => `${it.topic} ${li2.textContent}`.toLowerCase().includes(x2));
         li2.hidden = !hit;
         if (hit) n++;
       }
@@ -26917,15 +27048,15 @@ ${i3.text}`;
         for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2.querySelector(".fe-fb")) held3.push(x2);
         h.hidden = held3.length > 0 && held3.every((x2) => x2.hidden);
       }
-      bar2.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown].some((s) => TONE2[s] === c.dataset.state))));
-      status.textContent = shown.size || w.length ? `${n} of ${items.length}` : `${count3("done")} of ${items.length} done`;
+      bar2.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown2].some((s) => TONE2[s] === c.dataset.state))));
+      status.textContent = shown2.size || w.length ? `${n} of ${items.length}` : `${count3("done")} of ${items.length} done`;
     };
     bar2.addEventListener("click", (e) => {
       const c = e.target.closest(".fe-dv-chip");
       if (c) {
         const s = ORDER2.find((x2) => TONE2[x2] === c.dataset.state);
-        if (shown.has(s)) shown.delete(s);
-        else shown.add(s);
+        if (shown2.has(s)) shown2.delete(s);
+        else shown2.add(s);
         paint3();
       } else if (e.target.closest(".fe-fb-new")) {
         form.open = !form.open;
@@ -27402,7 +27533,6 @@ ${i3.text}`;
       ta.dispatchEvent(new Event("input", { bubbles: true }));
     }
   }
-  var talkKey = () => currentKeys("talk")[0] ?? "";
   function initVoiceBoxes(root2, toast) {
     const btn2 = document.createElement("button");
     btn2.type = "button";
@@ -27424,7 +27554,7 @@ ${i3.text}`;
       btn2.dataset.state = state2;
       btn2.toggleAttribute("data-icon", state2 === "off" || state2 === "starting");
       btn2.setAttribute("aria-busy", String(state2 === "writing"));
-      btn2.title = state2 === "off" ? `Talk (${talkKey()})` : state2 === "writing" ? "Writing it down" : `Stop and write it (${talkKey()})`;
+      btn2.title = state2 === "off" ? "Talk" : state2 === "writing" ? "Writing it down" : "Stop and write it";
       btn2.setAttribute("aria-label", btn2.title);
       btn2.firstElementChild.outerHTML = state2 === "listening" ? UI_ICON.stop : UI_ICON.mic;
       say2.textContent = state2 === "listening" ? "0:00" : "";
@@ -27635,7 +27765,9 @@ ${i3.text}`;
       const none2 = !ta.value.trim();
       box2.querySelectorAll("[data-to]").forEach((b) => {
         b.disabled = none2;
-        b.dataset.variant = !none2 && b.dataset.to === meant?.to ? "solid" : "outline";
+        const on2 = !none2 && b.dataset.to === meant?.to;
+        b.dataset.variant = on2 ? "solid" : "outline";
+        b.title = PLACES.find((p) => p.to === b.dataset.to).title + (on2 ? " (\u2318\u21A9)" : "");
       });
       when2.hidden = none2 || !meant?.at || meant.to !== "note";
       if (meant?.at) when2.querySelector("span").textContent = `Remind me ${ringAt(meant.at)}`;
@@ -27644,7 +27776,7 @@ ${i3.text}`;
       box2.dataset.state = s;
       mic2.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : ta.value.trim() ? "Say more" : "Talk"}</span>`;
       mic2.setAttribute("aria-busy", String(s === "writing" || s === "starting"));
-      mic2.title = s === "listening" ? `Stop (${talkKey()})` : `Talk (${talkKey()})`;
+      mic2.title = s === "listening" ? "Stop" : "Talk";
       if (s !== "listening") live3.style.removeProperty("--lv");
       if (s === "off") {
         on = null;
@@ -27952,8 +28084,12 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
 #fe-page:focus{outline:none}
 .fe-tab-menu{max-height:calc(100vh - var(--sp-9));overflow-y:auto}
 .fe-yesno-box{position:relative;z-index:1;width:min(420px,calc(100vw - var(--sp-9)));padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-5);outline:none}
-.fe-yesno-box p{margin:0;color:var(--tx)}
-.fe-yesno-acts{display:flex;justify-content:flex-end;gap:var(--sp-4)}
+/* The title leads with what will happen, as an icon. Its line sits under the words, not under the icon. */
+.fe-yesno-head{display:flex;gap:var(--sp-4)}
+.fe-yesno-head>div{min-width:0;padding-top:var(--sp-1);overflow-wrap:anywhere;color:var(--tx)}
+.fe-yesno-head b{font-weight:600}
+.fe-yesno-head p{margin:var(--sp-1) 0 0;color:var(--mt)}
+.fe-yesno-acts{display:flex;justify-content:flex-end;gap:var(--sp-3)}
 #fe-ed-conflict.flash{outline:2px solid var(--nc-red)}
 #fe-ed-diff{max-height:40%;overflow:auto;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd);background:var(--s1);font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5}
 .fe-col-line{box-shadow:inset -2px 0 0 var(--ac)}
@@ -30260,6 +30396,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ref:hover code,.tok-str>.fe-ref:hover{color:var(--ac)}
 .fe-ref-card{width:380px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.45}
 .fe-ref-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.fe-ref-kind{flex:none;display:grid;justify-items:center;min-width:24px}
+.fe-ref-kind svg{width:var(--ctl-xs);height:var(--ctl-xs)}
+.fe-ref-kind small{font-size:calc(var(--fs-xs) * .84);line-height:1.2;color:var(--dm)}
 .fe-ref-name{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ref-do{display:inline-flex;gap:var(--sp-1);margin-left:auto;flex:none}
 .fe-ref-lead{margin:0 0 var(--sp-3);color:var(--tx)}
@@ -34929,12 +35068,12 @@ ${d.message}` : d.message;
         <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
         <button id="fe-fp-export" class="btn" title="Save or copy in another format" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
         <span class="fe-bar-end">
-        <span id="fe-ff" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
+        <span id="fe-ff" title="Find \xB7 \u21A9 next, \u21E7\u21A9 previous">
           ${GLYPH.find}
-          <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
+          <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find \xB7 \u21A9 next, \u21E7\u21A9 previous">
           <span id="fe-ff-n" aria-live="polite"></span>
-          <button id="fe-ff-prev" class="btn" data-icon data-size="xs" title="Previous match (Shift+Enter)" disabled>${GLYPH.prev}</button>
-          <button id="fe-ff-next" class="btn" data-icon data-size="xs" title="Next match (Enter)" disabled>${GLYPH.next}</button>
+          <button id="fe-ff-prev" class="btn" data-icon data-size="xs" title="Previous match (\u21E7\u21A9)" disabled>${GLYPH.prev}</button>
+          <button id="fe-ff-next" class="btn" data-icon data-size="xs" title="Next match (\u21A9)" disabled>${GLYPH.next}</button>
         </span>
         <span class="fe-fp-panes">
           <button id="fe-fp-toc" class="btn" data-icon title="On this page: the headings" aria-label="On this page" hidden>${UI_ICON.contents}</button>
@@ -35325,7 +35464,6 @@ ${d.message}` : d.message;
         href,
         doc,
         startAt: () => readingAt,
-        confirm: askYesNo,
         status,
         notify: (msg) => toast(msg, 5e3),
         allowed: () => !!rootNow(),
@@ -36087,7 +36225,7 @@ ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB
       return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico2}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
-      ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
+      ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close">${UI_ICON.close}</button>`}
     </a>`;
     }
     const pinSizes = new ResizeObserver(() => pinLeft());
@@ -36143,7 +36281,7 @@ ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB
       if (!here2 && !homeMode) {
         const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}
-Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
+Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close">${UI_ICON.close}</button></a>`);
       }
       el3.innerHTML = rows2.join("");
       pinLeft();
@@ -37771,7 +37909,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function itemActions(e, rawPath) {
     if (e.isParent) return "";
     const dPath = esc(fullPath(rawPath, e)), dName = esc(e.name);
-    const pvBtn = canPreview(e) ? `<button class="btn fe-act-btn fe-act-pv" data-icon data-size="sm" data-variant="surface" title="Preview (Space)" data-pv="${dName}">
+    const pvBtn = canPreview(e) ? `<button class="btn fe-act-btn fe-act-pv" data-icon data-size="sm" data-variant="surface" title="Preview" data-pv="${dName}">
         ${GLYPH.eye}
       </button>` : "";
     return `<span class="fe-acts" data-path="${dPath}" data-name="${dName}">
@@ -39393,17 +39531,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
     </button>
-    <button id="fe-talk-btn" class="btn" data-icon title="Talk: a note, a question, a search" aria-label="Talk">${UI_ICON.mic}</button>
-    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <button id="fe-talk-btn" class="btn" data-icon title="Talk: note, question or search" aria-label="Talk">${UI_ICON.mic}</button>
+    <button id="fe-bug-btn" class="btn" data-icon title="File feedback \xB7 pictures too" aria-label="File feedback">${UI_ICON.bug}</button>
     <span class="bar-sep" aria-hidden="true"></span>
     <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
       ${withId(UI_ICON.appearance, "fe-sun")}
       ${withId(line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), "fe-moon")}
     </button>
-    <button id="fe-help-btn" class="btn" data-icon title="Help (?)">
+    <button id="fe-help-btn" class="btn" data-icon title="Help">
       ${PI.help}
     </button>
-    <button id="fe-settings-btn" class="btn" data-icon title="Settings (press ,), theme, views, terminal, icon rules">
+    <button id="fe-settings-btn" class="btn" data-icon title="Settings">
       ${PI.gear}
     </button>
   </div>
@@ -39439,7 +39577,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       </div>
       <div class="fe-lens" id="fe-lens-notes" data-lens="notes" role="tabpanel" aria-labelledby="fe-rail-notes" hidden>
       <div class="bar fe-lens-tools" data-inset>
-        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note (n)" aria-label="New note">${UI_ICON.add}</button>
+        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note" aria-label="New note">${UI_ICON.add}</button>
         <a id="fe-notes-root" class="btn fe-lens-ib" data-icon title="Open the notes folder" aria-label="Open the notes folder">${UI_ICON.folderOpen}</a>
         <button id="fe-nt-trash" class="btn fe-lens-ib" data-icon aria-pressed="false" title="Trash: notes you deleted" aria-label="Trash: notes you deleted">${UI_ICON.trash}</button>
       </div>
@@ -39686,7 +39824,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   async function moveToTrash(app2, listing, list4) {
     const { ls } = listing, going = list4.filter(canTrash);
     if (!going.length) return;
-    if ((going.length > 1 || going[0].isDir || going[0].isHidden) && !await askYesNo(`Move ${named(going)} to the Trash?`, "Move to Trash")) return;
+    if ((going.length > 1 || going[0].isDir || going[0].isHidden) && !await askYesNo({ title: `Move ${named(going)} to Trash?`, yes: "Move to Trash", icon: UI_ICON.trash, danger: true })) return;
     const root2 = app2.folderPath.replace(/(.)\/+$/, "$1");
     const pathOf2 = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(app2.rawPath, en);
     try {
@@ -40318,7 +40456,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return parts2.join(" ").toLowerCase();
   }
   var hasAll = (hay, ws) => ws.every((w) => hay.includes(w));
-  function nameOf3(unit, cardTitle2) {
+  function nameOf4(unit, cardTitle2) {
     const l = unit.querySelector(".fe-set-l")?.textContent?.trim();
     return l || cardTitle2;
   }
@@ -40396,7 +40534,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             if (ok) {
               shown3++;
               marked4.push(u);
-              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf3(u, title2), el: u });
+              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
             }
           }
           group.classList.toggle("fe-sr-miss", !shown3);
@@ -40575,129 +40713,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return null;
   }
   var allRoots = () => list3.map((a) => a.root).join(", ");
-
-  // src/tooltip.ts
-  var DELAY = 350;
-  function tipParts(text2, keys2 = []) {
-    let t = text2;
-    if (!keys2.length) {
-      const m = t.match(/\s*\(((?:[⌘⇧⌥⌃]+)?(?:↵|↩|Esc|Space|Tab|[A-Za-z0-9,./[\]`]))\)\s*$/);
-      if (m) {
-        keys2 = [m[1]];
-        t = t.slice(0, m.index);
-      }
-    }
-    for (const k of keys2) {
-      const q2 = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      t = t.replace(new RegExp(`\\s*\\((?:press\\s+)?${q2}\\)`, "g"), "");
-    }
-    const nl = t.indexOf("\n");
-    if (nl >= 0) return { title: t.slice(0, nl).trim(), sub: t.slice(nl + 1).trim(), keys: keys2 };
-    const dot2 = t.indexOf(" \xB7 ");
-    if (dot2 >= 0) return { title: t.slice(0, dot2).trim(), sub: t.slice(dot2 + 3).trim(), keys: keys2 };
-    const comma = t.indexOf(", ");
-    if (comma > 0 && t.slice(0, comma).split(" ").length <= 3) return { title: t.slice(0, comma).trim(), sub: t.slice(comma + 2).trim(), keys: keys2 };
-    return { title: t.trim(), sub: "", keys: keys2 };
-  }
-  var keysFor = () => [];
-  function setTooltipKeys(fn) {
-    keysFor = fn;
-  }
-  var nameOf4 = (k) => k;
-  function setTooltipKeyNames(fn) {
-    nameOf4 = fn;
-  }
-  var shown2 = true;
-  function setTooltips(on) {
-    shown2 = on;
-  }
-  function initTooltips(root2) {
-    const tip = document.createElement("div");
-    tip.id = "fe-hint";
-    tip.setAttribute("role", "tooltip");
-    root2.appendChild(tip);
-    let target = null;
-    let lifted = "";
-    let labelled = false;
-    let timer3 = 0, watch2 = 0;
-    function hide() {
-      clearTimeout(timer3);
-      clearInterval(watch2);
-      tip.classList.remove("on");
-      if (target && lifted && !target.hasAttribute("title")) target.setAttribute("title", lifted);
-      if (target && labelled) target.removeAttribute("aria-label");
-      target = null;
-      lifted = "";
-      labelled = false;
-    }
-    function place2() {
-      if (!target) return;
-      const r = target.getBoundingClientRect();
-      const t = tip.getBoundingClientRect();
-      let top2 = r.bottom + 6;
-      if (top2 + t.height > innerHeight - 4) top2 = r.top - t.height - 6;
-      const anchor = target.closest(".fe-tab") || target.dataset.tip === "problem" ? r.left : r.left + r.width / 2 - t.width / 2;
-      const left = Math.min(Math.max(4, anchor), innerWidth - t.width - 4);
-      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
-    }
-    root2.addEventListener("pointerover", (e) => {
-      if (e.pointerType === "touch") return;
-      const el3 = e.target.closest("[title]");
-      if (!el3 || el3 === target || !root2.contains(el3)) return;
-      hide();
-      const text2 = el3.getAttribute("title")?.trim();
-      if (!text2) return;
-      if (text2 === el3.textContent?.trim() && el3.scrollWidth <= el3.clientWidth) return;
-      target = el3;
-      lifted = text2;
-      el3.removeAttribute("title");
-      if (!el3.hasAttribute("aria-label")) {
-        el3.setAttribute("aria-label", text2);
-        labelled = true;
-      }
-      timer3 = window.setTimeout(() => {
-        if (target !== el3 || !shown2) return;
-        const gone = () => !el3.getClientRects().length;
-        if (gone()) {
-          hide();
-          return;
-        }
-        watch2 = window.setInterval(() => {
-          if (gone()) hide();
-        }, 200);
-        if (el3.dataset.tip === "problem") {
-          const err = el3.classList.contains("err");
-          const msgs = text2.split("\n").map((m) => m.replace(/^Line \d+:\s*/, ""));
-          tip.className = `rich problem ${err ? "err" : "warn"}`;
-          tip.innerHTML = `<span class="fe-hint-h"><b>${err ? "Error" : "Warning"}</b>${el3.dataset.line ? `<span class="fe-hint-ln">line ${esc(el3.dataset.line)}</span>` : ""}</span>` + msgs.map((m) => `<span class="fe-hint-s">${esc(m)}</span>`).join("");
-          raise(tip);
-          tip.classList.add("on");
-          place2();
-          return;
-        }
-        const keys2 = keysFor(el3);
-        const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
-        if (keys2.length || icon3) {
-          const p = tipParts(text2, keys2);
-          if (!keys2.length) p.keys = p.keys.map(nameOf4).filter(Boolean);
-          tip.className = "rich";
-          tip.innerHTML = `<span class="fe-hint-h">${icon3 ? icon3.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
-        } else {
-          tip.className = "";
-          tip.textContent = text2;
-        }
-        raise(tip);
-        tip.classList.add("on");
-        place2();
-      }, DELAY);
-    });
-    root2.addEventListener("pointerout", (e) => {
-      if (target && !target.contains(e.relatedTarget)) hide();
-    });
-    root2.addEventListener("pointerdown", hide, true);
-    root2.addEventListener("scroll", hide, true);
-    document.addEventListener("keydown", hide, true);
-  }
 
   // src/focus-nav.ts
   var visible = (x2) => !!x2 && x2.checkVisibility();
@@ -41065,7 +41080,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       run: () => app2.strip.go(r.path),
       runAlt: () => app2.strip.open(r.path, true)
     })));
-    setTooltipKeys((x2) => rowOfButton(x2)?.keys ?? []);
     fe.addEventListener("click", (e) => {
       const b = e.isTrusted ? e.target.closest?.('button, [role="radio"], [role="tab"]') : null;
       if (!b || b.closest('[role="dialog"], .fe-dlg, [id^="fe-st"]')) return;
@@ -42446,7 +42460,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : ""
       ].join("");
       const marked4 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
-      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${esc(noteName(n))}</span>${tags2}${marked4}</span>${pin}`;
+      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags2}${marked4}</span>${pin}`;
     }
     const noteName = (n) => n.title || noteTitle(n.rel);
     const notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
@@ -43506,7 +43520,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       if (!row4) return;
       const subject = row4.dataset.subject, id = row4.dataset.chat;
       if (t.closest(".fe-ask-h-del")) {
-        void askYesNo("Delete this chat? This cannot be undone.", "Delete").then((yes) => {
+        void askYesNo({ title: "Delete chat?", yes: "Delete chat", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
           if (!yes) return;
           deleteChat(subject, id);
           p.changed(subject, id, "deleted");
@@ -44315,7 +44329,7 @@ ${rows2.join("\n")}`, name: name2 };
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
-        <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat (q)">${UI_ICON.quote}</button>
+        <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat">${UI_ICON.quote}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="other" title="Ask another model to check this answer">${UI_ICON.opinion}</button></span></div>`;
       thread.appendChild(turn);
       syncEmpty();
@@ -44793,7 +44807,7 @@ ${rows2.join("\n")}`, name: name2 };
     const blkBar = document.createElement("div");
     blkBar.className = "fe-ask-blk";
     blkBar.hidden = true;
-    blkBar.innerHTML = `<button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this part">${UI_ICON.copy}</button><button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this part into a chat (q)">${UI_ICON.quote}</button>`;
+    blkBar.innerHTML = `<button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this part">${UI_ICON.copy}</button><button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this part into a chat">${UI_ICON.quote}</button>`;
     thread.prepend(blkBar);
     let hoverBlock = null;
     let hoverTurn = null;
@@ -44908,7 +44922,7 @@ ${rows2.join("\n")}`, name: name2 };
         if (i3 === 0) void copyToClipboard(chatMarkdown(chatSubject(), turns, title2())).then((ok) => app2.toast(ok ? "Chat copied" : "Copy failed"));
         else if (i3 === 1) saveToNotes(chatMarkdown(chatSubject(), turns, title2()), title2() ?? turns[0].q);
         else if (i3 === 2) rename();
-        else void askYesNo("Delete this chat? This cannot be undone.", "Delete").then((yes) => {
+        else void askYesNo({ title: "Delete chat?", yes: "Delete chat", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
           if (yes) {
             cancel?.();
             deleteChat(key, chatId);
@@ -47076,7 +47090,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       const taken = await inUse(name2);
-      if (taken && !await askYesNo(`"${name2}" is already a tag on ${taken} ${taken === 1 ? "item" : "items"}. Merge "${tag}" into it? This cannot be undone.`, "Merge tags")) {
+      if (taken && !await askYesNo({ title: `Merge "${tag}" into "${name2}"?`, note: `"${name2}" is already on ${taken} ${taken === 1 ? "item" : "items"}.`, yes: "Merge tags", icon: UI_ICON.tag, danger: true, lasting: true })) {
         await draw3();
         return;
       }
@@ -47973,6 +47987,7 @@ ${rows2.join("\n")}`, name: name2 };
       return none2;
     }
   }
+  var kindHtml = (icon3, word4) => `<span class="fe-ref-kind">${icon3}<small>${esc(word4)}</small></span>`;
   var facts = /* @__PURE__ */ new Map();
   var cardBtn = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-size="xs" data-${act3} title="${title2}" aria-label="${title2}">${icon3}</button>`;
   var POINTS = 4;
@@ -47993,7 +48008,7 @@ ${rows2.join("\n")}`, name: name2 };
     const el3 = document.createElement("div");
     el3.className = "fe-ctx fe-ref-card";
     const inPage = !!link?.closest(".fe-md") && !link.closest(".fe-peek");
-    const head = (name2) => `<div class="fe-ref-head"><span class="badge" data-size="sm">${esc(o.badge)}</span><span class="fe-ref-name">${esc(name2)}</span><span class="fe-ref-do">${inPage ? cardBtn("here", UI_ICON.expand, "Open here") : ""}${cardBtn("keep", UI_ICON.pin, "Keep open")}</span></div>`;
+    const head = (name2) => `<div class="fe-ref-head">${kindHtml(icoPath(o.path), o.badge)}<span class="fe-ref-name">${esc(name2)}</span><span class="fe-ref-do">${inPage ? cardBtn("here", UI_ICON.expand, "Open here") : ""}${cardBtn("keep", UI_ICON.pin, "Keep open")}</span></div>`;
     const draw3 = (f) => {
       el3.innerHTML = head(f.name ?? o.name) + (o.picture ? `<img class="fe-ref-pic" src="${esc(o.url)}" alt="">` : "") + cardBody(f) + `<div class="fe-ref-foot">${esc(o.foot ?? o.name)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
     };
@@ -48028,7 +48043,7 @@ ${rows2.join("\n")}`, name: name2 };
     el3.className = "fe-ctx fe-ref-card";
     const shown3 = entries.filter((e) => !e.isParent && !e.isHidden).sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name, void 0, { numeric: true }));
     const more = shown3.length - ENTRIES;
-    el3.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${esc(badge2)}</span><span class="fe-ref-name">${esc(name2)}</span></div><div class="fe-ref-list">${shown3.slice(0, ENTRIES).map((e) => `<a class="row" href="${esc(fileHref(dir2 + e.name) + (e.isDir ? "/" : ""))}">${getIcon(e, null)}<span>${esc(e.name)}</span><small>${e.isDir ? "" : esc(fmtSize(e.rawBytes))}</small></a>`).join("") || '<p class="fe-ref-lead">Empty</p>'}</div><div class="fe-ref-foot">${esc(dir2)}${more > 0 ? ` \xB7 ${more} more` : ""}</div>`;
+    el3.innerHTML = `<div class="fe-ref-head">${kindHtml(icoFolder(), badge2)}<span class="fe-ref-name">${esc(name2)}</span></div><div class="fe-ref-list">${shown3.slice(0, ENTRIES).map((e) => `<a class="row" href="${esc(fileHref(dir2 + e.name) + (e.isDir ? "/" : ""))}">${getIcon(e, null)}<span>${esc(e.name)}</span><small>${e.isDir ? "" : esc(fmtSize(e.rawBytes))}</small></a>`).join("") || '<p class="fe-ref-lead">Empty</p>'}</div><div class="fe-ref-foot">${esc(dir2)}${more > 0 ? ` \xB7 ${more} more` : ""}</div>`;
     return el3;
   }
 
@@ -48819,12 +48834,12 @@ ${rows2.join("\n")}`, name: name2 };
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [
-    ["note", UI_ICON.add, "New note (n)"],
+    ["note", UI_ICON.add, "New note"],
     ["ask", UI_ICON.ai, "Ask about a file or folder"],
-    ["pick", UI_ICON.folderOpen, "Open a file or folder from Finder (o)"],
-    ["palette", line(LINE_ICON.apps, 16), "Command palette (\u2318K)"],
-    ["keys", UI_ICON.keyboard, "Keyboard map (?)"],
-    ["settings", line(LINE_ICON.gear, 16), "Settings (,)"]
+    ["pick", UI_ICON.folderOpen, "Open a file or folder from Finder"],
+    ["palette", line(LINE_ICON.apps, 16), "Command palette"],
+    ["keys", UI_ICON.keyboard, "Keyboard map"],
+    ["settings", line(LINE_ICON.gear, 16), "Settings"]
   ];
   var actionBtn = ([act3, icon3, title2]) => `<button type="button" class="btn" data-icon data-hp-act="${act3}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
   var linkCard = (l) => {
@@ -48861,7 +48876,7 @@ ${rows2.join("\n")}`, name: name2 };
         <datalist id="fe-hp-go-list"></datalist>
         <button type="submit" class="btn" data-icon title="Open this path here (\u21B5)" aria-label="Open this path here">${UI_ICON.next}</button>
         <button type="button" class="btn fe-hp-go-link" data-icon title="Open as a web link in a tab" aria-label="Open as a web link">${UI_ICON.link}</button>
-        <button type="button" class="btn" data-icon data-hp-act="pick" title="Choose a file or folder in Finder (o)" aria-label="Choose in Finder">${UI_ICON.folderOpen}</button>
+        <button type="button" class="btn" data-icon data-hp-act="pick" title="Choose a file or folder in Finder" aria-label="Choose in Finder">${UI_ICON.folderOpen}</button>
       </form>
       <p class="fe-hp-go-msg" role="status" hidden></p>
     </header>

@@ -155,7 +155,7 @@ function wireRecorder(shelf: Shelf, stopPlaying: () => void, redraw: (b?: Box) =
       btn.innerHTML = on ? `${UI_ICON.stop}<span>Stop</span>` : `${UI_ICON.mic}<span>${again ? 'Redo' : 'Record'}${line === null ? '' : ` line ${line + 1}`}</span>`;
       btn.toggleAttribute('data-live', on);
       btn.disabled = done;
-      btn.title = done ? 'Every line has a take' : on ? 'Stop and save (r)' : 'Record (r)';
+      btn.title = done ? 'Every line has a take' : on ? 'Stop and save' : 'Record';
       part(b, '.fe-dp-cap-live')!.hidden = !on;
       part(b, '.fe-dp-cap-mic')!.hidden = !mics.length;
       if (!mics.length) return;

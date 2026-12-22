@@ -75,11 +75,11 @@ function headHtml(cfg: DpConfig, base: string): string {
     <div class="bar fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
-      <span class="fe-dp-bar-tools"><button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.docTabs}</button>
-      ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}</button>` : ''}
-      <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size (- =)">${UI_ICON.size}</button>
+      <span class="fe-dp-bar-tools"><button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time">${UI_ICON.docTabs}</button>
+      ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card">${UI_ICON.notes}</button>` : ''}
+      <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size">${UI_ICON.size}</button>
       <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
-      <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted">${UI_ICON.pin}</button>
       <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button></span>
       <span class="fe-dp-bar-gap"></span>${speakBtnHtml()}${answerBarHtml()}
     </div>
@@ -116,10 +116,10 @@ export const decisionPageView: DocView<DpCtx> = {
     box.innerHTML = `<div class="fe-dp-layout">
         <div class="fe-dp-col">${headHtml(cfg, base)}<div id="fe-dp-body">${bodyHtml(cfg, base)}</div></div>
         <aside class="fe-dp-side">
-          <button type="button" class="btn fe-dp-step" data-size="sm" id="fe-dp-prev" title="Previous card (k)">${UI_ICON.prev}Back</button>
+          <button type="button" class="btn fe-dp-step" data-size="sm" id="fe-dp-prev" title="Previous card">${UI_ICON.prev}Back</button>
           ${outlineHtml(outlineItems(cfg), 'On this page')}
           <span class="fe-dp-step" id="fe-dp-at" aria-live="polite"></span>
-          <button type="button" class="btn fe-dp-step" data-size="sm" data-variant="outline" id="fe-dp-next" title="Next card (j)"><span>Next</span>${UI_ICON.next}</button>
+          <button type="button" class="btn fe-dp-step" data-size="sm" data-variant="outline" id="fe-dp-next" title="Next card"><span>Next</span>${UI_ICON.next}</button>
         </aside>
       </div>`;
     if (cfg.accent) box.style.setProperty('--ac', cfg.accent);
@@ -319,7 +319,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     box.classList.toggle('one', on);
     const btn = box.querySelector<HTMLElement>('#fe-dp-one')!;
     btn.setAttribute('aria-pressed', String(on));
-    btn.title = on ? 'Every card in a list (o)' : 'One card at a time (o)';
+    btn.title = on ? 'Every card in a list' : 'One card at a time';
     const g = current?.closest<HTMLDetailsElement>('details');
     if (on && g && !g.open) g.open = true;
     paintStep();
@@ -346,7 +346,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   box.querySelector('#fe-dp-notes')?.addEventListener('click', () => allNotes(!notesOn.get()));
   box.querySelector('#fe-dp-flagged')!.addEventListener('click', () => flaggedOnly(!box.classList.contains('flagged-only')));
   box.querySelector('#fe-dp-reset')!.addEventListener('click', async () => {
-    if (!(await askYesNo('Put every answer back as drafted? Your picks and notes on this page are cleared.', 'Clear my answers'))) return;
+    if (!(await askYesNo({ title: 'Clear answers?', note: 'Your picks and notes go back to the draft.', yes: 'Clear answers', icon: UI_ICON.reset, danger: true }))) return;
     state = draftedState(cfg);
     saved.set(null);
     editedAt.set(Date.now());

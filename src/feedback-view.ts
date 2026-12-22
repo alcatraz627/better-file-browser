@@ -232,7 +232,7 @@ export function dressFeedback(root: HTMLElement, text: string): boolean {
   bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER.map(s => ({ state: TONE[s], n: count(s), label: LABEL[s] })), '', [...shown].map(s => TONE[s]))}</div>`
     + `<label class="fe-dir-q" title="Only items holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter feedback" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label>`
     + `<span class="fe-dir-status" aria-live="polite"></span>`
-    + `<button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (⇧F)">${UI_ICON.add}New</button>`;
+    + `<button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback">${UI_ICON.add}New</button>`;
   const title = root.querySelector(':scope > h1, :scope > h2');
   if (title && !root.querySelector('h3')?.compareDocumentPosition(title)) title.after(bar);
   else if (title) title.after(bar); else root.prepend(bar);

@@ -7,7 +7,7 @@ import { fetchFileText } from './file-fetch';
 import { frontMatterRows, mdInline } from './markdown';
 import { closeLayer } from './layer';
 import { UI_ICON } from './control-icons';
-import { getIcon } from './icons';
+import { getIcon, icoFolder, icoPath } from './icons';
 import { openInlinePeek, openPeek } from './peek-window';
 import { esc, fileHref, fmtSize, isIsoStamp, whenText } from './utils';
 
@@ -105,6 +105,9 @@ export function jsonFacts(text: string, name: string): CardFacts {
   } catch { return none; }
 }
 
+/** What kind of thing the card is about: its icon, with the word very small beneath. */
+const kindHtml = (icon: string, word: string) => `<span class="fe-ref-kind">${icon}<small>${esc(word)}</small></span>`;
+
 const facts = new Map<string, Promise<CardFacts | null>>();
 const cardBtn = (act: string, icon: string, title: string) =>
   `<button type="button" class="btn" data-icon data-size="xs" data-${act} title="${title}" aria-label="${title}">${icon}</button>`;
@@ -136,7 +139,7 @@ export function fileCard(o: CardOf, link?: HTMLElement): HTMLElement {
   const el = document.createElement('div');
   el.className = 'fe-ctx fe-ref-card';
   const inPage = !!link?.closest('.fe-md') && !link.closest('.fe-peek');
-  const head = (name: string) => `<div class="fe-ref-head"><span class="badge" data-size="sm">${esc(o.badge)}</span><span class="fe-ref-name">${esc(name)}</span>`
+  const head = (name: string) => `<div class="fe-ref-head">${kindHtml(icoPath(o.path), o.badge)}<span class="fe-ref-name">${esc(name)}</span>`
     + `<span class="fe-ref-do">${inPage ? cardBtn('here', UI_ICON.expand, 'Open here') : ''}${cardBtn('keep', UI_ICON.pin, 'Keep open')}</span></div>`;
   const draw = (f: CardFacts) => {
     el.innerHTML = head(f.name ?? o.name) + (o.picture ? `<img class="fe-ref-pic" src="${esc(o.url)}" alt="">` : '') + cardBody(f)
@@ -167,7 +170,7 @@ export function folderCard(name: string, dir: string, entries: Entry[], badge = 
   el.className = 'fe-ctx fe-ref-card';
   const shown = entries.filter(e => !e.isParent && !e.isHidden).sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   const more = shown.length - ENTRIES;
-  el.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${esc(badge)}</span><span class="fe-ref-name">${esc(name)}</span></div>`
+  el.innerHTML = `<div class="fe-ref-head">${kindHtml(icoFolder(), badge)}<span class="fe-ref-name">${esc(name)}</span></div>`
     + `<div class="fe-ref-list">${shown.slice(0, ENTRIES).map(e => `<a class="row" href="${esc(fileHref(dir + e.name) + (e.isDir ? '/' : ''))}">${getIcon(e, null)}<span>${esc(e.name)}</span><small>${e.isDir ? '' : esc(fmtSize(e.rawBytes))}</small></a>`).join('') || '<p class="fe-ref-lead">Empty</p>'}</div>`
     + `<div class="fe-ref-foot">${esc(dir)}${more > 0 ? ` · ${more} more` : ''}</div>`;
   return el;

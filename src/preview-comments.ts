@@ -24,7 +24,7 @@ export const COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="
 export const COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
   <header class="bar" data-inset><h3 class="sect" data-level="panel">Comments</h3><span class="fe-cm-grow"></span>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="pick" title="Pick a spot to comment on" aria-label="Pick a spot">${UI_ICON.pickText}</button>
-    <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments (⇧C)" aria-label="Hide comments">${UI_ICON.close}</button></header>
+    <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments" aria-label="Hide comments">${UI_ICON.close}</button></header>
   <div class="fe-cm-host"></div>${PANE_EDGE}</aside>`;
 
 export interface PreviewComments {

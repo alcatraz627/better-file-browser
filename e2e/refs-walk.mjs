@@ -207,7 +207,7 @@ try {
     await until(() => page.$eval('.fe-ref-card', c => !/Reading/.test(c.textContent)).catch(() => false));
     await sleep(450);
     await shot(page, `paths-${name}`);
-    return page.$eval('.fe-ref-card', c => ({ badge: c.querySelector('.badge').textContent, text: c.innerText.replace(/\s+/g, ' '), links: [...c.querySelectorAll('.fe-ref-list a')].map(a => a.querySelector('span').textContent), pic: !!c.querySelector('img')?.naturalWidth }));
+    return page.$eval('.fe-ref-card', c => ({ badge: c.querySelector('.fe-ref-kind:has(svg) small')?.textContent, text: c.innerText.replace(/\s+/g, ' '), links: [...c.querySelectorAll('.fe-ref-list a')].map(a => a.querySelector('span').textContent), pic: !!c.querySelector('img')?.naturalWidth }));
   };
   let k = await cardOf('reports/mix-*-full.csv', 'pattern');
   check(k.badge === '3 files' && k.links.join() === 'mix-a-full.csv,mix-b-full.csv,mix-c-full.csv', 'a pattern lists the files it matches', k);

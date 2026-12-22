@@ -50,7 +50,7 @@ export function initVoiceBoxes(root: HTMLElement, toast: Toast): { toggle(): boo
     btn.dataset.state = state;
     btn.toggleAttribute('data-icon', state === 'off' || state === 'starting');
     btn.setAttribute('aria-busy', String(state === 'writing'));
-    btn.title = state === 'off' ? `Talk (${talkKey()})` : state === 'writing' ? 'Writing it down' : `Stop and write it (${talkKey()})`;
+    btn.title = state === 'off' ? 'Talk' : state === 'writing' ? 'Writing it down' : 'Stop and write it';
     btn.setAttribute('aria-label', btn.title);
     btn.firstElementChild!.outerHTML = state === 'listening' ? UI_ICON.stop : UI_ICON.mic;
     say.textContent = state === 'listening' ? '0:00' : '';

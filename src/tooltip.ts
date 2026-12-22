@@ -8,14 +8,15 @@ import { esc } from './utils';
 const DELAY = 350;
 
 /// How a control's tooltip reads: a title, a lighter line under it, and the
-/// keys that do the same thing. A key already written into the text, as in
-/// "Settings (press ,)", moves out of the text into the keys row.
+/// keys that do the same thing. The keys come from the key map (commands.ts), so
+/// a moved key moves here too. Only a key that belongs to one box and has no row,
+/// such as "Cancel (Esc)", is written in the text, and is drawn the same way.
 export function tipParts(text: string, keys: string[] = []): { title: string; sub: string; keys: string[] } {
   let t = text;
   // With no keys given, a key written at the end, as in "Reply (⌘↵)", is the control's key.
   if (!keys.length) {
-    const m = t.match(/\s*\(((?:[⌘⇧⌥⌃]+)?(?:↵|↩|Esc|Space|Tab|[A-Za-z0-9,./[\]`]))\)\s*$/);
-    if (m) { keys = [m[1]]; t = t.slice(0, m.index); }
+    const m = t.match(/\s*\(((?:[⌘⇧⌥⌃]+)?(?:↵|↩|Enter|Esc|Space|Tab|[A-Za-z0-9,./[\]`]))\)\s*$/);
+    if (m) { keys = [m[1].replace(/↵|Enter/, '↩')]; t = t.slice(0, m.index); }
   }
   for (const k of keys) {
     const q = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -25,9 +26,9 @@ export function tipParts(text: string, keys: string[] = []): { title: string; su
   if (nl >= 0) return { title: t.slice(0, nl).trim(), sub: t.slice(nl + 1).trim(), keys };
   const dot = t.indexOf(' · ');
   if (dot >= 0) return { title: t.slice(0, dot).trim(), sub: t.slice(dot + 3).trim(), keys };
-  // "Settings, theme, views": a short name, then what it covers.
-  const comma = t.indexOf(', ');
-  if (comma > 0 && t.slice(0, comma).split(' ').length <= 3) return { title: t.slice(0, comma).trim(), sub: t.slice(comma + 2).trim(), keys };
+  // "Talk: note, question or search": a short name, then what it covers. A comma is left alone, since it is as often a list.
+  const colon = t.indexOf(': ');
+  if (colon > 0 && t.slice(0, colon).split(' ').length <= 3) return { title: t.slice(0, colon).trim(), sub: t.slice(colon + 2).trim(), keys };
   return { title: t.trim(), sub: '', keys };
 }
 

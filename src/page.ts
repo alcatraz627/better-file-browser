@@ -69,17 +69,17 @@ export function renderPage(p: PageParams): string {
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? 'on' : ''}" title="${curIsBookmarked ? `Remove this ${fileMode ? 'file' : 'folder'} from Saved` : `Save this ${fileMode ? 'file' : 'folder'} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? 'currentColor' : 'none'}"/>`)}
     </button>
-    <button id="fe-talk-btn" class="btn" data-icon title="Talk: a note, a question, a search" aria-label="Talk">${UI_ICON.mic}</button>
-    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <button id="fe-talk-btn" class="btn" data-icon title="Talk: note, question or search" aria-label="Talk">${UI_ICON.mic}</button>
+    <button id="fe-bug-btn" class="btn" data-icon title="File feedback · pictures too" aria-label="File feedback">${UI_ICON.bug}</button>
     <span class="bar-sep" aria-hidden="true"></span>
     <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
       ${withId(UI_ICON.appearance, 'fe-sun')}
       ${withId(line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), 'fe-moon')}
     </button>
-    <button id="fe-help-btn" class="btn" data-icon title="Help (?)">
+    <button id="fe-help-btn" class="btn" data-icon title="Help">
       ${PI.help}
     </button>
-    <button id="fe-settings-btn" class="btn" data-icon title="Settings (press ,), theme, views, terminal, icon rules">
+    <button id="fe-settings-btn" class="btn" data-icon title="Settings">
       ${PI.gear}
     </button>
   </div>
@@ -115,7 +115,7 @@ export function renderPage(p: PageParams): string {
       </div>
       <div class="fe-lens" id="fe-lens-notes" data-lens="notes" role="tabpanel" aria-labelledby="fe-rail-notes" hidden>
       <div class="bar fe-lens-tools" data-inset>
-        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note (n)" aria-label="New note">${UI_ICON.add}</button>
+        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note" aria-label="New note">${UI_ICON.add}</button>
         <a id="fe-notes-root" class="btn fe-lens-ib" data-icon title="Open the notes folder" aria-label="Open the notes folder">${UI_ICON.folderOpen}</a>
         <button id="fe-nt-trash" class="btn fe-lens-ib" data-icon aria-pressed="false" title="Trash: notes you deleted" aria-label="Trash: notes you deleted">${UI_ICON.trash}</button>
       </div>

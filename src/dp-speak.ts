@@ -22,7 +22,7 @@ export interface SpeakHost {
   toast(words: string): void;
 }
 
-export const speakBtnHtml = (): string => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers (v)" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
+export const speakBtnHtml = (): string => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
 export const saidHtml = (): string => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
 
 /** Wire the Speak button. Returns what its key does, which says why where the button is hidden because nothing can be said. */
@@ -37,7 +37,7 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
     btn.dataset.state = s;
     btn.innerHTML = `${s === 'listening' ? UI_ICON.stop : UI_ICON.mic}<span>${s === 'listening' ? 'Stop' : 'Speak'}</span>`;
     btn.setAttribute('aria-busy', String(s === 'writing' || s === 'filling' || s === 'starting'));
-    btn.title = s === 'listening' ? 'Stop and fill in (v)' : 'Say your answers (v)';
+    btn.title = s === 'listening' ? 'Stop and fill in' : 'Say your answers';
   };
   const shut = () => { card.hidden = true; card.innerHTML = ''; };
   const show = (said: string, body: string) => {

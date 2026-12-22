@@ -9,6 +9,7 @@ import { esc } from './utils';
 import { openLayer, raise, escTaken } from './layer';
 import { emptyHtml } from './empty-state';
 import { countUse } from './key-use';
+import { setTooltipKeys } from './tooltip';
 
 interface Bound { run: (key?: string) => void; when?: () => boolean }
 const bound = new Map<string, Bound>();
@@ -30,6 +31,12 @@ export function runCommand(id: string, key?: string): boolean {
 
 /// The key-map row a control on screen belongs to, so its tooltip and badge can show the key.
 export const rowOfButton = (el: Element): KeyDef | undefined => KEYMAP.find(d => d.button && el.matches(d.button));
+
+/// The keys a control's tooltip shows: those of the row that names it, where this page answers them.
+const tipKeys = (el: Element): string[] => {
+  const d = KEYMAP.find(x => (x.button && el.matches(x.button)) || (x.named && el.matches(x.named)));
+  return d && (!d.own || bound.has(d.id)) ? d.keys : [];
+};
 
 /// Give every key whose row names a button, and that no module has bound, the plain job of
 /// pressing that button while it is shown. A module that binds the key itself wins.
@@ -154,6 +161,7 @@ export function takeKeys(taker: (e: KeyboardEvent) => boolean): () => void { tak
 /// surface's own handler, so a command key wins only when it is live; anything
 /// else falls through untouched. `first` gets a look before the commands do.
 export function listenForKeys(first?: (e: KeyboardEvent) => boolean): void {
+  setTooltipKeys(tipKeys);
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || wasSent(e)) return;
     if ([...takers].some(t => t(e))) { e.preventDefault(); e.stopImmediatePropagation(); return; }

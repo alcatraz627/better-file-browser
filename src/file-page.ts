@@ -9,7 +9,6 @@ import { setPageDoc } from './page-doc';
 import { learnDoc } from './doc-icons';
 import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { errorText } from './errors';
-import { askYesNo } from './ask-yes-no';
 import { esc, whenText, fileHref, isMarkdownExt } from './utils';
 import { holdScroll } from './scroll-hold';
 import { JSONL_EXTS, renderCode } from './renderers';
@@ -183,12 +182,12 @@ export function renderFileContent(): string {
         <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
         <button id="fe-fp-export" class="btn" title="Save or copy in another format" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
         <span class="fe-bar-end">
-        <span id="fe-ff" title="Find (/) · Enter next · ⇧Enter previous">
+        <span id="fe-ff" title="Find · ↩ next, ⇧↩ previous">
           ${GLYPH.find}
-          <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find (/) · Enter next · ⇧Enter previous">
+          <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find · ↩ next, ⇧↩ previous">
           <span id="fe-ff-n" aria-live="polite"></span>
-          <button id="fe-ff-prev" class="btn" data-icon data-size="xs" title="Previous match (Shift+Enter)" disabled>${GLYPH.prev}</button>
-          <button id="fe-ff-next" class="btn" data-icon data-size="xs" title="Next match (Enter)" disabled>${GLYPH.next}</button>
+          <button id="fe-ff-prev" class="btn" data-icon data-size="xs" title="Previous match (⇧↩)" disabled>${GLYPH.prev}</button>
+          <button id="fe-ff-next" class="btn" data-icon data-size="xs" title="Next match (↩)" disabled>${GLYPH.next}</button>
         </span>
         <span class="fe-fp-panes">
           <button id="fe-fp-toc" class="btn" data-icon title="On this page: the headings" aria-label="On this page" hidden>${UI_ICON.contents}</button>
@@ -557,7 +556,6 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     editor = await openFileEditor(editBox, {
       root, rel: rawPath.slice(root.length + 1), ext, href, doc,
       startAt: () => readingAt,
-      confirm: askYesNo,
       status,
       notify: msg => toast(msg, 5000),
       allowed: () => !!rootNow(),

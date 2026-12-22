@@ -41,9 +41,9 @@ const codeOf = (e: unknown) => (e as { code?: string })?.code ?? '';
 
 // One group, so at a narrow width the three wrap to the next line together.
 export const answerBarHtml = (): string => `<span class="fe-dp-bar-end">
-  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer (p)">${UI_ICON.eye}Answer</button>
-  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer (c)">${UI_ICON.copy}<span>Copy</span></button>
-  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent (s or ⌘↩)">${UI_ICON.send}Submit</button></span>`;
+  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer">${UI_ICON.eye}Answer</button>
+  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer">${UI_ICON.copy}<span>Copy</span></button>
+  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent">${UI_ICON.send}Submit</button></span>`;
 
 export const answerPanelHtml = (): string => `
   <section class="card fe-dp-answer" id="fe-dp-answer" hidden aria-label="The answer as it will be sent">
@@ -82,7 +82,7 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
     submitBtn.disabled = mode !== 'gcc' || busy;
     submitBtn.title = mode === 'outside' ? 'This page is not in gcc\'s registry, so it cannot be sent; Copy gives the picks line'
       : mode === 'down' ? 'gcc cannot be reached, so nothing can be sent; Copy gives the picks line'
-      : sent ? 'Send a new answer in place of the one already sent (s or ⌘↩)' : 'Send the answer to the agent that asked (s or ⌘↩)';
+      : sent ? 'Send a new answer in place of the one already sent' : 'Send the answer to the agent that asked';
   };
   // Ask gcc for the answer string; a newer change wins over a slower older one.
   const compose = (): Promise<void> => {
@@ -184,7 +184,7 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
     if (busy) return;
     busy = true; paintButtons();
     const whole = await fresh().finally(() => { busy = false; paintButtons(); });
-    if (!whole && !(await askYesNo('Something in a box is not saved. Submit without it?', 'Submit'))) return;
+    if (!whole && !(await askYesNo({ title: 'Submit without it?', note: 'Something in a box is not saved.', yes: 'Submit', icon: UI_ICON.send }))) return;
     if (mode !== 'gcc' || !slug) {
       const ok = await copyToClipboard(text);
       showPanel(true);
@@ -192,7 +192,7 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
       return;
     }
     const replace = !!sent;
-    if (replace && !(await askYesNo('Replace the answer you already sent? The agent is told again.', 'Replace'))) return;
+    if (replace && !(await askYesNo({ title: 'Replace answer?', note: 'The agent is told again.', yes: 'Replace answer', icon: UI_ICON.send }))) return;
     busy = true; paintButtons();
     try {
       const r = await dpIo().dp('submit', slug, { answer: text, replace }) as { notify?: Notify | null };

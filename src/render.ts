@@ -63,7 +63,7 @@ export function itemActions(e: Entry, rawPath: string): string {
   if (e.isParent) return '';
   const dPath = esc(fullPath(rawPath, e)), dName = esc(e.name);
   const pvBtn = canPreview(e)
-    ? `<button class="btn fe-act-btn fe-act-pv" data-icon data-size="sm" data-variant="surface" title="Preview (Space)" data-pv="${dName}">
+    ? `<button class="btn fe-act-btn fe-act-pv" data-icon data-size="sm" data-variant="surface" title="Preview" data-pv="${dName}">
         ${GLYPH.eye}
       </button>`
     : '';

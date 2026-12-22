@@ -869,7 +869,7 @@ export function initSidebar(app: App): void {
       n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : '',
     ].join('');
     const marked = marks ? `<span class="fe-nt-marks">${marks}</span>` : '';
-    return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${esc(noteName(n))}</span>${tags}${marked}</span>${pin}`;
+    return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags}${marked}</span>${pin}`;
   }
   const noteName = (n: NoteMeta) => n.title || noteTitle(n.rel);
   const notePath = (root: string, rel: string) => root.replace(/\/$/, '') + '/' + rel;
