@@ -2165,6 +2165,7 @@ ${text2}
   var SLOW = 360;
   var ARRIVE = 320;
   var RING = 600;
+  var FLASH = 1e3;
 
   // src/motion.ts
   var reduced = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2207,11 +2208,11 @@ ${text2}
     return box2.animate([{ height: from + "px" }, { height: to + "px" }], { duration: BASE, easing: EASE }).finished.then(settled, settled);
   }
   function collapseOut(box2) {
-    if (reduced()) return Promise.resolve();
+    if (!box2 || reduced()) return Promise.resolve();
     box2.style.overflow = "hidden";
     const a = box2.animate(
-      [{ height: box2.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }],
-      { duration: BASE, easing: EASE, fill: "forwards" }
+      [{ height: box2.offsetHeight + "px", opacity: 1 }, { height: "0px", minHeight: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }],
+      { duration: FAST, easing: "ease-in", fill: "forwards" }
     );
     return a.finished.then(() => void 0, () => void 0);
   }
@@ -2220,8 +2221,16 @@ ${text2}
     el3.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: BASE, easing: EASE });
   }
   function pulse(el3) {
-    if (reduced()) return;
+    const ring = "inset 0 0 0 2px var(--ac)";
+    if (reduced()) {
+      el3.animate?.([{ boxShadow: ring }, { boxShadow: ring }], { duration: FLASH });
+      return;
+    }
     el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: RING, easing: "ease-out" });
+  }
+  function comeAgain(el3) {
+    if (reduced()) return;
+    el3.animate?.([{ transform: "translateX(-50%) translateY(6px)" }, { transform: "translateX(-50%)" }], { duration: FAST, easing: EASE });
   }
   function softly(fe, apply2) {
     const beds = reduced() ? [] : [fe, ...fe.querySelectorAll(".fe-dlg-box")].filter((b) => b.checkVisibility());
@@ -2335,7 +2344,7 @@ ${text2}
       return null;
     }
     const away = { transform: "translateX(-28px)", opacity: 0 }, here2 = { transform: "none", opacity: 1 };
-    const a = side2.animate(show ? [away, here2] : [here2, away], { duration: FAST, easing: EASE });
+    const a = side2.animate(show ? [away, here2] : [here2, away], { duration: FAST, easing: show ? EASE : "ease-in" });
     a.onfinish = () => done?.();
     return a;
   }
@@ -2356,7 +2365,7 @@ ${text2}
     side2.style.setProperty("--full", w + "px");
     side2.classList.add("sliding");
     const open2 = [{ width: "0px", opacity: 0, marginRight: -rz.offsetWidth + "px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
-    running = side2.animate(show ? open2 : [...open2].reverse(), { duration: BASE, easing: EASE });
+    running = side2.animate(show ? open2 : [...open2].reverse(), { duration: show ? BASE : FAST, easing: show ? EASE : "ease-in" });
     running.onfinish = () => {
       running = null;
       side2.classList.remove("sliding");
@@ -2407,15 +2416,15 @@ ${text2}
     document.addEventListener("pointercancel", onUp);
   }
   function resizable(handle, s) {
-    const dir2 = s.dir ?? 1, flat = s.axis === "y";
-    const dirY = flat ? dir2 : 1;
+    const dir2 = s.dir ?? 1, flat2 = s.axis === "y";
+    const dirY = flat2 ? dir2 : 1;
     handle.classList.add("rz");
     handle.dataset.axis = s.axis;
     handle.tabIndex = 0;
     handle.setAttribute("role", "separator");
-    handle.setAttribute("aria-orientation", flat ? "horizontal" : "vertical");
+    handle.setAttribute("aria-orientation", flat2 ? "horizontal" : "vertical");
     handle.setAttribute("aria-label", s.label);
-    const cursor = s.axis === "xy" ? "nwse-resize" : flat ? "row-resize" : "col-resize";
+    const cursor = s.axis === "xy" ? "nwse-resize" : flat2 ? "row-resize" : "col-resize";
     handle.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       e.stopPropagation();
@@ -2434,7 +2443,7 @@ ${text2}
     });
     handle.addEventListener("keydown", (e) => {
       const step2 = e.shiftKey ? 64 : 16;
-      const dx = flat ? 0 : e.key === "ArrowRight" ? step2 : e.key === "ArrowLeft" ? -step2 : 0;
+      const dx = flat2 ? 0 : e.key === "ArrowRight" ? step2 : e.key === "ArrowLeft" ? -step2 : 0;
       const dy = s.axis !== "x" ? e.key === "ArrowDown" ? step2 : e.key === "ArrowUp" ? -step2 : 0 : 0;
       if (!dx && !dy) return;
       e.preventDefault();
@@ -12817,6 +12826,7 @@ ${end.comment}` : end.comment;
     { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
     { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true },
     { id: "dp-record", group: "Decision page", title: "Record in this box, or stop", keys: ["r"], scope: "decision", own: true },
+    { id: "dp-speak", group: "Decision page", title: "Say your answers, and have them filled in", keys: ["v"], scope: "decision", own: true, button: "#fe-dp-speak", icon: "mic" },
     { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true },
     { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true },
     { id: "dp-end-notes", group: "Decision page", title: "Notes for Claude at the end", keys: ["\u21E7N"], scope: "decision", own: true },
@@ -15246,7 +15256,7 @@ ${body}
     return z >= first && a <= last;
   });
   function flatText(blocks) {
-    let flat = "";
+    let flat2 = "";
     const at2 = [];
     let ws = true;
     for (const b of blocks) {
@@ -15258,18 +15268,18 @@ ${body}
         for (let i3 = 0; i3 < t.data.length; i3++) {
           const sp2 = /\s/.test(t.data[i3]);
           if (sp2 && ws) continue;
-          flat += sp2 ? " " : t.data[i3];
+          flat2 += sp2 ? " " : t.data[i3];
           at2.push([t, i3]);
           ws = sp2;
         }
       }
       if (!ws && at2.length) {
-        flat += " ";
+        flat2 += " ";
         at2.push(at2[at2.length - 1]);
         ws = true;
       }
     }
-    return { flat, at: at2 };
+    return { flat: flat2, at: at2 };
   }
   function nthIndex(hay, needle, nth) {
     let at2 = hay.indexOf(needle);
@@ -15293,12 +15303,12 @@ ${body}
     });
     const blocks = whole.length ? [whole[whole.length - 1]] : all2;
     if (!blocks.length) return null;
-    const { flat, at: at2 } = flatText(blocks);
+    const { flat: flat2, at: at2 } = flatText(blocks);
     const range = document.createRange();
     const from = src ? lineStart(src.text, Number(blocks[0].dataset.sl.split("-")[0]) - 1) : 0;
     const nth = src && needle ? timesIn(visibleOf(src.text.slice(from, src.start)), needle) : 0;
-    let s = needle ? nthIndex(flat, needle, nth) : -1;
-    if (s === -1 && needle) s = nthIndex(flat.toLowerCase(), needle.toLowerCase(), nth);
+    let s = needle ? nthIndex(flat2, needle, nth) : -1;
+    if (s === -1 && needle) s = nthIndex(flat2.toLowerCase(), needle.toLowerCase(), nth);
     if (s === -1) {
       range.selectNodeContents(blocks[0]);
       return range;
@@ -15439,7 +15449,7 @@ ${body}
     let to = lineStart(text2, last);
     if (to > from && text2[to - 1] === "\n") to--;
     const block = { start: from, end: to, block: true };
-    const { flat, at: at2 } = flatText(blocksFor(page, first, last));
+    const { flat: flat2, at: at2 } = flatText(blocksFor(page, first, last));
     let s = at2.findIndex(([n, o]) => {
       try {
         return range.comparePoint(n, o) >= 0;
@@ -15458,9 +15468,9 @@ ${body}
       }
     }
     if (s === -1 || e <= s) return block;
-    while (s < e && flat[s] === " ") s++;
-    while (e > s && flat[e - 1] === " ") e--;
-    const needle = flat.slice(s, e);
+    while (s < e && flat2[s] === " ") s++;
+    while (e > s && flat2[e - 1] === " ") e--;
+    const needle = flat2.slice(s, e);
     if (!needle) return null;
     const vis = visibleMap(text2.slice(from, to));
     const hits = [];
@@ -16558,7 +16568,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         void write3([{ op: "attach", thread: what, ...back }], "place").then(() => focusThread(what));
       } } : void 0);
     };
-    const changeWords = () => {
+    const changeWords2 = () => {
       const what = draft2 ? "new" : active;
       if (!what) return;
       if (picking) {
@@ -16823,7 +16833,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return;
       }
       if (a === "attach") {
-        changeWords();
+        changeWords2();
         return;
       }
       if (a && active) {
@@ -17069,7 +17079,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const open2 = threads.find((x2) => x2.id === active);
       if (a === "attach" && draft2) {
-        changeWords();
+        changeWords2();
         return true;
       }
       if (a === "send" || a === "due" || a === "attach") {
@@ -17082,7 +17092,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           const b = o.box.querySelector('.fe-cm-th.on [data-a="send-agent"]');
           if (b) void openSendMenu(b, open2);
         } else if (a === "due") openDue();
-        else changeWords();
+        else changeWords2();
         return true;
       }
       if (a === "brief" && open2) {
@@ -18028,7 +18038,7 @@ and ${diags.length - 12} more` : "");
         }
         const mod = e.metaKey || e.ctrlKey;
         const k = e.key.toLowerCase();
-        const flat = ed.selectionStart === ed.selectionEnd;
+        const flat2 = ed.selectionStart === ed.selectionEnd;
         if (mod && e.shiftKey && k === "p") return;
         if (mod && !e.shiftKey && k === "k") return;
         const fmtName = formatKey(e);
@@ -18052,7 +18062,7 @@ and ${diags.length - 12} more` : "");
             e.preventDefault();
             put3(r);
           }
-        } else if (e.key === "ArrowUp" && flat && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
+        } else if (e.key === "ArrowUp" && flat2 && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
           const above2 = a - 1;
           if (above2 >= 1) {
             e.preventDefault();
@@ -18060,7 +18070,7 @@ and ${diags.length - 12} more` : "");
             const prev = blockAt(above2, -1);
             if (prev && prev.dataset.sl !== `${a}-${b}`) openBlock(prev, "end");
           }
-        } else if (e.key === "ArrowDown" && flat && !e.shiftKey && !ed.value.slice(ed.selectionEnd).includes("\n")) {
+        } else if (e.key === "ArrowDown" && flat2 && !e.shiftKey && !ed.value.slice(ed.selectionEnd).includes("\n")) {
           const below = lineOf2(tw.text(), block.end) + 2;
           e.preventDefault();
           closeBlock();
@@ -20647,12 +20657,364 @@ ${t}`)) say2("Note title saved");
     if (!e.isComposing) fn(e);
   });
 
+  // src/llm.ts
+  var localOnly = () => getSettings().localOnly === true;
+  function openProxyPort() {
+    try {
+      return chrome.runtime.connect({ name: "bfb-llm" });
+    } catch {
+      return null;
+    }
+  }
+  function llmAvailability() {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (res) => {
+        if (done) return;
+        done = true;
+        resolve(res);
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ kind: "unavailable", reason: "extension messaging unavailable" });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ kind: "unavailable", reason: "status check timed out" });
+      }, 5e3);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "status" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        if (msg.t === "status" && msg.data?.server === "up") {
+          settle2({ kind: "ready", cold: msg.data.latency_class !== "warm", status: msg.data });
+        } else if (msg.t === "status") {
+          settle2({ kind: "down", status: msg.data });
+        } else {
+          settle2({ kind: "unavailable", reason: msg.message || "lm host not found" });
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ kind: "unavailable", reason: chrome.runtime.lastError?.message || "lm host not found" });
+      });
+      port.postMessage({ op: "status" });
+    });
+  }
+  function defaultTier(tiers, def) {
+    const bare3 = (x2) => x2.replace(/:latest$/, "");
+    const d = bare3(def);
+    if (!d) return -1;
+    const byName = tiers.findIndex((t) => bare3(t.alias) === d);
+    return byName >= 0 ? byName : tiers.findIndex((t) => bare3(t.model) === d);
+  }
+  var REMOTE = /^(gemini|gpt):/;
+  var isRemote = (value2) => REMOTE.test(value2);
+  var bareModel = (value2) => value2.replace(REMOTE, "");
+  function otherLocal(list4, extra = []) {
+    const bare3 = (m) => m.replace(/:latest$/, "");
+    const taken = new Set(list4.tiers.flatMap((t) => [t.alias, bare3(t.model)]));
+    return [...new Set([...list4.installed, ...extra].map(bare3))].filter((m) => !taken.has(m) && !isOff(list4.config, m)).sort();
+  }
+  var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
+  var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
+  function answersBy(c, own3) {
+    const id = c.default || getSettings().aiModel || "";
+    return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own3;
+  }
+  var heard = [];
+  var onAiChange = (fn) => {
+    heard.push(fn);
+  };
+  var aiChanged = () => heard.forEach((fn) => fn());
+  function aiChange(change) {
+    return new Promise((resolve) => {
+      const port = openProxyPort();
+      const no = (message, code2 = "unavailable") => resolve({ ok: false, code: code2, message });
+      if (!port) {
+        no("the AI host is not installed");
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        no("the AI host did not answer");
+      }, 2e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "aiConfig" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        if (msg.t === "aiConfig") {
+          resolve({ ok: true, config: msg.config });
+          aiChanged();
+        } else no(msg.message || "the AI host stopped", msg.t === "error" ? msg.code : void 0);
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        no("the AI host stopped");
+      });
+      port.postMessage({ op: "aiSet", change });
+    });
+  }
+  function llmModels(all2 = false) {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (done) return;
+        done = true;
+        const l = { tiers: [], gemini: [], gpt: [], installed: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
+        const on = (id) => all2 || !isOff(l.config, id) && !(localOnly() && isRemote(id));
+        resolve({ ...l, tiers: l.tiers.filter((t) => on(t.alias)), gemini: l.gemini.filter((g) => on(`gemini:${g.name}`)), gpt: l.gpt.filter((g) => on(`gpt:${g.name}`)) });
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({});
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({});
+      }, 2e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], installed: msg.installed ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({});
+      });
+      port.postMessage({ op: "models" });
+    });
+  }
+  var ASK_FILES_MAX = 8;
+  var NO_ANSWER = { stop() {
+  }, leave() {
+  } };
+  function llmQuery(opts, cb, job) {
+    if (localOnly() && opts.model && isRemote(opts.model)) {
+      cb.onError("local_only", "");
+      return NO_ANSWER;
+    }
+    const port = openProxyPort();
+    if (!port) {
+      cb.onError("unavailable", "AI host not installed");
+      return NO_ANSWER;
+    }
+    const answer2 = follow(port, cb, job?.id);
+    port.postMessage({
+      op: "query",
+      ctx: opts.ctx,
+      ctxName: opts.ctxName,
+      intent: opts.intent,
+      question: opts.question,
+      timeout: opts.timeout ?? 120,
+      model: opts.model,
+      files: opts.files,
+      path: opts.path,
+      edits: opts.edits,
+      ...job ? { job } : {}
+    });
+    return answer2;
+  }
+  function llmAttach(id, cb) {
+    const port = openProxyPort();
+    if (!port) {
+      cb.onGone();
+      return NO_ANSWER;
+    }
+    const answer2 = follow(port, cb, id, cb);
+    port.postMessage({ op: "attach", id });
+    return answer2;
+  }
+  function llmRunning() {
+    return oneFrame({ op: "running" }, "running", (m) => m.jobs ?? [], []);
+  }
+  function llmOrphans() {
+    return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
+  }
+  function llmFiled(ids) {
+    const port = ids.length ? openProxyPort() : null;
+    if (!port) return;
+    port.postMessage({ op: "filed", ids });
+    setTimeout(() => {
+      try {
+        port.disconnect();
+      } catch {
+      }
+    }, 1e3);
+  }
+  function oneFrame(msg, t, read3, empty) {
+    return new Promise((resolve) => {
+      const port = openProxyPort();
+      if (!port) {
+        resolve(empty);
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(empty);
+      }, 3e3);
+      port.onMessage.addListener((m) => {
+        if (m?.t !== t) return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(read3(m));
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        resolve(empty);
+      });
+      port.postMessage(msg);
+    });
+  }
+  function follow(port, cb, jobId, attach2) {
+    let finished = false;
+    let gotFrame = false;
+    const finish = () => {
+      finished = true;
+      try {
+        port.disconnect();
+      } catch {
+      }
+    };
+    port.onMessage.addListener((msg) => {
+      if (finished || !msg) return;
+      if (msg.t === "replay") {
+        gotFrame = true;
+        attach2?.onReplay(msg.text ?? "", msg.steps ?? []);
+      } else if (msg.t === "gone") {
+        finish();
+        attach2?.onGone();
+      } else if (msg.t === "chunk") {
+        gotFrame = true;
+        cb.onChunk(msg.text ?? "");
+      } else if (msg.t === "step") {
+        gotFrame = true;
+        cb.onStep?.(msg.text ?? "");
+      } else if (msg.t === "done") {
+        finish();
+        cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
+      } else if (msg.t === "error") {
+        finish();
+        cb.onError(msg.code ?? "unknown", msg.message ?? "");
+      } else if (msg.t === "native-gone") {
+        finish();
+        cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      if (!finished) {
+        finished = true;
+        cb.onError("disconnected", "AI host disconnected");
+      }
+    });
+    return {
+      stop: () => {
+        if (jobId && !finished) try {
+          port.postMessage({ op: "cancel", id: jobId });
+        } catch {
+        }
+        finish();
+      },
+      leave: finish
+    };
+  }
+  function llmWarm(on) {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (!done) {
+          done = true;
+          resolve(r);
+        }
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ ok: false, message: "AI host not installed" });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ ok: false, message: "timed out" });
+      }, 3e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "warm" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2(msg.t === "warm" ? { ok: !!msg.ok } : { ok: false, message: msg.message });
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ ok: false, message: chrome.runtime.lastError?.message });
+      });
+      port.postMessage({ op: "warm", on });
+    });
+  }
+  var LLM_ERROR_TEXT = {
+    server_down: "The local model is not running. Start it with lm in a terminal, then try again.",
+    model_missing: "The model is not available on the server.",
+    ctx_too_large: "This file is too large for the model.",
+    timeout: "The model took too long and was stopped.",
+    invalid_args: "Invalid request.",
+    cancelled: "Cancelled.",
+    empty: "The model sent back nothing. Ask again, or pick a larger one.",
+    host_no_lm: "The lm CLI was not found on this machine.",
+    unavailable: "Local AI is not set up. Settings, AI shows how.",
+    disconnected: "The AI host disconnected unexpectedly.",
+    gemini_unavailable: "Gemini did not answer. Check lm gemini in a terminal, or pick a local model.",
+    gpt_unavailable: "GPT did not answer. Check codex login in a terminal, or pick another model.",
+    local_only: "Only on this Mac is on, so nothing was sent online. Pick a local model, or turn it off in Settings, AI."
+  };
+
   // src/dp-io.ts
+  var fillHere = (form2, ask) => new Promise((resolve, reject) => {
+    let text2 = "";
+    llmQuery({ ctx: form2, ctxName: "form", intent: "qa", question: ask, model: "small" }, {
+      onChunk: (t) => {
+        text2 += t;
+      },
+      onDone: () => resolve(text2),
+      onError: (code2, message) => reject(Object.assign(new Error(message), { code: code2 }))
+    });
+  });
   var io = {
     text: (url) => fetchFileText(url),
     exists: fileExists,
     dp: notes.dp,
     server: "http://127.0.0.1:5106",
+    fill: fillHere,
     captures: ({ path }) => ({
       list: () => notes.captures(path),
       add: (id, item2) => notes.captureSave(path, { do: "add", id, ...item2 }),
@@ -23559,13 +23921,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var CROPS = [["", "Whole picture"], ["2.3333", "21:9"], ["1.7778", "16:9"], ["1.5", "3:2"], ["1.3333", "4:3"], ["1", "Square"], ["0.75", "3:4"], ["0.5625", "9:16"]].map(([value2, label]) => ({ value: value2, label, hint: value2 ? "from the top" : "" }));
   var pref = jsonPref("bfb-decision-look-v1", PLAIN, (v) => !!v && typeof v === "object");
   var getLook = () => ({ ...PLAIN, ...pref.get() });
-  var follow = () => {
+  var follow2 = () => {
   };
   var lookCard = { open: () => {
   } };
   function setLook(change) {
     pref.set({ ...getLook(), ...change });
-    follow();
+    follow2();
   }
   var lookControls = (id, size = "md") => ({
     pic: sliderHtml(`${id}-pic`, PICS, "", "Picture size", PIC_NAMES),
@@ -23603,10 +23965,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         else c.dataset.sized = pic2 < 100 ? "small" : "big";
       }
     };
-    follow = () => {
+    follow2 = () => {
       if (box2.isConnected) apply2();
     };
-    pref.onChange(follow);
+    pref.onChange(follow2);
     let from = 0, right = 0, was = 100, full = 0;
     for (const c of box2.querySelectorAll(".fe-dp-card")) {
       const id = c.dataset.id;
@@ -23730,14 +24092,14 @@ ${added}`;
       });
     }
     async write(id, h) {
-      let joined = false, tries = 0;
+      let joined2 = false, tries = 0;
       while (h.mine !== null) {
         const sent2 = h.mine, from = h.shown;
         try {
           await this.host.change((s) => s.text(id, sent2, from));
           h.shown = this.host.saved(id);
           if (h.mine === sent2) h.mine = null;
-          this.host.told(id, joined ? "joined" : "saved");
+          this.host.told(id, joined2 ? "joined" : "saved");
         } catch (e) {
           if (e.code !== "notes_conflict" || ++tries > TRIES) {
             this.host.told(id, { failed: e });
@@ -23752,7 +24114,7 @@ ${added}`;
           const theirs = this.host.saved(id);
           h.mine = bothTexts(from, theirs, h.mine ?? sent2);
           h.shown = theirs;
-          joined = true;
+          joined2 = true;
         }
       }
     }
@@ -24374,6 +24736,191 @@ ${added}`;
     };
   }
 
+  // src/dp-speak-model.ts
+  var flat = (s, most) => {
+    const t = s.replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim();
+    return t.length > most ? `${t.slice(0, most - 1)}\u2026` : t;
+  };
+  var optionsOf = (d) => [...d.options.map((o) => ({ code: o.code, label: o.label })), ...d.none ? [{ code: noneCode(d), label: d.noneLabel || "None of these" }] : []];
+  function formText(cfg, s) {
+    const out = [];
+    for (const d of cfg.decisions ?? []) {
+      out.push(`${d.id}. ${flat(d.question, 200)}`);
+      optionsOf(d).forEach((o, i3) => out.push(`  ${o.code} (option ${i3 + 1}): ${flat(o.label, 120)}${s.picks[d.id] === o.code ? " (chosen now)" : ""}`));
+    }
+    for (const x2 of cfg.sections ?? []) out.push(`${x2.id}. ${flat([x2.title, x2.read].filter(Boolean).join(": ") || x2.id, 260)} ${s.agree[x2.id] === false ? "(disagreed now)" : "(agreed unless they object)"}`);
+    return out.join("\n");
+  }
+  var askText = (cfg, said2) => {
+    const d = cfg.decisions?.[0], x2 = cfg.sections?.[0];
+    const set3 = [d && `{"id": "${d.id}", "pick": "${optionsOf(d)[1]?.code ?? optionsOf(d)[0]?.code}", "note": "their reason"}`, x2 && `{"id": "${x2.id}", "agree": false, "note": "their reason"}`].filter(Boolean).join(", ");
+    return `Someone answered this form by voice. Their words:
+"${said2.replace(/"/g, "'")}"
+
+List what they decided, as JSON only, no other words, shaped like this:
+{"set": [${set3}], "rest": "anything they said that belongs to no item"}
+
+Rules:
+- Only items they spoke about. Leave out every other item.
+${d ? '- "pick" is the code of an option of that item.\n' : ""}${x2 ? '- "agree" is true or false, only for the items without options.\n' : ""}- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
+- People name items by number or by what they are about, and options by code, position or words.
+- If they change their mind, keep the last thing they said.
+- "rest" is empty when everything they said belongs to an item.`;
+  };
+  var wordsIn2 = (s) => s.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
+  function wasSaid(line2, said2) {
+    const all2 = new Set(wordsIn2(said2)), own3 = wordsIn2(line2);
+    return own3.length > 0 && own3.filter((w) => all2.has(w)).length >= own3.length * 0.7;
+  }
+  var joined = (had, more) => had.trim() ? `${had.trimEnd()}
+${more}` : more;
+  function readFill(cfg, s, raw, said2) {
+    let got;
+    try {
+      got = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    } catch {
+      return null;
+    }
+    if (!got || !Array.isArray(got.set)) return null;
+    const same2 = (a, b) => String(a ?? "").trim().toLowerCase() === b.toLowerCase();
+    const notes2 = cfg.notes !== false, out = /* @__PURE__ */ new Map();
+    for (const it of got.set) {
+      if (!it || typeof it !== "object") continue;
+      const d = cfg.decisions?.find((x3) => same2(it.id, x3.id)), x2 = cfg.sections?.find((y) => same2(it.id, y.id));
+      const id = d?.id ?? x2?.id;
+      if (!id) continue;
+      if (d) {
+        const opts = optionsOf(d), o = opts.find((y) => same2(it.pick, y.code)) ?? opts.find((y) => same2(it.pick, y.label)) ?? (/^\d+$/.test(String(it.pick ?? "")) ? opts[Number(it.pick) - 1] : void 0);
+        out.delete(`${id} pick`);
+        if (o && o.code !== s.picks[id]) out.set(`${id} pick`, { kind: "pick", id, from: s.picks[id] ?? "", to: o.code });
+      } else if (typeof it.agree === "boolean") {
+        out.delete(`${id} agree`);
+        if (it.agree !== (s.agree[id] !== false)) out.set(`${id} agree`, { kind: "agree", id, from: s.agree[id] !== false, to: it.agree });
+      }
+      const note2 = typeof it.note === "string" ? it.note.trim() : "";
+      if (notes2 && note2 && wasSaid(note2, said2) && !(s.notes[id] ?? "").includes(note2)) out.set(`${id} note`, { kind: "note", id, from: s.notes[id] ?? "", to: joined(s.notes[id] ?? "", note2), said: note2 });
+    }
+    const rest = typeof got.rest === "string" ? got.rest.trim() : "";
+    if (notes2 && rest && wasSaid(rest, said2)) out.set("end", { kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
+    return [...out.values()];
+  }
+  var asNote = (s, said2) => ({ kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, said2), said: said2 });
+  function withChanges(s, changes, back = false) {
+    const out = { picks: { ...s.picks }, agree: { ...s.agree }, notes: { ...s.notes }, endNotes: s.endNotes };
+    for (const c of changes) {
+      const to = back ? c.from : c.to, was = back ? c.to : c.from;
+      if (c.kind === "pick" && (out.picks[c.id] ?? "") === was) out.picks[c.id] = to;
+      else if (c.kind === "agree" && out.agree[c.id] !== false === was) out.agree[c.id] = to;
+      else if (c.kind === "note" && (out.notes[c.id] ?? "") === was) out.notes[c.id] = to;
+      else if (c.kind === "end" && out.endNotes === was) out.endNotes = to;
+    }
+    return out;
+  }
+  function changeWords(cfg, c) {
+    if (c.kind === "end") return { item: "Notes for Claude", was: "", now: c.said };
+    const d = cfg.decisions?.find((x3) => x3.id === c.id), x2 = cfg.sections?.find((y) => y.id === c.id);
+    const item2 = flat(d?.question ?? x2?.title ?? c.id, 90);
+    if (c.kind === "note") return { item: item2, was: "", now: c.said };
+    if (c.kind === "agree") return { item: item2, was: c.from ? "Agreed" : "Disagreed", now: c.to ? "Agreed" : "Disagreed" };
+    const label = (code2) => flat(optionsOf(d).find((o) => o.code === code2)?.label ?? code2, 70);
+    return { item: item2, was: c.from && label(c.from), now: label(c.to) };
+  }
+
+  // src/dp-speak.ts
+  var speakBtnHtml = () => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers (v)" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
+  var saidHtml = () => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
+  function wireSpeak(cfg, box2, host3) {
+    const btn2 = box2.querySelector("#fe-dp-speak"), card5 = box2.querySelector("#fe-dp-said");
+    const fill = dpIo().fill, items = (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0);
+    if (!fill || !items || !pageMic()) return { toggle() {
+    }, ready: false };
+    btn2.hidden = false;
+    let on = null, freeEsc = () => {
+    }, round = 0;
+    const dress2 = (s) => {
+      btn2.dataset.state = s;
+      btn2.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : "Speak"}</span>`;
+      btn2.setAttribute("aria-busy", String(s === "writing" || s === "filling" || s === "starting"));
+      btn2.title = s === "listening" ? "Stop and fill in (v)" : "Say your answers (v)";
+    };
+    const shut = () => {
+      card5.hidden = true;
+      card5.innerHTML = "";
+    };
+    const show = (said2, body) => {
+      card5.hidden = false;
+      card5.innerHTML = `${body}${said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : ""}`;
+    };
+    const head = (words5, undo2 = false) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${undo2 ? `<button type="button" class="btn" data-size="sm" data-said="undo">${UI_ICON.reset}Undo</button>` : ""}<button type="button" class="btn" data-icon data-size="sm" data-said="close" title="Close" aria-label="Close">${UI_ICON.close}</button></p>`;
+    let changes = [];
+    const apply2 = (said2, got, why = "") => {
+      changes = got ?? (cfg.notes === false ? [] : [asNote(host3.state(), said2)]);
+      if (changes.length) host3.set(withChanges(host3.state(), changes));
+      const n = changes.length;
+      show(said2, head(got ? n ? `${n} filled in` : "Nothing to change" : why || "Kept in the notes", n > 0) + (n ? `<ul class="fe-dp-said-list">${changes.map((c) => {
+        const w = changeWords(cfg, c);
+        return `<li><button type="button" class="row" data-go="${esc(c.id)}"><span class="fe-dp-said-item">${esc(w.item)}</span><span class="fe-dp-said-now">${w.was ? `<s>${esc(w.was)}</s> ` : ""}${c.kind === "note" || c.kind === "end" ? `<q>${esc(w.now)}</q>` : esc(w.now)}</span></button></li>`;
+      }).join("")}</ul>` : ""));
+    };
+    const heard2 = (said2) => {
+      const mine2 = ++round;
+      dress2("filling");
+      show(said2, head("Filling in"));
+      fill(formText(cfg, host3.state()), askText(cfg, said2)).then(
+        (raw) => {
+          if (mine2 === round) apply2(said2, readFill(cfg, host3.state(), raw, said2));
+        },
+        () => {
+          if (mine2 === round) apply2(said2, null, "The local model did not answer");
+        }
+      ).finally(() => {
+        if (mine2 === round) dress2("off");
+      });
+    };
+    const start = () => {
+      round++;
+      freeEsc = takeKeys((e) => {
+        if (e.key !== "Escape" || !on) return false;
+        on.cancel();
+        shut();
+        return true;
+      });
+      show("", `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span></p>`);
+      const bar2 = card5.querySelector(".fe-talk-live"), time = card5.querySelector(".fe-dp-said-time");
+      on = listen({
+        state: (s) => {
+          dress2(s);
+          if (s === "writing") show("", head("Writing it down"));
+          if (s === "off") {
+            on = null;
+            freeEsc();
+          }
+        },
+        level: (v, seconds) => {
+          bar2.style.setProperty("--lv", String(Math.sqrt(v)));
+          time.textContent = clock(seconds);
+        },
+        words: heard2,
+        failed: (why) => show("", head(why))
+      });
+    };
+    const toggle = () => {
+      if (on) on.stop();
+      else if (btn2.getAttribute("aria-busy") !== "true") start();
+    };
+    btn2.addEventListener("click", toggle);
+    card5.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b?.dataset.said === "close") shut();
+      else if (b?.dataset.said === "undo") {
+        host3.set(withChanges(host3.state(), changes, true));
+        shut();
+      } else if (b && "go" in b.dataset) host3.go(b.dataset.go);
+    });
+    dress2("off");
+    return { toggle, ready: true };
+  }
+
   // src/dp-answer.ts
   var TOLD = {
     requested: "the agent was woken",
@@ -24628,8 +25175,9 @@ ${added}`;
       <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
       <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
       <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button></span>
-      <span class="fe-dp-bar-gap"></span>${answerBarHtml()}
+      <span class="fe-dp-bar-gap"></span>${speakBtnHtml()}${answerBarHtml()}
     </div>
+    ${saidHtml()}
     ${answerPanelHtml()}`;
   }
   function outlineItems(cfg) {
@@ -24842,13 +25390,14 @@ ${added}`;
       if (wrap2 && !wrap2.hidden) showNote(c, false);
       else openNote2(c);
     };
-    markRail = followOutline(rail, box2, cards2(), (id) => {
+    const goTo = (id) => {
       const c = card5(id);
       if (!c) return;
       const g = c.closest("details");
       if (g && !g.open) g.open = true;
       focusCard(c);
-    }, () => current5, () => box2.querySelector(".fe-dp-bar")?.offsetHeight ?? 0);
+    };
+    markRail = followOutline(rail, box2, cards2(), goTo, () => current5, () => box2.querySelector(".fe-dp-bar")?.offsetHeight ?? 0);
     const reachable = () => cards2().filter((c) => one() ? !box2.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
     const step2 = (by) => {
       const list4 = reachable();
@@ -24925,7 +25474,21 @@ ${added}`;
       given: () => captures.given(),
       settle: () => captures.settle()
     }, toast);
+    const endNotes = () => {
+      const end = box2.querySelector("#fe-dp-endnotes");
+      end?.scrollIntoView({ block: "center" });
+      end?.focus();
+    };
+    const speak = wireSpeak(cfg, box2, { state: () => state2, set: (s) => {
+      state2 = s;
+      save2();
+      paint3();
+    }, go: (id) => {
+      if (id) goTo(id);
+      else endNotes();
+    } });
     const live3 = () => !box2.hidden;
+    bind("dp-speak", speak.toggle, () => live3() && speak.ready);
     bind("dp-next", () => step2(1), live3);
     bind("dp-prev", () => step2(-1), live3);
     bind("dp-one", toggleOne, live3);
@@ -24959,11 +25522,7 @@ ${added}`;
     bind("dp-record", () => captures.record(current5), () => live3() && current5?.dataset.kind === "capture");
     bind("dp-note", () => current5 && openNote2(current5), () => live3() && notesAllowed && !!current5 && current5.dataset.kind !== "capture");
     bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live3() && notesAllowed);
-    bind("dp-end-notes", () => {
-      const end = box2.querySelector("#fe-dp-endnotes");
-      end?.scrollIntoView({ block: "center" });
-      end?.focus();
-    }, () => live3() && notesAllowed);
+    bind("dp-end-notes", endNotes, () => live3() && notesAllowed);
     bind("dp-flagged", () => flaggedOnly(!box2.classList.contains("flagged-only")), live3);
     bind("dp-theme", () => runCommand("theme"), live3);
     bind("dp-panel", () => answer2?.togglePanel(), live3);
@@ -25591,10 +26150,10 @@ ${added}`;
 
   // src/directions.ts
   function flashRow(row4) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     row4.dataset.flash = "";
-    for (const td of row4.cells) td.animate([{ backgroundColor: "color-mix(in srgb, var(--ac) 24%, transparent)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-out" });
-    window.setTimeout(() => delete row4.dataset.flash, 1400);
+    const still = reduced(), lit2 = "color-mix(in srgb, var(--ac) 24%, transparent)", ms = still ? FLASH : FLASH + BASE;
+    for (const td of row4.cells) td.animate([{ backgroundColor: lit2 }, { backgroundColor: still ? lit2 : "transparent" }], { duration: ms, easing: "ease-out" });
+    window.setTimeout(() => delete row4.dataset.flash, ms);
   }
   var marksIn = (text2) => DIR_STATES.filter((s) => text2.includes(s.mark)).length;
   var isMarkKey = (text2) => /^\s*\**(marks|key|legend|states?)\**\s*:?/i.test(text2) && marksIn(text2) >= 3;
@@ -25709,14 +26268,14 @@ ${added}`;
     bar2.append(qBox.parentElement, status);
     const jump = (row4) => {
       if (row4.hidden || f.layout !== "doc") set3({ layout: "doc", ...row4.hidden ? { states: /* @__PURE__ */ new Set(), q: "", depth: "full" } : {} });
-      row4.scrollIntoView({ block: "center", behavior: "smooth" });
+      row4.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
       flashRow(row4);
     };
     const list4 = mountList(bar2, model, {
       row: jump,
       section: (id) => {
         set3({ layout: "doc" });
-        document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+        document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
       }
     });
     const howTo = model.sections.find((s) => s.level === 2 && /^how to read/i.test(s.title) && !model.rows.some((r) => !r.summary && r.section === s));
@@ -25805,7 +26364,7 @@ ${added}`;
         if (row4.hidden) set3({ states: /* @__PURE__ */ new Set(), q: "", depth: "full" });
         const hit = listRow(root2, at2);
         if (hit) {
-          hit.scrollIntoView({ block: "center", behavior: "smooth" });
+          hit.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
           flashRow(hit);
           return;
         }
@@ -27594,7 +28153,7 @@ ${i3.text}`;
 .btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .btn[aria-busy="true"]{position:relative;cursor:progress;color:transparent}
 .btn[aria-busy="true"] > *{visibility:hidden}
-.btn[aria-busy="true"]::after{content:'';position:absolute;width:var(--btn-ic,var(--ic));height:var(--btn-ic,var(--ic));border:2px solid var(--mt);border-right-color:transparent;border-radius:var(--r-full);animation:fe-spin var(--t-slow) linear infinite}
+.btn[aria-busy="true"]::after{content:'';position:absolute;width:var(--btn-ic,var(--ic));height:var(--btn-ic,var(--ic));border:2px solid var(--mt);border-right-color:transparent;border-radius:var(--r-full);animation:fe-spin calc(var(--t-slow) * 2) linear infinite}
 .btn[data-done],.btn[data-done]:not(:disabled):not([aria-disabled="true"]):hover{color:var(--tone-ok)}
 /* Toolbar, the one bar (docs/system/toolbar.md). Class bar. A bar along a
    page or panel is 40px with 12px sides; its controls are md. data-inset: a
@@ -27730,7 +28289,7 @@ body{opacity:1!important}
   // src/css/sidebar.ts
   var SIDEBAR_CSS = `/* A long folder name (a hash, a generated id) shortens so the path around it stays readable. */
 .fe-crumb{color:var(--mt);text-decoration:none;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);
-  font-size:var(--fs-md);flex-shrink:0;transition:background var(--t-fast),color var(--t-fast);
+  font-size:var(--fs-md);flex-shrink:0;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
   max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .fe-cg{display:inline-flex;align-items:center;flex-shrink:0;min-width:0}
 .fe-cg[hidden]{display:none}
@@ -27955,7 +28514,7 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 .fe-rc-ago{font-size:var(--fs-sm);color:var(--dm);flex-shrink:0}
 .fe-si svg{flex-shrink:0;opacity:.7;width:19px;height:19px}
 .fe-bm-item{display:flex;align-items:center;position:relative;user-select:none}
-.fe-drag-h{padding:var(--sp-4) var(--sp-2) var(--sp-4) var(--sp-4);color:var(--dm);cursor:grab;opacity:0;transition:opacity var(--t-fast);flex-shrink:0;display:flex;align-items:center}
+.fe-drag-h{padding:var(--sp-4) var(--sp-2) var(--sp-4) var(--sp-4);color:var(--dm);cursor:grab;opacity:0;transition:opacity var(--t-fast) var(--ease);flex-shrink:0;display:flex;align-items:center}
 .fe-bm-item:hover .fe-drag-h{opacity:1}
 .fe-bm-item.dragging{opacity:.4;background:var(--hover)}
 .fe-bm-item.drag-over{border-top:2px solid var(--ac)}
@@ -28050,7 +28609,7 @@ td.c-tg{white-space:nowrap;overflow:hidden}
 .fe-find-badge{margin-left:22px}
 #fe-find-error{color:var(--tone-danger);font-size:var(--type-small)}
 #fe[data-view="details"] .fe-row .fe-find-badge{display:none}
-tbody tr{border-bottom:1px solid var(--bg);transition:background var(--t-fast)}
+tbody tr{border-bottom:1px solid var(--bg);transition:background var(--t-fast) var(--ease)}
 tbody tr:hover{background:var(--hover)}
 tbody td{padding:var(--sp-2) var(--sp-5);vertical-align:middle}
 td.c-sz{text-align:right;white-space:nowrap;font-size:var(--fs-md);font-variant-numeric:tabular-nums;color:var(--mt)}
@@ -28088,7 +28647,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-view="tiles"] #fe-tiles,#fe[data-view="icons"] #fe-tiles{display:flex}
 .fe-tile{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);
   padding:var(--sp-4) var(--sp-3) var(--sp-4);border-radius:var(--r-sm);text-decoration:none;
-  color:var(--tx);border:1px solid transparent;transition:all var(--t-fast);
+  color:var(--tx);border:1px solid transparent;transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease);
   width:96px;overflow:hidden;cursor:pointer;position:relative}
 .fe-tile:hover{background:var(--hover);border-color:var(--bd)}
 .fe-tile-ic{font-size:0;line-height:0}
@@ -28224,7 +28783,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-row .fe-acts{
   display:inline-flex;align-items:center;gap:var(--sp-2);
   position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  opacity:0;transition:opacity var(--t-fast);pointer-events:none}
+  opacity:0;transition:opacity var(--t-fast) var(--ease);pointer-events:none}
 .fe-row:hover .fe-acts{opacity:1;pointer-events:auto}
 .fe-act-more{display:none}
 .fe-tile .fe-acts{
@@ -28233,7 +28792,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
   padding:var(--sp-2) var(--sp-2) var(--sp-2);
   background:linear-gradient(transparent,var(--s1)cc 40%,var(--s1) 100%);
   border-radius:0 0 var(--r-sm) var(--r-sm);
-  opacity:0;transition:opacity var(--t-fast);pointer-events:none}
+  opacity:0;transition:opacity var(--t-fast) var(--ease);pointer-events:none}
 .fe-tile:hover .fe-acts{opacity:1;pointer-events:auto}
 #fe[data-view="list"] .fe-tile .fe-acts{
   position:absolute;right:6px;top:50%;transform:translateY(-50%);
@@ -28254,10 +28813,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
   padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.7;
   max-width:380px;overflow-wrap:anywhere;word-break:break-word;
   opacity:0;
-  transition:opacity var(--t-fast) ease-out;
+  transition:opacity var(--t-fast) ease-in;
   border-color:transparent;
 }
-#fe-tip.show{opacity:1;transition:opacity var(--t-base) ease-in calc(var(--t-fast) / 2)}
+#fe-tip.show{opacity:1;transition:opacity var(--t-base) var(--ease) calc(var(--t-fast) / 2)}
 .tip-header{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-2)}
 .tip-icon{flex-shrink:0;display:flex;align-items:center}
 .tip-icon svg{display:block}
@@ -28267,10 +28826,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-toast{
   position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(6px);
   padding:var(--sp-4) 18px;border-radius:20px;
-  font-size:var(--fs-md);opacity:0;transition:all var(--t-base);pointer-events:none;white-space:nowrap;
+  font-size:var(--fs-md);opacity:0;transition:opacity var(--t-fast) ease-in,transform var(--t-fast) ease-in;pointer-events:none;white-space:nowrap;
   z-index:var(--z-toast)
 }
-#fe-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#fe-toast.show{opacity:1;transform:translateX(-50%) translateY(0);transition:opacity var(--t-base) var(--ease),transform var(--t-base) var(--ease)}
 `;
 
   // src/css/overlays.ts
@@ -28531,7 +29090,6 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-st-ai-head.cold .dot{background:var(--gold)}
 /* Pulsing halo only when the model is actually resident (ready). */
 .fe-st-ai-head.ready .fe-st-ai-blink::after{background:var(--green);animation:fe-blink var(--t-pulse) ease-out infinite}
-.fe-st-ai-head.cold .fe-st-ai-blink::after{background:var(--gold);animation:fe-blink calc(var(--t-pulse) * 1.5) ease-out infinite}
 @keyframes fe-blink{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(2.6);opacity:0}}
 .fe-st-ai-state{font-size:var(--fs-md);font-weight:600;color:var(--tx)}
 .fe-st-ai-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-5);font-size:var(--fs-md)}
@@ -29136,7 +29694,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-dv-diagram{flex:1;min-height:0;display:flex}
 .fe-dv-diagram.dl{border:0;border-radius:0;width:100%}
 .fe-dv-view-diagram .fe-dv-view-head{display:none}
-.fe-md-anchor{margin-left:var(--sp-4);color:var(--dm);font-weight:400;text-decoration:none;opacity:0;transition:opacity var(--t-fast)}
+.fe-md-anchor{margin-left:var(--sp-4);color:var(--dm);font-weight:400;text-decoration:none;opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-md-anchor::before{content:'#'}
 .fe-md h1:hover .fe-md-anchor,.fe-md h2:hover .fe-md-anchor,.fe-md h3:hover .fe-md-anchor,.fe-md h4:hover .fe-md-anchor,.fe-md h5:hover .fe-md-anchor,.fe-md h6:hover .fe-md-anchor{opacity:1}
 .fe-md-fm{display:grid;grid-template-columns:max-content 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);border:0;border-radius:var(--r-md);background:var(--wash)}
@@ -29564,7 +30122,7 @@ thead{background:var(--card)}
   /* The title row above the sheet and the foot below it. */
   --head-h:44px;--foot-h:34px;
   --z-sticky:5;--z-panel:30;--z-popover:300;--z-overlay:400;--z-command:500;--z-toast:600;--z-tip:700;--z-step:10;
-  --t-arrive:${ARRIVE}ms;--t-flash:1s;--t-pulse:1.6s;--t-off:1ms;
+  --t-arrive:${ARRIVE}ms;--t-flash:${FLASH}ms;--t-pulse:1.6s;--t-off:1ms;
   /* Shadow and scrim ink, plain white, and a few fixed colours: the danger red, text on gold, the theme thumbnails. */
   --ink:4 5 9;--paper:255 255 255;--danger:oklch(.72 .16 27);--tx-on-gold:#0d1117;--thumb-dark:#1c2328;--thumb-dark-2:#131a1e;--thumb-light:#f4f6f8;--thumb-light-2:#e2e7eb;
   /* Syntax colours; the light theme sets its own below. */
@@ -29607,14 +30165,14 @@ thead{background:var(--card)}
 button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointer;width:auto;display:flex}
 .fe-si > svg,.fe-si-link > svg,.fe-dd-item > svg,.fe-ctx-item > svg{width:var(--row-ic);height:var(--row-ic);flex:none}
 .fe-sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;font-size:var(--row-fs)}
-.fe-si-link{display:flex;align-items:center;flex:1;color:inherit;text-decoration:none;min-width:0;transition:color var(--t-fast);padding:0;gap:var(--row-gap);min-height:var(--row-h)}
+.fe-si-link{display:flex;align-items:center;flex:1;color:inherit;text-decoration:none;min-width:0;transition:color var(--t-fast) var(--ease);padding:0;gap:var(--row-gap);min-height:var(--row-h)}
 .fe-nt-item .fe-si-link{padding-left:var(--sp-5);padding:var(--sp-3) 0}
 .fe-pl-item .fe-drag-h,.fe-nt-item .fe-drag-h{position:absolute;left:-7px;top:0;bottom:0;padding:0;width:8px;justify-content:center}
 
 /* A note row's actions float over the end of the title, which fades out under
    them, so nothing moves under the pointer on hover. In a narrow sidebar only delete
    shows; colour and open-in-tab stay in the right-click menu. */
-.fe-nt-item .fe-nt-acts{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;opacity:0;pointer-events:none;transition:opacity var(--t-fast);right:4px;border-radius:0 var(--row-r) var(--row-r) 0;padding-left:var(--sp-5)}
+.fe-nt-item .fe-nt-acts{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;opacity:0;pointer-events:none;transition:opacity var(--t-fast) var(--ease);right:4px;border-radius:0 var(--row-r) var(--row-r) 0;padding-left:var(--sp-5)}
 .fe-nt-item:is(:hover,:focus-within):not(:has(.editing)) > .fe-si-link{mask-image:linear-gradient(to left,transparent var(--acts,72px),black calc(var(--acts,72px) + 16px))}
 .fe-nt-item:has(.editing) .fe-nt-acts{display:none}
 
@@ -29704,7 +30262,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);color:var(--tx)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-allow,.fe-bug,#fe-toc-rail{border-radius:var(--pop-r)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx{padding:var(--pop-pad)}
-#fe-hint{position:fixed;top:0;left:0;z-index:var(--z-popover);max-width:320px;pointer-events:none;background:var(--s2);color:var(--tx);border:1px solid var(--bd);font-size:var(--fs-md);line-height:1.4;white-space:pre-line;opacity:0;transition:opacity var(--t-fast) ease-out;border-radius:var(--row-r);padding:var(--sp-2) var(--sp-4);border-color:transparent;box-shadow:var(--pop-sh)}
+#fe-hint{position:fixed;top:0;left:0;z-index:var(--z-popover);max-width:320px;pointer-events:none;background:var(--s2);color:var(--tx);border:1px solid var(--bd);font-size:var(--fs-md);line-height:1.4;white-space:pre-line;opacity:0;transition:opacity var(--t-fast) var(--ease);border-radius:var(--row-r);padding:var(--sp-2) var(--sp-4);border-color:transparent;box-shadow:var(--pop-sh)}
 .fe-dd-search-wrap{border-bottom:1px solid var(--bd);padding:0 0 var(--sp-3);margin-bottom:var(--sp-2)}
 
 .fe-dd-items{max-height:288px;overflow-y:auto;padding:0}
@@ -29823,7 +30381,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-sym-uses .row{min-height:24px}
 .fe-sym-n{flex:none;min-width:4ch;text-align:right;color:var(--dm);font:var(--fs-sm) var(--mono)}
 .fe-sym-uses [data-here] .fe-sym-n{color:var(--ac);font-weight:600}
-.fe-cl.flash{background:var(--on);transition:background var(--t-flash) var(--ease)}
+.fe-cl.flash{animation:fe-sr-flash calc(var(--t-flash) + var(--t-base)) ease-in both}
 .fe-fe-diag.error{color:var(--nc-red)}
 .fe-fe-diag.warn{color:var(--nc-orange)}
 .fe-diag{margin:0 0 var(--sp-5);font-size:var(--fs-md)}
@@ -29867,7 +30425,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-sq-chips[hidden],.fe-sq-sort[hidden],.fe-sq-fault[hidden]{display:none}
 .fe-sq-status{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-sm);margin:0 var(--gut) var(--sp-2);padding-left:var(--row-px);font-size:var(--fs-sm);color:var(--dm)}
 .fe-sq-status>#fe-srch-status{flex:1;min-width:0;font-variant-numeric:tabular-nums}
-.fe-sq-busy .fe-sq-in::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:var(--sp-1);background:linear-gradient(90deg,transparent,var(--ac),transparent) 0 0/40% 100% no-repeat;animation:fe-sq-run calc(var(--t-slow) * 4) var(--ease) infinite}
+.fe-sq-in::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:var(--sp-1);background:linear-gradient(90deg,transparent,var(--ac),transparent) 0 0/40% 100% no-repeat;animation:fe-sq-run calc(var(--t-slow) * 4) linear infinite paused;opacity:0;transition:opacity var(--t-base) var(--ease)}
+.fe-sq-busy .fe-sq-in::after{opacity:1;animation-play-state:running}
 @keyframes fe-sq-run{from{background-position:-60% 0}to{background-position:160% 0}}
 .fe-sq-sheet{width:min(320px,calc(100vw - 24px));display:flex;flex-direction:column;gap:var(--sp-5);padding:var(--sp-6)}
 .fe-sq-f{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:var(--sp-4);font-size:var(--fs-md);color:var(--mt)}
@@ -29915,7 +30474,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-cl>i{font-style:normal;text-align:right;color:var(--dm);opacity:.8;user-select:none}
 .fe-srch-cl.at{background:var(--soft);color:var(--tx)}
 @container dlg (max-width:720px){.fe-srch-box,.fe-srch-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}.fe-srch-left{border-right:0;border-bottom:1px solid var(--bd)}.fe-srch-win [data-sizes]{display:none}}
-@media (prefers-reduced-motion:reduce){.fe-sq-busy .fe-sq-in::after{animation:none;background-size:100% 100%}}
+@media (prefers-reduced-motion:reduce){.fe-sq-in::after{animation:none;background-size:100% 100%}}
 /* Ask: a top row (model chip, new chat, history), the chat, and a composer
    pinned to the bottom of the lens. */
 #fe-lenses:has(> #fe-lens-ask:not([hidden])){overflow:hidden;padding-bottom:0}
@@ -30046,8 +30605,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-h-open[hidden]{display:none}
 .fe-ask-h-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);line-height:1.4}
 .fe-ask-h-m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
-.fe-ask-live{display:none;width:7px;height:7px;margin-right:var(--sp-2);border-radius:50%;background:var(--ac);vertical-align:1px;animation:fe-ask-live 1.2s ease-in-out infinite alternate}
-.live .fe-ask-live{display:inline-block}
+.fe-ask-live{display:none;width:7px;height:7px;margin-right:var(--sp-2);border-radius:50%;background:var(--ac);vertical-align:1px;animation:fe-ask-live calc(var(--t-slow) * 3) ease-in-out infinite alternate}
+.live .fe-ask-live,.fe-ask-wait .fe-ask-live,.fe-ask-step .fe-ask-live{display:inline-block;flex:none}
 @keyframes fe-ask-live{to{opacity:.3}}
 .fe-ask-h-acts{display:none;flex:none;gap:1px;padding-right:var(--sp-2)}
 .fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts{display:flex}
@@ -30090,7 +30649,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    on top), fields share one look, path chevrons show on hover only, and
    the palette swatch previews the theme in use. */
 
-#fe-bar .fe-crumb-dd{background:none;border:none;cursor:pointer;font-size:var(--fs-xs);border-radius:3px;line-height:1;transition:opacity var(--t-fast),color var(--t-fast),background var(--t-fast);flex-shrink:0;min-width:0;opacity:1;color:var(--dm);padding:var(--sp-2) var(--sp-1)}
+#fe-bar .fe-crumb-dd{background:none;border:none;cursor:pointer;font-size:var(--fs-xs);border-radius:3px;line-height:1;transition:opacity var(--t-fast) var(--ease),color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);flex-shrink:0;min-width:0;opacity:1;color:var(--dm);padding:var(--sp-2) var(--sp-1)}
 #fe-bar .fe-crumb-dd:hover{background:var(--hover);opacity:1;border:none;color:var(--tx)}
 #fe-statusbar{min-width:0;overflow:hidden;white-space:nowrap;background:none;height:var(--foot-h);min-height:0;border:0;padding:0 var(--sp-4)}
 #fe[data-theme="light"] .fe-set-sw:nth-child(1) .fe-set-sw-chip{--b:#eaf0f2;--a:#0e8f8a}
@@ -30164,6 +30723,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-thumb[data-motion="glimmer"] i{animation:fe-mo-glimmer calc(var(--t-pulse) * 3) ease-in-out infinite}
 .fe-set-thumb[data-motion="glimmer"] i:nth-child(2){animation-delay:calc(var(--t-pulse) * -1)}
 .fe-set-thumb[data-motion="glimmer"] i:nth-child(3){animation-delay:calc(var(--t-pulse) * -2)}
+/* A swatch rests until it is pointed at or focused. */
+.fe-set-sw .fe-set-thumb[data-motion] i{animation-play-state:paused}
+.fe-set-sw:is(:hover,:focus-within) .fe-set-thumb[data-motion] i{animation-play-state:running}
 @keyframes fe-mo-turn{to{transform:rotate(1turn)}}
 @keyframes fe-mo-sway{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
 @keyframes fe-mo-orbit{from{transform:rotate(0) translateX(14%) rotate(0)}to{transform:rotate(1turn) translateX(14%) rotate(-1turn)}}
@@ -30500,6 +31062,19 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-talk:not([data-state="listening"]) .fe-talk-live{visibility:hidden}
 .fe-talk-say{font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
 .fe-talk-when[hidden]{display:none}
+/* What was said to a decision page, and what it filled in. */
+.fe-dp-said{margin:calc(var(--sp-4) * -1) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5)}
+.fe-dp-said-head{display:flex;align-items:center;gap:var(--sp-3);margin:0}
+.fe-dp-said-head>strong{margin-right:auto}
+.fe-dp-said-head>.fe-talk-live{max-width:240px}
+.fe-dp-said-time{min-width:4ch;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
+.fe-dp-said-list{margin:var(--sp-3) calc(var(--row-px) * -1) 0;padding:0;list-style:none}
+.fe-dp-said-list .row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.fe-dp-said-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-dp-said-now{max-width:60%;color:var(--tx)}
+.fe-dp-said-now s{color:var(--dm)}
+.fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
+#fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-talk-to>button{flex:1 0 auto}
 `;
@@ -30694,7 +31269,9 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){
   :root,#fe{--t-fast:0ms;--t-base:0ms;--t-slow:0ms;--t-arrive:0ms}
   #fe-hint{transition:none}
-  #fe *,#fe *::before,#fe *::after{animation-duration:var(--t-off)!important;animation-iteration-count:1!important;transition-duration:var(--t-off)!important}
+  #fe *:not(.fe-area-flash,.fe-sr-flash,.fe-cl.flash),#fe *::before,#fe *::after{animation-duration:var(--t-off)!important;animation-iteration-count:1!important;transition-duration:var(--t-off)!important}
+  /* "You are here" marks hold still for their moment instead of going. */
+  #fe .fe-area-flash,#fe .fe-sr-flash,#fe .fe-cl.flash{animation-timing-function:step-end}
 }
 
 /* Narrow windows keep the reading column usable: the listing drops its
@@ -31120,7 +31697,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-dlg-more{padding:2px var(--sp-3);font-size:var(--fs-xs);color:var(--dm)}
 ::highlight(bfb-settings-hit){background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit}
 @keyframes fe-sr-flash{from{background:color-mix(in srgb,var(--ac) 22%,transparent)}to{background:transparent}}
-.fe-sr-flash{animation:fe-sr-flash 1.2s var(--ease)}
+.fe-sr-flash{animation:fe-sr-flash calc(var(--t-flash) + var(--t-base)) var(--ease)}
 .fe-fv-bar{display:flex;align-items:center;gap:var(--sp-5);padding:var(--sp-4) var(--sp-6) var(--sp-2)}
 .fe-fv-l{font-size:var(--fs-md);color:var(--mt);margin-right:calc(var(--sp-2) * -1)}
 .fe-fv-tree{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-md);color:var(--mt);cursor:pointer}
@@ -31221,7 +31798,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 /* Palette tabs: one per kind of entry, each with its own colour, which the
    entries of that kind share. */
 .fe-pal-tabs{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:0}
-.fe-pal-tab{display:inline-flex;align-items:center;gap:var(--sp-2);flex:none;height:var(--ctl-md);padding:0 var(--sp-3);border:0;border-radius:var(--r-full);background:none;color:var(--mt);font:inherit;font-size:var(--fs-sm);cursor:pointer;transition:background var(--t-fast),color var(--t-fast)}
+.fe-pal-tab{display:inline-flex;align-items:center;gap:var(--sp-2);flex:none;height:var(--ctl-md);padding:0 var(--sp-3);border:0;border-radius:var(--r-full);background:none;color:var(--mt);font:inherit;font-size:var(--fs-sm);cursor:pointer;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .fe-pal-tab svg{width:1.1em;height:1.1em;color:var(--tab-c,var(--mt))}
 .fe-pal-tab i{font-style:normal;color:var(--dm);font-size:var(--fs-xs)}
 .fe-pal-tab:hover{background:var(--hover);color:var(--tx)}
@@ -31293,7 +31870,7 @@ button.chip:disabled{opacity:.45;cursor:default}
   border:1px solid var(--bd);position:sticky;top:-2px;z-index:2;box-shadow:0 8px 16px -12px rgb(var(--ink) / .4)}
 .fe-km-row-k{display:flex;gap:var(--sp-2)}
 .fe-km-cap{flex:var(--w,1) 1 0;min-width:0;height:34px;display:grid;place-items:center;border-radius:7px;font:500 var(--fs-sm) var(--mono);color:var(--dm);
-  background:color-mix(in srgb,var(--tx) 5%,transparent);box-shadow:inset 0 -2px 0 color-mix(in srgb,rgb(var(--ink)) 22%,transparent);transition:background var(--t-fast),color var(--t-fast),transform var(--t-fast)}
+  background:color-mix(in srgb,var(--tx) 5%,transparent);box-shadow:inset 0 -2px 0 color-mix(in srgb,rgb(var(--ink)) 22%,transparent);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease),transform var(--t-fast) var(--ease)}
 .fe-km-cap.fn{height:var(--ctl-sm);font-size:var(--fs-xs)}
 .fe-km-cap.used{color:var(--tx);background:color-mix(in srgb,var(--ac) 12%,transparent);cursor:pointer}
 .fe-km-cap.hl{background:var(--ac);color:var(--tx-on-ac);transform:translateY(1px);box-shadow:inset 0 -1px 0 rgb(var(--ink) / .25),0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
@@ -32242,6 +32819,7 @@ th.sorted{color:var(--tx)}
   function makeToast(el3) {
     let tid;
     return (msg, ms = 2400, action) => {
+      const up = el3.classList.contains("show");
       el3.textContent = msg;
       if (action) {
         const btn2 = document.createElement("button");
@@ -32258,6 +32836,7 @@ th.sorted{color:var(--tx)}
       el3.classList.toggle("act", !!action);
       raise(el3);
       el3.classList.add("show");
+      if (up) comeAgain(el3);
       clearTimeout(tid);
       tid = setTimeout(() => el3.classList.remove("show"), ms);
     };
@@ -32383,17 +32962,17 @@ th.sorted{color:var(--tx)}
         }
       });
       const nodes = [], starts = [];
-      let joined = "", lastBlock = null;
+      let joined2 = "", lastBlock = null;
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const block = node.parentElement.closest(BLOCK2);
-        if (nodes.length && block !== lastBlock) joined += "\n";
+        if (nodes.length && block !== lastBlock) joined2 += "\n";
         lastBlock = block;
         nodes.push(node);
-        starts.push(joined.length);
-        joined += node.data;
+        starts.push(joined2.length);
+        joined2 += node.data;
       }
-      const lower2 = joined.toLowerCase();
+      const lower2 = joined2.toLowerCase();
       const pieces2 = [];
       let n = 0, found = 0;
       for (let at2 = lower2.indexOf(q2); at2 !== -1 && found < MAX_HITS; at2 = lower2.indexOf(q2, at2 + q2.length), found++) {
@@ -32953,14 +33532,14 @@ th.sorted{color:var(--tx)}
       return null;
     }
     function exported(exp, sub) {
-      const flat = (v) => typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(flat) : v && typeof v === "object" ? ["types", "import", "module", "default", "require", "node"].flatMap((k) => flat(v[k])) : [];
-      if (!exp || typeof exp !== "object") return sub === "." ? flat(exp) : [];
+      const flat2 = (v) => typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(flat2) : v && typeof v === "object" ? ["types", "import", "module", "default", "require", "node"].flatMap((k) => flat2(v[k])) : [];
+      if (!exp || typeof exp !== "object") return sub === "." ? flat2(exp) : [];
       const map2 = exp;
-      if (!Object.keys(map2).some((k) => k.startsWith("."))) return sub === "." ? flat(map2) : [];
-      if (map2[sub]) return flat(map2[sub]);
+      if (!Object.keys(map2).some((k) => k.startsWith("."))) return sub === "." ? flat2(map2) : [];
+      if (map2[sub]) return flat2(map2[sub]);
       for (const [k, v] of Object.entries(map2)) {
         const [head, tail] = k.split("*");
-        if (tail !== void 0 && sub.startsWith(head) && sub.endsWith(tail)) return flat(v).map((x2) => x2.replace("*", sub.slice(head.length, sub.length - tail.length)));
+        if (tail !== void 0 && sub.startsWith(head) && sub.endsWith(tail)) return flat2(v).map((x2) => x2.replace("*", sub.slice(head.length, sub.length - tail.length)));
       }
       return [];
     }
@@ -33855,6 +34434,7 @@ ${inner}}
   var FRAME = (theme, ground, sky) => `
 *{box-sizing:border-box}
 html{color-scheme:${theme};background:${ground};-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0}
 #fe{min-height:100vh;padding:clamp(0px,2vw,24px);background:${sky};background-attachment:fixed}
 .bfb-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;max-width:1120px;margin:0 auto}
@@ -34669,10 +35249,10 @@ ${d.message}` : d.message;
   function goLineRendered(page, text2, line2) {
     const words5 = (text2.split("\n")[line2 - 1] ?? "").replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, " ").replace(/[*_`|]|\]\([^)]*\)|\[/g, " ").trim().split(/\s+/).filter(Boolean);
     if (!words5.length) return false;
-    const flat = (s) => s.replace(/\s+/g, " ").trim();
+    const flat2 = (s) => s.replace(/\s+/g, " ").trim();
     for (const n of [8, 4, 2, 1]) {
       const want = words5.slice(0, n).join(" ");
-      const hit = [...page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd")].filter((b) => flat(b.textContent ?? "").includes(want)).pop();
+      const hit = [...page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd")].filter((b) => flat2(b.textContent ?? "").includes(want)).pop();
       if (!hit) continue;
       hit.scrollIntoView({ block: "center" });
       hit.classList.add("fe-area-flash");
@@ -35194,6 +35774,7 @@ ${d.message}` : d.message;
       paintMeta();
       render();
       live3(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
+      pulse(reloadEl);
     };
     const stopWaiting = () => {
       waiting = null;
@@ -41120,8 +41701,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const after = await notes.savedList(r);
     adopt2(r, after);
     hooks?.refresh();
-    const joined = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : "";
-    hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? "save" : "saves"} written to .saved/${joined}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
+    const joined2 = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : "";
+    hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? "save" : "saves"} written to .saved/${joined2}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
     return "migrated";
   }
   async function undoMigration(r = root()) {
@@ -42177,7 +42758,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       }
       notes.delete(root2, rel).then((r) => {
-        refreshNotes();
+        void collapseOut(ntList.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(refreshNotes);
         toast("Moved to .trash", 6e3, { label: "Undo", run: () => {
           notes.restore(root2, r.trashed, rel).then(() => {
             refreshNotes();
@@ -42715,347 +43296,6 @@ ${answer2}
 ${body}
 `;
   }
-
-  // src/llm.ts
-  var localOnly = () => getSettings().localOnly === true;
-  function openProxyPort() {
-    try {
-      return chrome.runtime.connect({ name: "bfb-llm" });
-    } catch {
-      return null;
-    }
-  }
-  function llmAvailability() {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (res) => {
-        if (done) return;
-        done = true;
-        resolve(res);
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ kind: "unavailable", reason: "extension messaging unavailable" });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ kind: "unavailable", reason: "status check timed out" });
-      }, 5e3);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "status" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        if (msg.t === "status" && msg.data?.server === "up") {
-          settle2({ kind: "ready", cold: msg.data.latency_class !== "warm", status: msg.data });
-        } else if (msg.t === "status") {
-          settle2({ kind: "down", status: msg.data });
-        } else {
-          settle2({ kind: "unavailable", reason: msg.message || "lm host not found" });
-        }
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ kind: "unavailable", reason: chrome.runtime.lastError?.message || "lm host not found" });
-      });
-      port.postMessage({ op: "status" });
-    });
-  }
-  function defaultTier(tiers, def) {
-    const bare3 = (x2) => x2.replace(/:latest$/, "");
-    const d = bare3(def);
-    if (!d) return -1;
-    const byName = tiers.findIndex((t) => bare3(t.alias) === d);
-    return byName >= 0 ? byName : tiers.findIndex((t) => bare3(t.model) === d);
-  }
-  var REMOTE = /^(gemini|gpt):/;
-  var isRemote = (value2) => REMOTE.test(value2);
-  var bareModel = (value2) => value2.replace(REMOTE, "");
-  function otherLocal(list4, extra = []) {
-    const bare3 = (m) => m.replace(/:latest$/, "");
-    const taken = new Set(list4.tiers.flatMap((t) => [t.alias, bare3(t.model)]));
-    return [...new Set([...list4.installed, ...extra].map(bare3))].filter((m) => !taken.has(m) && !isOff(list4.config, m)).sort();
-  }
-  var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
-  var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
-  function answersBy(c, own3) {
-    const id = c.default || getSettings().aiModel || "";
-    return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own3;
-  }
-  var heard = [];
-  var onAiChange = (fn) => {
-    heard.push(fn);
-  };
-  var aiChanged = () => heard.forEach((fn) => fn());
-  function aiChange(change) {
-    return new Promise((resolve) => {
-      const port = openProxyPort();
-      const no = (message, code2 = "unavailable") => resolve({ ok: false, code: code2, message });
-      if (!port) {
-        no("the AI host is not installed");
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        no("the AI host did not answer");
-      }, 2e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "aiConfig" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        if (msg.t === "aiConfig") {
-          resolve({ ok: true, config: msg.config });
-          aiChanged();
-        } else no(msg.message || "the AI host stopped", msg.t === "error" ? msg.code : void 0);
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        no("the AI host stopped");
-      });
-      port.postMessage({ op: "aiSet", change });
-    });
-  }
-  function llmModels(all2 = false) {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (done) return;
-        done = true;
-        const l = { tiers: [], gemini: [], gpt: [], installed: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
-        const on = (id) => all2 || !isOff(l.config, id) && !(localOnly() && isRemote(id));
-        resolve({ ...l, tiers: l.tiers.filter((t) => on(t.alias)), gemini: l.gemini.filter((g) => on(`gemini:${g.name}`)), gpt: l.gpt.filter((g) => on(`gpt:${g.name}`)) });
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({});
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({});
-      }, 2e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], installed: msg.installed ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({});
-      });
-      port.postMessage({ op: "models" });
-    });
-  }
-  var ASK_FILES_MAX = 8;
-  var NO_ANSWER = { stop() {
-  }, leave() {
-  } };
-  function llmQuery(opts, cb, job) {
-    if (localOnly() && opts.model && isRemote(opts.model)) {
-      cb.onError("local_only", "");
-      return NO_ANSWER;
-    }
-    const port = openProxyPort();
-    if (!port) {
-      cb.onError("unavailable", "AI host not installed");
-      return NO_ANSWER;
-    }
-    const answer2 = follow2(port, cb, job?.id);
-    port.postMessage({
-      op: "query",
-      ctx: opts.ctx,
-      ctxName: opts.ctxName,
-      intent: opts.intent,
-      question: opts.question,
-      timeout: opts.timeout ?? 120,
-      model: opts.model,
-      files: opts.files,
-      path: opts.path,
-      edits: opts.edits,
-      ...job ? { job } : {}
-    });
-    return answer2;
-  }
-  function llmAttach(id, cb) {
-    const port = openProxyPort();
-    if (!port) {
-      cb.onGone();
-      return NO_ANSWER;
-    }
-    const answer2 = follow2(port, cb, id, cb);
-    port.postMessage({ op: "attach", id });
-    return answer2;
-  }
-  function llmRunning() {
-    return oneFrame({ op: "running" }, "running", (m) => m.jobs ?? [], []);
-  }
-  function llmOrphans() {
-    return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
-  }
-  function llmFiled(ids) {
-    const port = ids.length ? openProxyPort() : null;
-    if (!port) return;
-    port.postMessage({ op: "filed", ids });
-    setTimeout(() => {
-      try {
-        port.disconnect();
-      } catch {
-      }
-    }, 1e3);
-  }
-  function oneFrame(msg, t, read3, empty) {
-    return new Promise((resolve) => {
-      const port = openProxyPort();
-      if (!port) {
-        resolve(empty);
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        resolve(empty);
-      }, 3e3);
-      port.onMessage.addListener((m) => {
-        if (m?.t !== t) return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        resolve(read3(m));
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        resolve(empty);
-      });
-      port.postMessage(msg);
-    });
-  }
-  function follow2(port, cb, jobId, attach2) {
-    let finished = false;
-    let gotFrame = false;
-    const finish = () => {
-      finished = true;
-      try {
-        port.disconnect();
-      } catch {
-      }
-    };
-    port.onMessage.addListener((msg) => {
-      if (finished || !msg) return;
-      if (msg.t === "replay") {
-        gotFrame = true;
-        attach2?.onReplay(msg.text ?? "", msg.steps ?? []);
-      } else if (msg.t === "gone") {
-        finish();
-        attach2?.onGone();
-      } else if (msg.t === "chunk") {
-        gotFrame = true;
-        cb.onChunk(msg.text ?? "");
-      } else if (msg.t === "step") {
-        gotFrame = true;
-        cb.onStep?.(msg.text ?? "");
-      } else if (msg.t === "done") {
-        finish();
-        cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
-      } else if (msg.t === "error") {
-        finish();
-        cb.onError(msg.code ?? "unknown", msg.message ?? "");
-      } else if (msg.t === "native-gone") {
-        finish();
-        cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
-      }
-    });
-    port.onDisconnect.addListener(() => {
-      if (!finished) {
-        finished = true;
-        cb.onError("disconnected", "AI host disconnected");
-      }
-    });
-    return {
-      stop: () => {
-        if (jobId && !finished) try {
-          port.postMessage({ op: "cancel", id: jobId });
-        } catch {
-        }
-        finish();
-      },
-      leave: finish
-    };
-  }
-  function llmWarm(on) {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (!done) {
-          done = true;
-          resolve(r);
-        }
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ ok: false, message: "AI host not installed" });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ ok: false, message: "timed out" });
-      }, 3e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "warm" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2(msg.t === "warm" ? { ok: !!msg.ok } : { ok: false, message: msg.message });
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ ok: false, message: chrome.runtime.lastError?.message });
-      });
-      port.postMessage({ op: "warm", on });
-    });
-  }
-  var LLM_ERROR_TEXT = {
-    server_down: "The local model is not running. Start it with lm in a terminal, then try again.",
-    model_missing: "The model is not available on the server.",
-    ctx_too_large: "This file is too large for the model.",
-    timeout: "The model took too long and was stopped.",
-    invalid_args: "Invalid request.",
-    cancelled: "Cancelled.",
-    empty: "The model sent back nothing. Ask again, or pick a larger one.",
-    host_no_lm: "The lm CLI was not found on this machine.",
-    unavailable: "Local AI is not set up. Settings, AI shows how.",
-    disconnected: "The AI host disconnected unexpectedly.",
-    gemini_unavailable: "Gemini did not answer. Check lm gemini in a terminal, or pick a local model.",
-    gpt_unavailable: "GPT did not answer. Check codex login in a terminal, or pick another model.",
-    local_only: "Only on this Mac is on, so nothing was sent online. Pick a local model, or turn it off in Settings, AI."
-  };
 
   // src/ask-list.ts
   var everywhere = flagPref("bfb-ask-everywhere-v1", false);
@@ -43961,7 +44201,7 @@ ${rows2.join("\n")}`, name: name2 };
     const turnEl = (question, files2 = [], via = "") => {
       const turn = document.createElement("div");
       turn.className = "fe-ask-turn";
-      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait">Thinking\u2026</span></div>
+      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking\u2026</span></div>
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
@@ -44239,7 +44479,7 @@ ${rows2.join("\n")}`, name: name2 };
       };
       const steps = [];
       const showSteps = () => {
-        if (!full) out.innerHTML = steps.map((x2) => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x2)}\u2026</span></div>`).join("");
+        if (!full) out.innerHTML = steps.map((x2, i3) => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x2)}\u2026</span>${i3 === steps.length - 1 ? '<i class="fe-ask-live"></i>' : ""}</div>`).join("");
       };
       let full = "";
       let frame2 = 0;
@@ -44304,6 +44544,7 @@ ${rows2.join("\n")}`, name: name2 };
             paint3(turn, full, true);
             out.insertAdjacentHTML("afterbegin", readHtml(steps));
             meta.textContent = turnMeta(t, info.truncated);
+            riseIn(meta);
             save2(t);
             if (base5.offers && app2.settings.askEdits !== "off") void saveAllowed(out);
           },
@@ -48800,7 +49041,7 @@ ${rows2.join("\n")}`, name: name2 };
         const c = card5 && box2.querySelector(`[data-card="${card5}"]`);
         if (c) {
           c.open = true;
-          c.scrollIntoView({ behavior: "smooth", block: "start" });
+          c.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
         } else if (lens2) app2?.showLens?.(lens2);
         return;
       }
@@ -48809,7 +49050,7 @@ ${rows2.join("\n")}`, name: name2 };
         const c = box2.querySelector(`[data-card="${jump.dataset.jump}"]`);
         if (c) {
           c.open = true;
-          c.scrollIntoView({ behavior: "smooth", block: "start" });
+          c.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
         }
         return;
       }

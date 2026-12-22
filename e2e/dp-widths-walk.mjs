@@ -19,7 +19,7 @@ try {
   // A page that asks nothing (its content is a file of its own) has no cards to measure.
   const asks = s => { try { const c = JSON.parse(readFileSync(join(LIVE, s, 'config.json'), 'utf8')); return (c.decisions?.length ?? 0) + (c.sections?.length ?? 0) > 0; } catch { return false; } };
   const slugs = readdirSync(LIVE).filter(s => !s.startsWith('.') && existsSync(join(LIVE, s, 'config.json')) && asks(s) && (!wanted.length || wanted.includes(s)));
-  for (const s of slugs) cpSync(join(LIVE, s), join(reg, s), { recursive: true });
+  for (const s of slugs) cpSync(join(LIVE, s), join(reg, s), { recursive: true, filter: f => !/\/captures(\/|$)/.test(f) });   // a person's recordings are never copied
   const tab = await h.open(h.fixture);
   const errors = [];
   tab.on('pageerror', e => errors.push(String(e.message ?? e)));

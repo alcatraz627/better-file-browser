@@ -60,9 +60,8 @@ try {
   await page.waitForSelector('#fe-nt-list .fe-nt-grp[data-grp="pinned"]', { timeout: 10_000 });
   const body = '#fe-nt-list .fe-nt-grp[data-grp="pinned"] + .fe-nt-gbody';
   const pFull = await page.$eval(body, e => e.getBoundingClientRect().height);
-  await page.click('#fe-nt-list .fe-nt-grp[data-grp="pinned"]');
-  await sleep(70);
-  const pMid = await page.$eval(body, e => e.getBoundingClientRect().height);
+  // Read by the animation's own clock, so a busy Mac does not decide what "midway" is.
+  const pMid = await page.evaluate(b => { document.querySelector('#fe-nt-list .fe-nt-grp[data-grp="pinned"]').click(); const e = document.querySelector(b), a = e.getAnimations()[0]; if (!a) return -1; a.pause(); a.currentTime = 60; const h = e.getBoundingClientRect().height; a.play(); return h; }, body);
   await sleep(300);
   const pShut = await page.$eval(body, e => e.hidden);
   check(pMid < pFull - 4 && pMid > 4 && pShut, `Pinned eases shut: ${Math.round(pFull)} → ${Math.round(pMid)} → hidden=${pShut}`);

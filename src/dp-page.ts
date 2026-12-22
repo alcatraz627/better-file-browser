@@ -24,6 +24,7 @@ import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './d
 import { wireLook } from './dp-look';
 import { captureGroup } from './dp-capture-cards';
 import { wireCaptures } from './dp-captures';
+import { saidHtml, speakBtnHtml, wireSpeak } from './dp-speak';
 import { answerBarHtml, answerPanelHtml, sentHtml, wireAnswer } from './dp-answer';
 
 const itemsWord = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
@@ -80,8 +81,9 @@ function headHtml(cfg: DpConfig, base: string): string {
       <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
       <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
       <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button></span>
-      <span class="fe-dp-bar-gap"></span>${answerBarHtml()}
+      <span class="fe-dp-bar-gap"></span>${speakBtnHtml()}${answerBarHtml()}
     </div>
+    ${saidHtml()}
     ${answerPanelHtml()}`;
 }
 
@@ -286,13 +288,14 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     else openNote(c);
   };
   // A rail row opens the card's group if it was folded, then goes to the card.
-  markRail = followOutline(rail, box, cards(), id => {
+  const goTo = (id: string) => {
     const c = card(id);
     if (!c) return;
     const g = c.closest<HTMLDetailsElement>('details');
     if (g && !g.open) g.open = true;
     focusCard(c);
-  }, () => current, () => box.querySelector<HTMLElement>('.fe-dp-bar')?.offsetHeight ?? 0);
+  };
+  markRail = followOutline(rail, box, cards(), goTo, () => current, () => box.querySelector<HTMLElement>('.fe-dp-bar')?.offsetHeight ?? 0);
   // The cards the keys move through: the visible ones, skipping folded groups and, in Flagged, unflagged cards.
   const reachable = () => cards().filter(c => one() ? !box.classList.contains('flagged-only') || !!c.dataset.flag : c.offsetParent !== null);
   const step = (by: number) => {
@@ -359,7 +362,11 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     settle: () => captures.settle(),
   }, toast);
 
+  const endNotes = () => { const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes'); end?.scrollIntoView({ block: 'center' }); end?.focus(); };
+  const speak = wireSpeak(cfg, box, { state: () => state, set: s => { state = s; save(); paint(); }, go: id => { if (id) goTo(id); else endNotes(); } });
+
   const live = () => !box.hidden;
+  bind('dp-speak', speak.toggle, () => live() && speak.ready);
   bind('dp-next', () => step(1), live);
   bind('dp-prev', () => step(-1), live);
   bind('dp-one', toggleOne, live);
@@ -378,7 +385,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   bind('dp-record', () => captures.record(current!), () => live() && current?.dataset.kind === 'capture');
   bind('dp-note', () => current && openNote(current), () => live() && notesAllowed && !!current && current.dataset.kind !== 'capture');
   bind('dp-notes-all', () => allNotes(!notesOn.get()), () => live() && notesAllowed);
-  bind('dp-end-notes', () => { const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes'); end?.scrollIntoView({ block: 'center' }); end?.focus(); }, () => live() && notesAllowed);
+  bind('dp-end-notes', endNotes, () => live() && notesAllowed);
   bind('dp-flagged', () => flaggedOnly(!box.classList.contains('flagged-only')), live);
   bind('dp-theme', () => runCommand('theme'), live);
   bind('dp-panel', () => answer?.togglePanel(), live);

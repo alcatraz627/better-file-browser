@@ -19,6 +19,19 @@ export const VOICE_CSS = `
 .fe-talk:not([data-state="listening"]) .fe-talk-live{visibility:hidden}
 .fe-talk-say{font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
 .fe-talk-when[hidden]{display:none}
+/* What was said to a decision page, and what it filled in. */
+.fe-dp-said{margin:calc(var(--sp-4) * -1) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5)}
+.fe-dp-said-head{display:flex;align-items:center;gap:var(--sp-3);margin:0}
+.fe-dp-said-head>strong{margin-right:auto}
+.fe-dp-said-head>.fe-talk-live{max-width:240px}
+.fe-dp-said-time{min-width:4ch;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
+.fe-dp-said-list{margin:var(--sp-3) calc(var(--row-px) * -1) 0;padding:0;list-style:none}
+.fe-dp-said-list .row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.fe-dp-said-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-dp-said-now{max-width:60%;color:var(--tx)}
+.fe-dp-said-now s{color:var(--dm)}
+.fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
+#fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-talk-to>button{flex:1 0 auto}
 `;

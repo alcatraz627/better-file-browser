@@ -1,11 +1,12 @@
 // Talking to bfb: the microphone in a text box writes at the caret and sends
 // nothing, Esc drops it, and the Talk window sorts what was said into a note
-// (with its reminder), the chat, search, a place or feedback, on one press.
+// (with its reminder), the chat, search, a place or feedback, on one press. On
+// a decision page, spoken answers fill in the form, with Undo.
 // Chrome's stand-in microphone beeps and a stand-in `lm` says what a walk
 // writes, so no voice and no model is used.
 //
 //   node e2e/voice-walk.mjs      (BFB_THEME=light for the light theme)
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, applyTheme, shot } from './harness.mjs';
 
@@ -111,6 +112,48 @@ try {
   check(await until(() => page.$eval('.fe-talk-say', s => s.textContent === 'Nothing heard')), 'silence says so');
   await page.keyboard.press('Escape');
   check(await until(async () => !await page.$('.fe-talk')), 'Esc closes Talk');
+
+  // A decision page is filled in by voice: what changed is listed, Undo takes it back, and nothing is sent.
+  const dir = join(h.dpRegistry, 'tea');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ title: 'Tea shop', storageKey: 'tea', copyHeader: 'tea',
+    decisions: [{ id: 'D1', question: 'Which teapot should we order?', options: [{ code: 'a', label: 'Glass, 1 litre', rec: true }, { code: 'b', label: 'Clay, 600 ml' }] }, { id: 'D2', question: 'When do we open on Sundays?', options: [{ code: 'a', label: 'At ten', rec: true }, { code: 'b', label: 'At noon' }] }],
+    sections: [{ id: 's1', title: 'Window sign', read: 'Fresh tea daily' }] }));
+  await page.goto(`file://${dir}/`, { waitUntil: 'load' });
+  await page.waitForSelector('#fe-dp-speak:not([hidden])');
+  await until(() => page.$eval('#fe-dp-answer-text', t => t.textContent.length > 0));
+  const picks = () => page.evaluate(() => ({ d1: document.querySelector('.fe-dp-card[data-id="D1"] input:checked')?.value, d2: document.querySelector('.fe-dp-card[data-id="D2"] input:checked')?.value, s1: document.querySelector('.fe-dp-card[data-id="s1"] .fe-dp-agree-sw').checked, note: document.querySelector('.fe-dp-card[data-id="D1"] textarea')?.value, end: document.querySelector('#fe-dp-endnotes').value }));
+  const speak = async words => {
+    says(words);
+    await page.keyboard.press('v');
+    await until(async () => await state('#fe-dp-speak') === 'listening'); await sleep(500);
+  };
+  writeFileSync(h.lmSays, JSON.stringify({ set: [{ id: 'D1', pick: 'b', note: 'it keeps the heat' }, { id: 'D2', pick: 'a' }, { id: 's1', agree: false }], rest: 'Water the plant.' }));
+  await speak('The clay one, it keeps the heat. Drop the window sign. Water the plant.');
+  check(await page.$eval('#fe-dp-said', c => !c.hidden && /Listening/.test(c.textContent)), 'v listens for answers');
+  await shot(page, 'voice-dp-live');
+  await page.keyboard.press('v');
+  await until(() => page.$('#fe-dp-said .fe-dp-said-list'));
+  const done = { ...(await picks()), list: await page.$$eval('#fe-dp-said li', l => l.map(x => x.innerText.replace(/\s+/g, ' ').trim())), head: await page.$eval('#fe-dp-said strong', s => s.textContent), words: await page.$eval('#fe-dp-said q', q => q.textContent) };
+  check(done.d1 === 'b' && done.d2 === 'a' && done.s1 === false && done.note === 'it keeps the heat' && done.end === 'Water the plant.', 'the picks, the reason and the rest are filled in', done);
+  check(done.head === '4 filled in' && done.list[0] === 'Which teapot should we order? Glass, 1 litre Clay, 600 ml' && done.words.startsWith('The clay one'), 'each change is listed with what was said', done);
+  await sleep(400);
+  await shot(page, 'voice-dp-filled');
+  const asked = h.lmCalls().filter(c => c.args[0] === 'q').at(-1);
+  check(asked.args[asked.args.indexOf('-m') + 1] === 'small' && /D1\. Which teapot/.test(asked.stdin), 'only the small model on this Mac was asked', asked.args);
+  check(!existsSync(join(dir, '.answer.json')), 'nothing is submitted');
+  await page.click('#fe-dp-said [data-go="s1"]');
+  check(await until(() => page.evaluate(() => document.querySelector('.fe-dp-card.current')?.dataset.id === 's1')), 'a change leads to its card');
+  await page.click('#fe-dp-said [data-said="undo"]');
+  p = await picks();
+  check(p.d1 === 'a' && p.s1 === true && !p.note && !p.end, 'Undo takes all of it back', p);
+  writeFileSync(h.lmSays, 'I am not sure what you mean.');
+  await speak('Something for later.');
+  await page.keyboard.press('v');
+  check(await until(async () => (await picks()).end === 'Something for later.'), 'words that fit no card are kept in the notes');
+  await speak('never mind');
+  await page.keyboard.press('Escape'); await sleep(400);
+  check(await page.$eval('#fe-dp-said', c => c.hidden) && (await picks()).end === 'Something for later.', 'Esc drops it');
 } catch (e) { failed++; console.error(e); }
 finally { await h.close(); }
 console.log(failed ? `${failed} FAILED` : 'all passed');

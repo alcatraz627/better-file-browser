@@ -220,6 +220,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'dp-pick', group: 'Decision page', title: 'Pick an option of this decision', keys: ['1…9'], scope: 'decision', own: true, fixed: true },
   { id: 'dp-agree', group: 'Decision page', title: 'Agree or disagree with this item', keys: ['a'], scope: 'decision', own: true },
   { id: 'dp-record', group: 'Decision page', title: 'Record in this box, or stop', keys: ['r'], scope: 'decision', own: true },
+  { id: 'dp-speak', group: 'Decision page', title: 'Say your answers, and have them filled in', keys: ['v'], scope: 'decision', own: true, button: '#fe-dp-speak', icon: 'mic' },
   { id: 'dp-note', group: 'Decision page', title: 'Note on this card', keys: ['n'], scope: 'decision', own: true },
   { id: 'dp-notes-all', group: 'Decision page', title: 'Note fields on every card', keys: ['m'], scope: 'decision', own: true },
   { id: 'dp-end-notes', group: 'Decision page', title: 'Notes for Claude at the end', keys: ['⇧N'], scope: 'decision', own: true },
