@@ -6,6 +6,7 @@ import { UI_CSS } from './styles-ui';
 import { SHELL_CSS } from './styles-shell';
 import { segHtml, ddHtml, type ValuedEl } from './controls';
 import { PALETTES } from './storage';
+import { dressPage } from './theme';
 import { DESIGN_CSS, mountDesign } from './design-parts';
 
 const PAGE_CSS = `
@@ -35,6 +36,7 @@ fe.dataset.palette = PALETTES.includes(askedPalette) ? askedPalette : 'slate';
 fe.dataset.sky = 'aurora';
 fe.dataset.glow = 'palette';
 document.body.appendChild(fe);
+dressPage(fe);
 const design = mountDesign(fe, {
   alone: true,
   head: `<div class="ds-head">

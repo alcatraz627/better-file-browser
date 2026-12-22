@@ -174,7 +174,7 @@ textarea:has(+ .fe-grip){resize:none}
 /* A search field shows a magnifier at its start. */
 .tb[data-lead="search"]{padding-left:var(--sp-8);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:var(--sp-4) 50%}
 @keyframes fe-spin{to{transform:rotate(1turn)}}
-html:has(#fe){background:var(--bg)}
+html[data-bfb]{background:var(--bg)}
 html,body{height:100%;color:var(--tx);
   font:var(--fs-lg)/1.5 var(--font-text);overflow:hidden}
 body{opacity:1!important}

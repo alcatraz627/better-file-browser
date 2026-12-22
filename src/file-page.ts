@@ -11,6 +11,7 @@ import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { errorText } from './errors';
 import { esc, whenText, fileHref, isMarkdownExt } from './utils';
 import { holdScroll } from './scroll-hold';
+import { drawAll, drawInParts, spotOf, topOf, type Spot } from './long-doc';
 import { JSONL_EXTS, renderCode } from './renderers';
 import { diagnose, renderFile, type Diagnostic } from './formats';
 import { revealInTab, clearTabs } from './doc-tabs';
@@ -36,7 +37,7 @@ import { copyWithCheck } from './copy-done';
 import { wireDocExport } from './export-window';
 import { pulse } from './motion';
 
-const scrollPref = jsonPref<Record<string, number>>('bfb-page-scroll-v1', {}, v => !!v && typeof v === 'object');
+const scrollPref = jsonPref<Record<string, Spot>>('bfb-page-scroll-v1', {}, v => !!v && typeof v === 'object');
 export const tocPref = flagPref('bfb-page-toc-v1', true);
 // Which tab the rail shows, Contents or Comments; a per-reader choice.
 const railTabPref = choicePref('bfb-page-rail-tab-v1', ['toc', 'cm'], 'toc');
@@ -156,12 +157,12 @@ function spy(page: HTMLElement, toc: HTMLElement): void {
   }
 }
 
-function scrollMemory(): Record<string, number> {
+function scrollMemory(): Record<string, Spot> {
   return scrollPref.get();
 }
-function rememberScroll(path: string, top: number): void {
+function rememberScroll(path: string, spot: Spot): void {
   const m = scrollMemory();
-  m[path] = top;
+  m[path] = spot;
   const keys = Object.keys(m);
   if (keys.length > 200) for (const k of keys.slice(0, keys.length - 200)) delete m[k];
   scrollPref.set(m);
@@ -350,7 +351,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const render = () => {
     if (isMd) { if (learnDoc(rawPath, text)) opts.iconChanged?.(); showMark(iconBtn, rawPath); }
     paintMeta();
-    const top = page.scrollTop;
+    const top = page.scrollTop, spot = spotOf(page);
     const diags = diagnose(ext, text);
     // What a strict YAML reader said about the front matter shows inside the
     // front matter box, which still lists every value it could read.
@@ -362,9 +363,9 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (box) box.insertAdjacentHTML('beforeend', `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join('')}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
     else if (inBox.length) page.insertAdjacentHTML('afterbegin', diagStrip(inBox));
     markRows(page.querySelectorAll('.fe-cl'), diags);
-    clearTabs();
+    clearTabs(); drawInParts(page);
     headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
-    page.scrollTop = top;
+    page.scrollTop = topOf(page, spot) ?? top;
     rawBtn.classList.toggle('on', raw);
     paint();
     if (code) code.spy(toc); else spy(page, toc);
@@ -467,18 +468,18 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
 
   // An address naming a line lands on it, whatever was remembered; a file still being read gets there once it has the line.
   let wanted = lineFrom(location.hash);
-  const toLine = () => { if (wanted && ((code?.goLine(...wanted) ?? goLinePlain(page, wanted)) || (!raw && !code && goLineRendered(page, text, wanted[0])))) wanted = null; };
+  const toLine = () => { if (wanted) drawAll(); if (wanted && ((code?.goLine(...wanted) ?? goLinePlain(page, wanted)) || (!raw && !code && goLineRendered(page, text, wanted[0])))) wanted = null; };
   toLine();
   window.addEventListener('hashchange', () => { wanted = lineFrom(location.hash); toLine(); });
   const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];
-  if (!remembered && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  if (!remembered && location.hash) drawAll(), document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   let scrollTimer: ReturnType<typeof setTimeout> | null = null;
-  const scrolledTo = holdScroll(page, remembered ?? 0, top => {
+  const held = holdScroll(page, () => topOf(page, remembered ?? 0) ?? 0, () => {
     if (scrollTimer) clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => rememberScroll(rawPath, top), 300);
+    scrollTimer = setTimeout(() => rememberScroll(rawPath, spotOf(page)), 300);
   });
   // Leaving within the save's pause still keeps the spot.
-  addEventListener('pagehide', () => { if (scrollTimer) clearTimeout(scrollTimer); rememberScroll(rawPath, scrolledTo()); });
+  addEventListener('pagehide', () => { if (scrollTimer) clearTimeout(scrollTimer); rememberScroll(rawPath, held() ? remembered! : spotOf(page)); });
 
   const toggleRaw = () => { if (!editor) { raw = !raw; render(); } };
 

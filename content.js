@@ -4477,12 +4477,12 @@ ${v}
     const own3 = !ext2 || CODE_EXTS.has(ext2) || ext2 in EXT_LANG;
     const rows2 = splitHighlighted(own3 ? highlightCode(src, ext2) : highlightMarkup(src, guessLang(src)));
     const gut = String(rows2.length).length + 1;
-    const blocks = [];
+    const blocks2 = [];
     for (let s = 0; s < rows2.length; s += CODE_BLOCK) {
       const part3 = rows2.slice(s, s + CODE_BLOCK).map((r, i3) => `<div class="fe-cl"><span class="fe-cl-n">${s + i3 + 1}</span><span class="fe-cl-t">${r || " "}</span></div>`).join("");
-      blocks.push(`<div class="fe-cl-blk" style="--n:${Math.min(CODE_BLOCK, rows2.length - s)}">${part3}</div>`);
+      blocks2.push(`<div class="fe-cl-blk" style="--n:${Math.min(CODE_BLOCK, rows2.length - s)}">${part3}</div>`);
     }
-    return `${truncNote}<div class="fe-code-wrap" style="--gut:${gut}ch"><div class="fe-code">${blocks.join("")}</div></div>`;
+    return `${truncNote}<div class="fe-code-wrap" style="--gut:${gut}ch"><div class="fe-code">${blocks2.join("")}</div></div>`;
   }
   function splitHighlighted(html) {
     const out = [];
@@ -13246,7 +13246,8 @@ ${end.comment}` : end.comment;
           place2();
           return;
         }
-        const keys2 = keysFor(el3);
+        const own3 = el3.closest(".dl") ? el3.dataset.key : "";
+        const keys2 = own3 ? [own3] : keysFor(el3);
         const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
         if (keys2.length || icon3) {
           const p = tipParts(text2, keys2);
@@ -14848,7 +14849,7 @@ ${body}
         box2.focus();
         box2.select();
         let done = false;
-        const finish = (save2) => {
+        const finish2 = (save2) => {
           if (done) return;
           done = true;
           const v = box2.value.replace(/\s*\n\s*/g, " ").trim();
@@ -14856,15 +14857,15 @@ ${body}
           else draw3();
         };
         box2.addEventListener("input", fit2);
-        box2.addEventListener("blur", () => finish(true));
+        box2.addEventListener("blur", () => finish2(true));
         box2.addEventListener("keydown", (e) => {
           e.stopPropagation();
           if (e.key === "Enter") {
             e.preventDefault();
-            finish(true);
+            finish2(true);
           } else if (e.key === "Escape") {
             e.preventDefault();
-            finish(false);
+            finish2(false);
           }
         });
       });
@@ -15051,22 +15052,75 @@ ${body}
     });
   }
 
+  // src/long-doc.ts
+  var LONG = 300;
+  var AT_ONCE = 120;
+  var finish = () => {
+  };
+  function drawAll() {
+    finish();
+  }
+  function drawInParts(page) {
+    finish();
+    const doc = page.querySelector(".fe-md");
+    if (!doc || doc.childElementCount < LONG) return;
+    const all2 = [...doc.children];
+    doc.dataset.long = "part";
+    let next = 0;
+    const END3 = ["keydown", "pointerdown", "beforeprint"];
+    finish = () => {
+      finish = () => {
+      };
+      for (const e of END3) removeEventListener(e, drawAll, true);
+      doc.dataset.long = "drawn";
+      for (const b of all2.slice(0, next)) {
+        b.style.contentVisibility = "";
+        if (!b.getAttribute("style")) b.removeAttribute("style");
+      }
+    };
+    for (const e of END3) addEventListener(e, drawAll, true);
+    const mine2 = finish;
+    const more = () => {
+      if (finish !== mine2) return;
+      for (const b of all2.slice(next, next += AT_ONCE)) b.style.contentVisibility = "visible";
+      if (next < all2.length) requestIdleCallback(more);
+      else finish();
+    };
+    requestIdleCallback(more);
+  }
+  var blocks = (page) => page.querySelector(".fe-md[data-long]")?.children;
+  function spotOf2(page) {
+    const all2 = page.scrollTop < 8 ? null : blocks(page);
+    if (!all2) return page.scrollTop;
+    const top2 = page.getBoundingClientRect().top;
+    for (let i3 = 0; i3 < all2.length; i3++) {
+      const r = all2[i3].getBoundingClientRect();
+      if (r.bottom > top2) return [i3, Math.round(top2 - r.top)];
+    }
+    return page.scrollTop;
+  }
+  function topOf(page, spot) {
+    if (typeof spot === "number") return spot;
+    const el3 = blocks(page)?.[spot[0]];
+    return el3 ? Math.max(0, Math.round(page.scrollTop + el3.getBoundingClientRect().top - page.getBoundingClientRect().top + spot[1])) : null;
+  }
+
   // src/doc-tabs.ts
   var levelOf = (b) => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
-  function splitParts(blocks, level2) {
-    const count3 = (l) => blocks.filter((b) => levelOf(b) === l).length;
+  function splitParts(blocks2, level2) {
+    const count3 = (l) => blocks2.filter((b) => levelOf(b) === l).length;
     const at2 = level2 ?? [1, 2, 3].find((l) => count3(l) > 1);
     if (!at2) return null;
-    const lead1 = blocks.find(levelOf);
+    const lead1 = blocks2.find(levelOf);
     const title2 = lead1 && levelOf(lead1) < at2 && count3(levelOf(lead1)) === 1 ? lead1 : void 0;
     const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at2;
-    const first = blocks.findIndex(starts);
-    if (first < 0 || blocks.filter(starts).length < 2) return null;
-    const before = blocks.slice(0, first);
+    const first = blocks2.findIndex(starts);
+    if (first < 0 || blocks2.filter(starts).length < 2) return null;
+    const before = blocks2.slice(0, first);
     const top2 = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
     const lead = before.filter((b) => !top2.includes(b));
     const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
-    for (const b of blocks.slice(first)) {
+    for (const b of blocks2.slice(first)) {
       if (starts(b)) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
       else parts2[parts2.length - 1].els.push(b);
     }
@@ -15084,6 +15138,7 @@ ${body}
   var live2 = null;
   var current2 = () => live2 && live2.md.isConnected ? live2 : null;
   function revealInTab(el3) {
+    drawAll();
     const t = current2();
     if (!t || !el3) return false;
     const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el3 || x2.contains(el3)));
@@ -15110,22 +15165,22 @@ ${body}
     md2.dataset.tabbed = "";
     const box2 = picker(), dd = document.getElementById("fe-fp-tabs-level");
     if (!box2 || !dd || !host2()) return;
-    const blocks = [...md2.children];
-    const levels = [1, 2, 3].map((l) => ({ l, n: blocks.some((b) => levelOf(b) === l) ? splitParts(blocks, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
+    const blocks2 = [...md2.children];
+    const levels = [1, 2, 3].map((l) => ({ l, n: blocks2.some((b) => levelOf(b) === l) ? splitParts(blocks2, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
     if (!levels.length) return;
     if (!dd.setOptions) upgradeControls(box2);
     dd.setOptions([{ value: "off", label: "No tabs", icon: UI_ICON.docTabs }, ...levels.map((x2) => ({ value: `h${x2.l}`, label: `H${x2.l} tabs`, icon: UI_ICON.docTabs, hint: String(x2.n) }))]);
     const asked = bfbKey(text2, "bfb-tabs").toLowerCase();
-    const auto = levels.find((x2) => blocks.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
+    const auto = levels.find((x2) => blocks2.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
     const had = levelPref.get()[path] ?? (asked === "true" ? `h${auto.l}` : asked);
     dd.value = levels.some((x2) => `h${x2.l}` === had) ? had : "off";
     box2.hidden = false;
     box2.onchange = () => {
       keepLevel(path, dd.value);
       unsplit(md2);
-      split(md2, blocks, dd.value, path);
+      split(md2, blocks2, dd.value, path);
     };
-    split(md2, blocks, dd.value, path);
+    split(md2, blocks2, dd.value, path);
   }
   function unsplit(md2) {
     live2 = null;
@@ -15142,8 +15197,8 @@ ${body}
     }
     md2.closest("#fe-page")?.dispatchEvent(new Event("scroll"));
   }
-  function split(md2, blocks, picked2, path) {
-    const made = picked2 === "off" ? null : splitParts(blocks, Number(picked2[1]));
+  function split(md2, blocks2, picked2, path) {
+    const made = picked2 === "off" ? null : splitParts(blocks2, Number(picked2[1]));
     if (!made) return;
     const { top: top2, parts: parts2 } = made;
     const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
@@ -15414,11 +15469,11 @@ ${body}
     const [a, z] = b.dataset.sl.split("-").map(Number);
     return z >= first && a <= last;
   });
-  function flatText(blocks) {
+  function flatText(blocks2) {
     let flat2 = "";
     const at2 = [];
     let ws = true;
-    for (const b of blocks) {
+    for (const b of blocks2) {
       const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => n.parentElement?.closest(SKIP3) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
       });
@@ -15460,16 +15515,16 @@ ${body}
       const [a, z] = b.dataset.sl.split("-").map(Number);
       return a <= first && z >= last;
     });
-    const blocks = whole.length ? [whole[whole.length - 1]] : all2;
-    if (!blocks.length) return null;
-    const { flat: flat2, at: at2 } = flatText(blocks);
+    const blocks2 = whole.length ? [whole[whole.length - 1]] : all2;
+    if (!blocks2.length) return null;
+    const { flat: flat2, at: at2 } = flatText(blocks2);
     const range = document.createRange();
-    const from = src ? lineStart(src.text, Number(blocks[0].dataset.sl.split("-")[0]) - 1) : 0;
+    const from = src ? lineStart(src.text, Number(blocks2[0].dataset.sl.split("-")[0]) - 1) : 0;
     const nth = src && needle ? timesIn(visibleOf(src.text.slice(from, src.start)), needle) : 0;
     let s = needle ? nthIndex(flat2, needle, nth) : -1;
     if (s === -1 && needle) s = nthIndex(flat2.toLowerCase(), needle.toLowerCase(), nth);
     if (s === -1) {
-      range.selectNodeContents(blocks[0]);
+      range.selectNodeContents(blocks2[0]);
       return range;
     }
     const [sn, so] = at2[s], [en, eo] = at2[s + needle.length - 1];
@@ -20401,7 +20456,7 @@ and ${diags.length - 12} more` : "");
 
   // src/side-peek.ts
   var SLACK_PX = 10;
-  var AT_ONCE = 1;
+  var AT_ONCE2 = 1;
   var nearPx = () => getSettings().peekNearPx ?? 48;
   var openMs = () => getSettings().peekOpenMs ?? 0;
   function initSidePeek() {
@@ -20461,7 +20516,7 @@ and ${diags.length - 12} more` : "");
     };
     const later = () => {
       if (timer3) return;
-      const ms = getSettings().peekCloseMs ?? AT_ONCE;
+      const ms = getSettings().peekCloseMs ?? AT_ONCE2;
       if (ms) timer3 = setTimeout(() => {
         timer3 = null;
         if (!typing2()) close();
@@ -21042,15 +21097,16 @@ ${t}`)) say2("Note title saved");
     const lines = (t) => String(t ?? "").split(/<br\s*\/?>/i).map(plain3).filter(Boolean);
     const bare3 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
     let instances = 0, active = null;
+    const KEYS = { out: "-", in: "+", width: "w", all: "f", find: "/" };
     function readDoc(md2) {
-      const ls = (md2 ?? "").split("\n"), tables = [], blocks = [];
+      const ls = (md2 ?? "").split("\n"), tables = [], blocks2 = [];
       let section2 = "", fence = null, buf = [];
       const slug = (t) => t.toLowerCase().replace(/[^\w\- ]+/g, "").trim().replace(/ /g, "-");
       for (let i3 = 0; i3 < ls.length; i3++) {
         const l = ls[i3];
         if (fence !== null) {
           if (l.startsWith("```")) {
-            blocks.push({ section: section2, lang: fence, lines: buf });
+            blocks2.push({ section: section2, lang: fence, lines: buf });
             fence = null;
             buf = [];
           } else buf.push(l);
@@ -21073,7 +21129,7 @@ ${t}`)) say2("Note title saved");
           tables.push(t);
         }
       }
-      const textPath = blocks.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
+      const textPath = blocks2.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
       const legendTable = tables.find((t) => /legend/i.test(t.section));
       const legend = new Map((legendTable?.rows ?? []).map((r) => [r[1]?.toLowerCase(), { mark: r[0], name: r[1], meaning: r[2] }]));
       const word4 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
@@ -21169,11 +21225,13 @@ ${t}`)) say2("Note title saved");
       const ownDir = (opts.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
       const view = { layout: store6.get("layout", "elk"), dir: store6.get("dir", ownDir), look: store6.get("look", "classic"), style: store6.get("style", "soft"), edges: store6.get("edges", "curved"), mode: compact ? "navigate" : store6.get("mode", "navigate") };
       const doc = readDoc(opts.md);
-      const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon3}</button>`).join("")}</div>`;
-      const actBtn2 = (a, icon3, title2, text2 = "", extra = "") => `<button type="button" class="dl-act${text2 ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon3}${text2}</button>`;
+      const nameOf7 = (t) => t.split(" \xB7 ")[0];
+      const key = (k) => compact ? "" : ` data-key="${esc2(KEYS[k])}"`;
+      const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(title2)}" aria-label="${esc2(nameOf7(title2))}">${icon3}</button>`).join("")}</div>`;
+      const actBtn2 = (a, icon3, title2, text2 = "", extra = "") => `<button type="button" class="dl-act${text2 ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(nameOf7(title2))}"${extra}>${icon3}${text2}</button>`;
       const menu2 = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON2.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
-      const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs} title="${esc2(note2)}">${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
-      const choices = (opt2, label2, items) => `<div class="dl-menu-sec" data-opt="${opt2}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}" title="${esc2(note2)}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
+      const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs}>${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
+      const choices = (opt2, label2, items) => `<div class="dl-menu-sec" data-opt="${opt2}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
       const EXPORTS = [["svg", ICON2.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON2.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON2.fpdf, "PDF", "One page holding the picture"], ["md", ICON2.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON2.ftxt, "Text", "The mermaid source alone"]];
       const host3 = opts.themeHost ?? document.documentElement;
       const tone = () => {
@@ -21184,19 +21242,19 @@ ${t}`)) say2("Note title saved");
       root2.classList.toggle("dl-compact", compact);
       if (opts.panel === false || compact) root2.classList.add("dl-nopanel");
       if (opts.height) root2.style.setProperty("--dl-height", opts.height);
-      const modeBtn = (m, icon3, name2, note2) => `<button type="button" role="tab" data-mode="${m}" title="${esc2(name2 + ": " + note2)}">${icon3}<b>${name2}</b></button>`;
+      const modeBtn = (m, icon3, name2, note2) => `<button type="button" role="tab" data-mode="${m}" title="${esc2(note2)}">${icon3}<b>${name2}</b></button>`;
       root2.innerHTML = `
       <div class="dl-top">
         ${opts.title ? `<div class="dl-title"><span class="dl-title-icon">${opts.icon ?? ICON2.diagram}</span><div><b>${esc2(opts.title)}</b><small class="dl-subtitle">${esc2(opts.subtitle ?? "")}</small></div></div>` : ""}
         ${compact ? "" : `<div class="dl-modes" role="tablist" aria-label="How to read the diagram">
-          ${modeBtn("navigate", ICON2.navigate, "Navigate", "hover and click steps")}
-          ${modeBtn("focus", ICON2.focus, "Focus", "one step's part of the flow")}
-          ${modeBtn("walkthrough", ICON2.walk, "Walk", "step through the flow")}
+          ${modeBtn("navigate", ICON2.navigate, "Navigate", "Hover and click steps")}
+          ${modeBtn("focus", ICON2.focus, "Focus", "One step's part of the flow")}
+          ${modeBtn("walkthrough", ICON2.walk, "Walk", "Step through the flow")}
         </div>`}
         <div class="dl-opts">
-          ${seg("layout", "Layout", [["elk", ICON2.tidy, "Tidy, fewer crossing lines and steps in clear lanes"], ["dagre", ICON2.packed, "Compact, mermaid's usual layout: tighter, more lines cross"]])}
+          ${seg("layout", "Layout", [["elk", ICON2.tidy, "Tidy layout \xB7 fewer lines cross"], ["dagre", ICON2.packed, "Compact layout \xB7 more lines cross"]])}
           ${seg("dir", "Flow", [["TD", ICON2.down, "Top to bottom"], ["LR", ICON2.right, "Left to right"]])}
-          ${seg("edges", "Lines", [["curved", ICON2.curved, "Curved"], ["rounded", ICON2.square, "Square, right angles with rounded corners"]])}
+          ${seg("edges", "Lines", [["curved", ICON2.curved, "Curved lines"], ["rounded", ICON2.square, "Square lines"]])}
           ${compact ? "" : menu2(
         "look",
         ICON2.look,
@@ -21207,11 +21265,11 @@ ${t}`)) say2("Note title saved");
         <div class="dl-acts">
           ${actBtn2("reset", ICON2.reset, "Put moved boxes back", "", " disabled")}
           ${(opts.tools ?? []).map((t) => actBtn2(t.act, t.icon, t.title, t.label ?? "", t.pressed != null ? ` aria-pressed="${t.pressed}"` : "")).join("")}
-          ${compact || opts.panel === false ? "" : actBtn2("panel", ICON2.panel, "Show or hide the side panel", "", ' aria-pressed="true"')}
+          ${compact || opts.panel === false ? "" : actBtn2("panel", ICON2.panel, "Side panel", "", ' aria-pressed="true"')}
           ${actBtn2("raw", ICON2.code, "Show the mermaid text", "", ' aria-pressed="false"')}
           ${actBtn2("copy", ICON2.copy, "Copy the mermaid source")}
           ${menu2("export", ICON2.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
-          ${opts.expand ? actBtn2("expand", ICON2.expand, "Open large, with the side panel") : ""}
+          ${opts.expand ? actBtn2("expand", ICON2.expand, "Open large \xB7 adds the side panel") : ""}
           ${opts.onClose ? actBtn2("close", ICON2.close, "Close (Esc)") : ""}
         </div>
       </div>
@@ -21220,18 +21278,18 @@ ${t}`)) say2("Note title saved");
           <div class="dl-world"></div>
           <div class="dl-float dl-find">${ICON2.find}<input type="search" placeholder="Find a step" aria-label="Find a step" autocomplete="off"><kbd>/</kbd><ul role="listbox"></ul></div>
           <div class="dl-float dl-zoom" role="group" aria-label="Zoom">
-            <button type="button" data-z="out" title="Zoom out (-)" aria-label="Zoom out">${ICON2.out}</button>
+            <button type="button" data-z="out" title="Zoom out"${key("out")} aria-label="Zoom out">${ICON2.out}</button>
             <button type="button" data-z="one" class="dl-pct" title="Back to 100%">100%</button>
-            <button type="button" data-z="in" title="Zoom in (+)" aria-label="Zoom in">${ICON2.in}</button><i></i>
-            <button type="button" data-z="width" title="Fit the width, text stays readable (w)" aria-label="Fit width">${ICON2.width}</button>
-            <button type="button" data-z="all" title="See it all (f)" aria-label="See it all">${ICON2.all}</button>
+            <button type="button" data-z="in" title="Zoom in"${key("in")} aria-label="Zoom in">${ICON2.in}</button><i></i>
+            <button type="button" data-z="width" title="Fit width \xB7 text stays readable"${key("width")} aria-label="Fit width">${ICON2.width}</button>
+            <button type="button" data-z="all" title="See it all"${key("all")} aria-label="See it all">${ICON2.all}</button>
           </div>
           <div class="dl-float dl-legend" aria-label="Kinds of step"></div>
-          <div class="dl-float dl-mini" title="Minimap: click or drag to move"><div class="dl-mini-svg"></div><div class="dl-mini-view"></div></div>
+          <div class="dl-float dl-mini" title="Minimap \xB7 click or drag to move"><div class="dl-mini-svg"></div><div class="dl-mini-view"></div></div>
           <div class="dl-hint" aria-live="polite"></div>
           <div class="dl-toast" aria-live="polite"></div>
         </div>
-        <div class="dl-resize" role="separator" aria-orientation="vertical" title="Drag to resize the side panel"></div>
+        <div class="dl-resize" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
         <aside class="dl-panel" aria-live="polite"></aside>
       </div>
       <pre class="dl-raw" hidden></pre>`;
@@ -21803,13 +21861,13 @@ ${t}`)) say2("Note title saved");
       }
       function fromDoc(id, cap) {
         if (!opts.md) return "";
-        const { key, via } = keyOf2(id);
-        if (!key) return "";
-        const rows2 = doc.rowsFor(key), path = doc.pathFor(key);
+        const { key: key2, via } = keyOf2(id);
+        if (!key2) return "";
+        const rows2 = doc.rowsFor(key2), path = doc.pathFor(key2);
         if (!rows2.length && !path.length) return "";
         const skip = (h) => /^(#|mark)$/i.test(h);
         const sec = ({ t, r }) => `<section><header><span>${esc2(t.section.replace(/^[\dA-Z]+\.\s*/, ""))}</span>${opts.file ? `<a href="${esc2(opts.file)}#${esc2(t.anchor)}" target="_blank" rel="noopener" title="Open this part of the doc">Open</a>` : ""}</header><dl class="dl-kv">${r.map((c, i3) => c && !skip(t.headers[i3] ?? "") ? `<dt>${esc2(t.headers[i3] ?? "")}</dt><dd>${inline2(c)}</dd>` : "").join("")}</dl></section>`;
-        return `<h3>From the doc${via ? `, via ${esc2(key)}` : ""}</h3><div class="dl-src">` + (path.length ? `<section><header><span>The path</span></header><ul class="dl-steps">${path.map((x2) => `<li>${inline2(x2)}</li>`).join("")}</ul></section>` : "") + rows2.slice(0, cap).map(sec).join("") + "</div>" + (rows2.length > cap ? `<button type="button" class="dl-more" data-more="1">Show ${rows2.length - cap} more</button>` : "");
+        return `<h3>From the doc${via ? `, via ${esc2(key2)}` : ""}</h3><div class="dl-src">` + (path.length ? `<section><header><span>The path</span></header><ul class="dl-steps">${path.map((x2) => `<li>${inline2(x2)}</li>`).join("")}</ul></section>` : "") + rows2.slice(0, cap).map(sec).join("") + "</div>" + (rows2.length > cap ? `<button type="button" class="dl-more" data-more="1">Show ${rows2.length - cap} more</button>` : "");
       }
       panel.addEventListener("click", (e) => {
         const go2 = e.target.closest("[data-go]");
@@ -21989,7 +22047,7 @@ ${t}`)) say2("Note title saved");
         },
         panel() {
           const id = walk.at, outs = graph.out.get(id) ?? [], main = mainChoice(id);
-          const choices2 = outs.length ? `<h3>${outs.length > 1 ? "Choose what happens" : "Then"}</h3><div class="dl-choices">${outs.map((e, i3) => `<button type="button" class="dl-choice${outs.length > 1 && i3 === main ? " dl-main-choice" : ""}" data-choice="${i3}" ${outs.length > 1 && i3 === main ? 'title="The main path: \u2192 takes this one"' : ""}><kbd>${outs.length > 1 ? i3 + 1 : "\u2192"}</kbd><span>${esc2(e.text || titleOf(e.end))}${e.text ? `<small>to ${esc2(titleOf(e.end))}</small>` : ""}</span></button>`).join("")}</div>` : `<h3>End of this path</h3><p class="dl-empty">Nothing comes after this step.</p>`;
+          const choices2 = outs.length ? `<h3>${outs.length > 1 ? "Choose what happens" : "Then"}</h3><div class="dl-choices">${outs.map((e, i3) => `<button type="button" class="dl-choice${outs.length > 1 && i3 === main ? " dl-main-choice" : ""}" data-choice="${i3}" ${outs.length > 1 && i3 === main ? 'title="The main path" data-key="\u2192"' : ""}><kbd>${outs.length > 1 ? i3 + 1 : "\u2192"}</kbd><span>${esc2(e.text || titleOf(e.end))}${e.text ? `<small>to ${esc2(titleOf(e.end))}</small>` : ""}</span></button>`).join("")}</div>` : `<h3>End of this path</h3><p class="dl-empty">Nothing comes after this step.</p>`;
           panel.innerHTML = `<h3 style="margin-top:0">Step ${walk.hist.length + 1}</h3>` + card5(id) + choices2 + `<div class="dl-nav"><button type="button" class="dl-btn" data-walk="back" ${walk.hist.length ? "" : "disabled"}>\u2190 Back</button><button type="button" class="dl-btn" data-walk="choice" ${walk.hist.length ? "" : "disabled"}>Last choice</button><button type="button" class="dl-btn" data-walk="restart">Start over</button></div>` + fromDoc(id, this.cap) + `<h3>Path so far</h3><div class="dl-trailbar">${[...walk.hist, id].map((n, i3, a) => `<button type="button" data-crumb="${i3}" ${i3 === a.length - 1 ? 'aria-current="step"' : ""} title="${esc2(titleOf(n))}">${esc2(label(n))}</button>`).join("")}</div><div class="dl-tip"><kbd>\u2192</kbd> next on the main path \xB7 <kbd>\u2190</kbd> back \xB7 a number picks a branch</div>`;
         },
         enter() {
@@ -22293,7 +22351,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           closeMenus();
           return;
         }
-        if (k === "/" && !compact) {
+        if (k === KEYS.find && !compact) {
           take();
           findIn.focus();
           return;
@@ -22304,19 +22362,19 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           else modes[view.mode].background();
           return;
         }
-        if (k === "f") {
+        if (k === KEYS.all) {
           take();
           return fitAll();
         }
-        if (k === "w") {
+        if (k === KEYS.width) {
           take();
           return fitWidth();
         }
-        if (k === "+" || k === "=") {
+        if (k === KEYS.in || k === "=") {
           take();
           return zoomAt(w / 2, h / 2, 1.25);
         }
-        if (k === "-") {
+        if (k === KEYS.out) {
           take();
           return zoomAt(w / 2, h / 2, 0.8);
         }
@@ -24112,7 +24170,7 @@ ${added}`;
       if (current4 === me) current4 = null;
       to.state("off");
     };
-    const finish = async () => {
+    const finish2 = async () => {
       live3 = false;
       to.state("writing");
       try {
@@ -24132,7 +24190,7 @@ ${added}`;
     };
     const me = {
       stop() {
-        if (live3) void finish();
+        if (live3) void finish2();
         else stopAsked = true;
       },
       cancel() {
@@ -24160,7 +24218,7 @@ ${added}`;
         if (live3) to.level(v, (performance.now() - from) / 1e3);
       },
       ended: () => {
-        if (live3) void finish();
+        if (live3) void finish2();
       }
     }).then(() => {
       if (dropped) {
@@ -24171,7 +24229,7 @@ ${added}`;
       live3 = true;
       from = performance.now();
       to.state("listening");
-      if (stopAsked) void finish();
+      if (stopAsked) void finish2();
     }, (e) => {
       if (!dropped) {
         end();
@@ -24288,7 +24346,7 @@ ${added}`;
     const mic2 = pageMic();
     let mics = [], busy2 = false;
     let live3 = null;
-    const finish = async () => {
+    const finish2 = async () => {
       const { box: b, tick: tick2, heard: heard2, peak } = live3;
       live3 = null;
       clearInterval(tick2);
@@ -24323,7 +24381,7 @@ ${added}`;
             }
           },
           ended: () => {
-            if (live3) void alone(finish);
+            if (live3) void alone(finish2);
           }
         });
         mics = got.mics;
@@ -24351,12 +24409,12 @@ ${added}`;
       /** Stop and save a take that is running or being saved. */
       settle: async () => {
         await now2;
-        if (live3) await alone(finish);
+        if (live3) await alone(finish2);
       },
       /** Start in this box, or stop there; a take running in another box is saved first. */
       toggle: (b) => alone(async () => {
         const was = live3?.box;
-        if (live3) await finish();
+        if (live3) await finish2();
         if (was !== b) await begin(b);
       }),
       /** Ask for the microphones' names, which Chrome gives once one has been allowed. */
@@ -27904,40 +27962,41 @@ ${i3.text}`;
 /* Palettes: Slate is the default and the rest are picked in Settings. Each palette sets only the surface,
    text and accent colours below, so every rule reads the same tokens.
    Selection and hover are washes mixed from the accent, so they follow it. */
-/* The html:has twin of each rule paints the page behind #fe to match. */
-#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+/* The html twin of each rule colours what is drawn outside #fe to match. theme.ts copies the look up there;
+   html:has(#fe\u2026) would do it alone, but then every small change on the page re-checks all of it. */
+#fe[data-theme="light"],html[data-bfb~="light"]{
   --bg:oklch(0.905 0.012 255);--s1:oklch(0.99 0.003 255);--s2:oklch(0.955 0.007 255);--s3:oklch(0.91 0.012 255);--bd:oklch(0.89 0.011 255);--bd2:oklch(0.79 0.015 255);--tx:oklch(0.25 0.020 255);--mt:oklch(0.425 0.022 255);--dm:oklch(0.5 0.022 255);--ac:oklch(.43 .135 262);--tx-on-ac:#ffffff;--dir:oklch(.50 .075 252);
   --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 14%,transparent);
   --card:var(--s1);--lit:rgb(var(--paper));--ink:26 30 44;--veil:rgb(38 44 62 / .36);
   --gold:oklch(.60 .125 75);--green:oklch(.52 .12 152);
   --nc-red:oklch(.53 .16 24);--nc-orange:oklch(.57 .13 50);--nc-yellow:oklch(.59 .115 86);--nc-green:oklch(.52 .11 150);--nc-teal:oklch(.52 .085 190);--nc-blue:oklch(.51 .13 255);--nc-purple:oklch(.52 .13 300);--nc-pink:oklch(.54 .14 354);
 }
-#fe[data-palette="violet"],html:has(#fe[data-palette="violet"]){
+#fe[data-palette="violet"],html[data-bfb~="violet"]{
   --bg:#101014;--s1:#17171d;--s2:#1f1f27;--s3:#292933;
   --bd:#2a2a33;--bd2:#3a3a46;--tx:#ececf1;--mt:#a9a9b8;--dm:#85859c;
   --ac:#9d7cff;--tx-on-ac:#101014;--dir:#a9a9b8;
 }
-#fe[data-palette="violet"][data-theme="light"],html:has(#fe[data-palette="violet"][data-theme="light"]){
+#fe[data-palette="violet"][data-theme="light"],html[data-bfb~="violet"][data-bfb~="light"]{
   --bg:#f4f4f7;--s1:#ffffff;--s2:#f0f0f5;--s3:#e6e6ee;
   --bd:#e3e3ea;--bd2:#cfcfdb;--tx:#1c1c24;--mt:#5d5d70;--dm:#76768c;
   --ac:#6d4aff;--tx-on-ac:#ffffff;--dir:#6e6e84;
 }
-#fe[data-palette="sand"],html:has(#fe[data-palette="sand"]){
+#fe[data-palette="sand"],html[data-bfb~="sand"]{
   --bg:#13110f;--s1:#1b1815;--s2:#24201c;--s3:#2f2a24;
   --bd:#2f2a25;--bd2:#433b33;--tx:#efe9e2;--mt:#b8ab9c;--dm:#958778;
   --ac:#e8789a;--tx-on-ac:#13110f;--dir:#b8ab9c;
 }
-#fe[data-palette="sand"][data-theme="light"],html:has(#fe[data-palette="sand"][data-theme="light"]){
+#fe[data-palette="sand"][data-theme="light"],html[data-bfb~="sand"][data-bfb~="light"]{
   --bg:#f6f2ec;--s1:#fffdfa;--s2:#f2ece4;--s3:#e8e0d5;
   --bd:#e6ddd1;--bd2:#d3c6b6;--tx:#2a221b;--mt:#6b5d4f;--dm:#867767;
   --ac:#c2406b;--tx-on-ac:#ffffff;--dir:#7a6a5a;
 }
-#fe[data-palette="ink"],html:has(#fe[data-palette="ink"]){
+#fe[data-palette="ink"],html[data-bfb~="ink"]{
   --bg:#0c0c0d;--s1:#141415;--s2:#1b1b1d;--s3:#252527;
   --bd:#242426;--bd2:#353538;--tx:#f2f2f3;--mt:#a8a8ad;--dm:#86868c;
   --ac:#f2f2f3;--tx-on-ac:#0c0c0d;--dir:#a8a8ad;
 }
-#fe[data-palette="ink"][data-theme="light"],html:has(#fe[data-palette="ink"][data-theme="light"]){
+#fe[data-palette="ink"][data-theme="light"],html[data-bfb~="ink"][data-bfb~="light"]{
   --bg:#f5f5f5;--s1:#ffffff;--s2:#f0f0f0;--s3:#e5e5e5;
   --bd:#e4e4e4;--bd2:#cfcfcf;--tx:#141414;--mt:#5c5c5c;--dm:#777777;
   --ac:#141414;--tx-on-ac:#ffffff;--dir:#666666;
@@ -28118,7 +28177,7 @@ textarea:has(+ .fe-grip){resize:none}
 /* A search field shows a magnifier at its start. */
 .tb[data-lead="search"]{padding-left:var(--sp-8);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:var(--sp-4) 50%}
 @keyframes fe-spin{to{transform:rotate(1turn)}}
-html:has(#fe){background:var(--bg)}
+html[data-bfb]{background:var(--bg)}
 html,body{height:100%;color:var(--tx);
   font:var(--fs-lg)/1.5 var(--font-text);overflow:hidden}
 body{opacity:1!important}
@@ -29505,6 +29564,9 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 /* Reading rhythm: every block owns the space below it, in em, so one scale
    holds in the file page, preview, notes, dialogs and AI answers alike. */
 .fe-md>*,.fe-md-alert>*,.fe-md blockquote>*{margin:0 0 .9em}
+/* A long document opens a screen at a time (long-doc.ts): blocks off screen hold their place at a guessed height until
+   they are drawn. Headings are always drawn, and the margin lets a comment's count sit outside its block. */
+.fe-md[data-long="part"]>:is(p,ul,ol,blockquote,.fe-md-alert,.fe-md-code,.fe-md-tablewrap){content-visibility:auto;contain-intrinsic-block-size:auto 5em;overflow-clip-margin:48px}
 .fe-md>:last-child,.fe-md-alert>:last-child,.fe-md blockquote>:last-child{margin-bottom:0}
 .fe-md h1,.fe-md h2,.fe-md h3,.fe-md h4,.fe-md h5,.fe-md h6{font-family:var(--font-head);font-weight:600;line-height:1.3;margin:1.6em 0 .5em;color:var(--tx)}
 .fe-md>h1:first-child,.fe-md>h2:first-child,.fe-md>h3:first-child,.fe-md>.fe-md-fm+h1,.fe-md>.fe-md-fm+h2{margin-top:0}
@@ -29939,7 +30001,7 @@ thead{background:var(--card)}
    Every popover, menu, tip and the Contents card share one surface. Notes
    rows grow to fit a tag line but keep the inset and corners. */
 :root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--t-fast:${FAST}ms;--t-base:${BASE}ms;--t-slow:${SLOW}ms;--ease:${EASE};--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
-#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+#fe[data-theme="light"],html[data-bfb~="light"]{
   /* Daylight: a hairline of shade and a longer shadow. */
   --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
   --sheet-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .09),0 20px 50px -24px rgb(var(--ink) / .35);
@@ -30817,8 +30879,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 @container fe-main (min-width:900px){
   #fe-dp.one .fe-dp-card.current:has(>.fe-dv-stage){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27%,420px);grid-template-rows:repeat(4,auto) 1fr;gap:var(--sp-4) var(--sp-7);align-content:start}
-  #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}
-  #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
+  /* Only a card with pictures is a grid, so this needs no :has(), which here would restyle the whole page on any change. */
+  #fe-dp.one .fe-dp-card>*{grid-column:2}
+  #fe-dp.one .fe-dp-card>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
   #fe-dp.one .fe-dp-card-head{align-items:flex-start;flex-wrap:wrap}
   #fe-dp.one .fe-dp-card{--pic-h:calc(100vh - 350px)}
   #fe-dp.one .fe-dv-stage-view .fe-dv-media img{min-height:240px}
@@ -31195,69 +31258,69 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
   // src/styles-ui.ts
   var UI_CSS = `
 /* Palettes beyond the first four: dark tokens, then light. */
-#fe[data-palette="pine"],html:has(#fe[data-palette="pine"]){
+#fe[data-palette="pine"],html[data-bfb~="pine"]{
   --bg:oklch(0.172 0.015 190);--s1:oklch(0.2 0.015 190);--s2:oklch(0.268 0.015 190);--s3:oklch(0.34 0.015 190);--bd:oklch(0.325 0.015 190);--bd2:oklch(0.42 0.015 190);--tx:oklch(0.945 0.007 190);--mt:oklch(0.785 0.013 190);--dm:oklch(0.69 0.013 190);--ac:oklch(.83 .095 170);--tx-on-ac:oklch(0.19 0.015 190);--dir:oklch(.80 .060 182)}
-#fe[data-palette="pine"][data-theme="light"],html:has(#fe[data-palette="pine"][data-theme="light"]){
+#fe[data-palette="pine"][data-theme="light"],html[data-bfb~="pine"][data-bfb~="light"]{
   --bg:oklch(0.905 0.012 190);--s1:oklch(0.99 0.003 190);--s2:oklch(0.955 0.007 190);--s3:oklch(0.91 0.012 190);--bd:oklch(0.89 0.011 190);--bd2:oklch(0.79 0.015 190);--tx:oklch(0.25 0.020 190);--mt:oklch(0.425 0.022 190);--dm:oklch(0.5 0.022 190);--ac:oklch(.43 .085 172);--tx-on-ac:#ffffff;--dir:oklch(.48 .065 186)}
-#fe[data-palette="rose"],html:has(#fe[data-palette="rose"]){
+#fe[data-palette="rose"],html[data-bfb~="rose"]{
   --bg:oklch(0.172 0.017 330);--s1:oklch(0.2 0.017 330);--s2:oklch(0.268 0.017 330);--s3:oklch(0.34 0.017 330);--bd:oklch(0.325 0.017 330);--bd2:oklch(0.42 0.017 330);--tx:oklch(0.945 0.009 330);--mt:oklch(0.785 0.015 330);--dm:oklch(0.69 0.015 330);--ac:oklch(.80 .100 350);--tx-on-ac:oklch(0.19 0.017 330);--dir:oklch(.79 .055 325)}
-#fe[data-palette="rose"][data-theme="light"],html:has(#fe[data-palette="rose"][data-theme="light"]){
+#fe[data-palette="rose"][data-theme="light"],html[data-bfb~="rose"][data-bfb~="light"]{
   --bg:oklch(0.905 0.011 330);--s1:oklch(0.99 0.002 330);--s2:oklch(0.955 0.006 330);--s3:oklch(0.91 0.011 330);--bd:oklch(0.89 0.010 330);--bd2:oklch(0.79 0.013 330);--tx:oklch(0.25 0.018 330);--mt:oklch(0.425 0.020 330);--dm:oklch(0.5 0.020 330);--ac:oklch(.46 .145 354);--tx-on-ac:#ffffff;--dir:oklch(.50 .070 328)}
-#fe[data-palette="copper"],html:has(#fe[data-palette="copper"]){
+#fe[data-palette="copper"],html[data-bfb~="copper"]{
   --bg:oklch(0.172 0.005 265);--s1:oklch(0.2 0.005 265);--s2:oklch(0.268 0.005 265);--s3:oklch(0.34 0.005 265);--bd:oklch(0.325 0.005 265);--bd2:oklch(0.42 0.005 265);--tx:oklch(0.945 0.003 265);--mt:oklch(0.785 0.005 265);--dm:oklch(0.69 0.005 265);--ac:oklch(.79 .110 48);--tx-on-ac:oklch(0.19 0.005 265);--dir:oklch(.77 .030 255)}
-#fe[data-palette="copper"][data-theme="light"],html:has(#fe[data-palette="copper"][data-theme="light"]){
+#fe[data-palette="copper"][data-theme="light"],html[data-bfb~="copper"][data-bfb~="light"]{
   --bg:oklch(0.905 0.004 265);--s1:oklch(0.99 0.001 265);--s2:oklch(0.955 0.002 265);--s3:oklch(0.91 0.004 265);--bd:oklch(0.89 0.003 265);--bd2:oklch(0.79 0.005 265);--tx:oklch(0.25 0.006 265);--mt:oklch(0.425 0.007 265);--dm:oklch(0.5 0.007 265);--ac:oklch(.54 .140 42);--tx-on-ac:#ffffff;--dir:oklch(.50 .030 255)}
-#fe[data-palette="teal"],html:has(#fe[data-palette="teal"]){
+#fe[data-palette="teal"],html[data-bfb~="teal"]{
   --bg:#0f1316;--s1:#151b1f;--s2:#1c2328;--s3:#253039;--bd:#243038;--bd2:#34434d;--tx:#e7eef1;--mt:#a3b2ba;--dm:#7f9099;--ac:#3cc6c0;--tx-on-ac:#0f1316;--dir:#a3b2ba}
-#fe[data-palette="teal"][data-theme="light"],html:has(#fe[data-palette="teal"][data-theme="light"]){
+#fe[data-palette="teal"][data-theme="light"],html[data-bfb~="teal"][data-bfb~="light"]{
   --bg:#eef3f5;--s1:#ffffff;--s2:#eaf0f2;--s3:#dde6ea;--bd:#dbe4e8;--bd2:#c5d2d8;--tx:#17232a;--mt:#4f6370;--dm:#6b7f8a;--ac:#0b7a76;--tx-on-ac:#ffffff;--dir:#5d717c}
-#fe[data-palette="ocean"],html:has(#fe[data-palette="ocean"]){
+#fe[data-palette="ocean"],html[data-bfb~="ocean"]{
   --bg:#0d1219;--s1:#131a24;--s2:#19222f;--s3:#222d3d;--bd:#222c3a;--bd2:#313e50;--tx:#e6edf5;--mt:#a1b0c2;--dm:#7d8ca0;--ac:#4da3ff;--tx-on-ac:#0d1219;--dir:#a1b0c2}
-#fe[data-palette="ocean"][data-theme="light"],html:has(#fe[data-palette="ocean"][data-theme="light"]){
+#fe[data-palette="ocean"][data-theme="light"],html[data-bfb~="ocean"][data-bfb~="light"]{
   --bg:#eef3f9;--s1:#ffffff;--s2:#e9eff7;--s3:#dbe5f1;--bd:#d9e2ee;--bd2:#c2cfdf;--tx:#152030;--mt:#4b5d75;--dm:#687a92;--ac:#1f6fd1;--tx-on-ac:#ffffff;--dir:#5b6d85}
-#fe[data-palette="forest"],html:has(#fe[data-palette="forest"]){
+#fe[data-palette="forest"],html[data-bfb~="forest"]{
   --bg:#0e1310;--s1:#141b16;--s2:#1a231d;--s3:#232e26;--bd:#232d26;--bd2:#334136;--tx:#e6efe8;--mt:#a3b3a7;--dm:#7f9184;--ac:#5fc77a;--tx-on-ac:#0e1310;--dir:#a3b3a7}
-#fe[data-palette="forest"][data-theme="light"],html:has(#fe[data-palette="forest"][data-theme="light"]){
+#fe[data-palette="forest"][data-theme="light"],html[data-bfb~="forest"][data-bfb~="light"]{
   --bg:#f0f4ef;--s1:#ffffff;--s2:#eaf0e9;--s3:#dde6dc;--bd:#dbe3d9;--bd2:#c3d0c1;--tx:#18241a;--mt:#4d6151;--dm:#697d6c;--ac:#247338;--tx-on-ac:#ffffff;--dir:#5a6e5d}
-#fe[data-palette="ember"],html:has(#fe[data-palette="ember"]){
+#fe[data-palette="ember"],html[data-bfb~="ember"]{
   --bg:#14100d;--s1:#1c1612;--s2:#251d17;--s3:#30261e;--bd:#30261f;--bd2:#45372b;--tx:#f2e9e1;--mt:#bba99a;--dm:#988676;--ac:#ff8a3d;--tx-on-ac:#14100d;--dir:#bba99a}
-#fe[data-palette="ember"][data-theme="light"],html:has(#fe[data-palette="ember"][data-theme="light"]){
+#fe[data-palette="ember"][data-theme="light"],html[data-bfb~="ember"][data-bfb~="light"]{
   --bg:#f8f2ec;--s1:#fffcf9;--s2:#f4ebe2;--s3:#eadccf;--bd:#e8dccf;--bd2:#d6c3b0;--tx:#2b1f15;--mt:#6c5847;--dm:#88725f;--ac:#a64a0e;--tx-on-ac:#ffffff;--dir:#7a6553}
-#fe[data-palette="nord"],html:has(#fe[data-palette="nord"]){
+#fe[data-palette="nord"],html[data-bfb~="nord"]{
   --bg:#1f232b;--s1:#262b34;--s2:#2c323c;--s3:#353c48;--bd:#353c47;--bd2:#444c59;--tx:#e5e9f0;--mt:#aeb6c4;--dm:#8a93a3;--ac:#88c0d0;--tx-on-ac:#1f232b;--dir:#aeb6c4}
-#fe[data-palette="nord"][data-theme="light"],html:has(#fe[data-palette="nord"][data-theme="light"]){
+#fe[data-palette="nord"][data-theme="light"],html[data-bfb~="nord"][data-bfb~="light"]{
   --bg:#eceff4;--s1:#ffffff;--s2:#e5e9f0;--s3:#d8dee9;--bd:#d8dee9;--bd2:#c2cad6;--tx:#2e3440;--mt:#4c566a;--dm:#67728a;--ac:#4b6c96;--tx-on-ac:#ffffff;--dir:#5c667a}
-#fe[data-palette="mocha"],html:has(#fe[data-palette="mocha"]){
+#fe[data-palette="mocha"],html[data-bfb~="mocha"]{
   --bg:#1e1e2e;--s1:#232334;--s2:#2a2a3c;--s3:#313244;--bd:#313244;--bd2:#45475a;--tx:#cdd6f4;--mt:#a6adc8;--dm:#8a8fa8;--ac:#cba6f7;--tx-on-ac:#1e1e2e;--dir:#a6adc8}
-#fe[data-palette="mocha"][data-theme="light"],html:has(#fe[data-palette="mocha"][data-theme="light"]){
+#fe[data-palette="mocha"][data-theme="light"],html[data-bfb~="mocha"][data-bfb~="light"]{
   --bg:#eff1f5;--s1:#ffffff;--s2:#e6e9ef;--s3:#dce0e8;--bd:#dce0e8;--bd2:#bcc0cc;--tx:#4c4f69;--mt:#5c5f77;--dm:#646880;--ac:#8839ef;--tx-on-ac:#ffffff;--dir:#6c6f85}
-#fe[data-palette="solar"],html:has(#fe[data-palette="solar"]){
+#fe[data-palette="solar"],html[data-bfb~="solar"]{
   --bg:#002b36;--s1:#05323e;--s2:#073642;--s3:#0d4250;--bd:#0d3f4b;--bd2:#1a5463;--tx:#eee8d5;--mt:#93a1a1;--dm:#849597;--ac:#e0a800;--tx-on-ac:#002b36;--dir:#93a1a1}
-#fe[data-palette="solar"][data-theme="light"],html:has(#fe[data-palette="solar"][data-theme="light"]){
+#fe[data-palette="solar"][data-theme="light"],html[data-bfb~="solar"][data-bfb~="light"]{
   --bg:#fdf6e3;--s1:#fffbef;--s2:#eee8d5;--s3:#e4dcc4;--bd:#e6dfc8;--bd2:#d3c9ab;--tx:#073642;--mt:#586e75;--dm:#5b7178;--ac:#8a6700;--tx-on-ac:#ffffff;--dir:#657b82}
-#fe[data-palette="grove"],html:has(#fe[data-palette="grove"]){
+#fe[data-palette="grove"],html[data-bfb~="grove"]{
   --bg:#1d2021;--s1:#242526;--s2:#2c2a29;--s3:#3c3836;--bd:#3c3836;--bd2:#504945;--tx:#ebdbb2;--mt:#bdae93;--dm:#a89984;--ac:#b8bb26;--tx-on-ac:#1d2021;--dir:#bdae93}
-#fe[data-palette="grove"][data-theme="light"],html:has(#fe[data-palette="grove"][data-theme="light"]){
+#fe[data-palette="grove"][data-theme="light"],html[data-bfb~="grove"][data-bfb~="light"]{
   --bg:#f9f5d7;--s1:#fffbe8;--s2:#f2e5bc;--s3:#ebdbb2;--bd:#e5d6aa;--bd2:#d5c4a1;--tx:#3c3836;--mt:#665c54;--dm:#74685d;--ac:#6e6a0c;--tx-on-ac:#ffffff;--dir:#7c6f64}
-#fe[data-palette="velvet"],html:has(#fe[data-palette="velvet"]){
+#fe[data-palette="velvet"],html[data-bfb~="velvet"]{
   --bg:#22212c;--s1:#282a36;--s2:#2f3140;--s3:#383a4c;--bd:#363849;--bd2:#4a4d63;--tx:#f8f8f2;--mt:#b9bccf;--dm:#9195b0;--ac:#ff79c6;--tx-on-ac:#22212c;--dir:#b9bccf}
-#fe[data-palette="velvet"][data-theme="light"],html:has(#fe[data-palette="velvet"][data-theme="light"]){
+#fe[data-palette="velvet"][data-theme="light"],html[data-bfb~="velvet"][data-bfb~="light"]{
   --bg:#f7f5fb;--s1:#ffffff;--s2:#efebf6;--s3:#e3ddef;--bd:#e2dcee;--bd2:#cdc4e0;--tx:#282a36;--mt:#565975;--dm:#6b6e8b;--ac:#b4237a;--tx-on-ac:#ffffff;--dir:#626582}
-#fe[data-palette="coral"],html:has(#fe[data-palette="coral"]){
+#fe[data-palette="coral"],html[data-bfb~="coral"]{
   --bg:#161211;--s1:#1e1817;--s2:#271f1d;--s3:#322826;--bd:#322826;--bd2:#483a37;--tx:#f4ebe8;--mt:#c2aca6;--dm:#9f8984;--ac:#ff7b6b;--tx-on-ac:#161211;--dir:#c2aca6}
-#fe[data-palette="coral"][data-theme="light"],html:has(#fe[data-palette="coral"][data-theme="light"]){
+#fe[data-palette="coral"][data-theme="light"],html[data-bfb~="coral"][data-bfb~="light"]{
   --bg:#fcf3f1;--s1:#ffffff;--s2:#f7e8e4;--s3:#eed8d2;--bd:#edd9d3;--bd2:#dfc2ba;--tx:#2d1b17;--mt:#6f524b;--dm:#84665f;--ac:#c13a29;--tx-on-ac:#ffffff;--dir:#7b5d56}
-#fe[data-palette="neon"],html:has(#fe[data-palette="neon"]){
+#fe[data-palette="neon"],html[data-bfb~="neon"]{
   --bg:#1a1b26;--s1:#1f2030;--s2:#24283b;--s3:#2c3047;--bd:#2a2e42;--bd2:#3b4261;--tx:#c0caf5;--mt:#9aa5ce;--dm:#7d86aa;--ac:#7dcfff;--tx-on-ac:#1a1b26;--dir:#9aa5ce}
-#fe[data-palette="neon"][data-theme="light"],html:has(#fe[data-palette="neon"][data-theme="light"]){
+#fe[data-palette="neon"][data-theme="light"],html[data-bfb~="neon"][data-bfb~="light"]{
   --bg:#e9ebf3;--s1:#ffffff;--s2:#e1e4ef;--s3:#d3d8e8;--bd:#d5d9e7;--bd2:#bcc2d8;--tx:#343b58;--mt:#4c5578;--dm:#5e6688;--ac:#0b6f8f;--tx-on-ac:#ffffff;--dir:#5a6385}
-#fe[data-palette="matcha"],html:has(#fe[data-palette="matcha"]){
+#fe[data-palette="matcha"],html[data-bfb~="matcha"]{
   --bg:#12140f;--s1:#191c15;--s2:#20241b;--s3:#2a2f23;--bd:#292e22;--bd2:#3c4331;--tx:#ecefe2;--mt:#b0b79d;--dm:#90977e;--ac:#b5d36b;--tx-on-ac:#12140f;--dir:#b0b79d}
-#fe[data-palette="matcha"][data-theme="light"],html:has(#fe[data-palette="matcha"][data-theme="light"]){
+#fe[data-palette="matcha"][data-theme="light"],html[data-bfb~="matcha"][data-bfb~="light"]{
   --bg:#f4f5ec;--s1:#fefff8;--s2:#ecefe0;--s3:#e0e5cf;--bd:#dfe3cf;--bd2:#c9d0b0;--tx:#22261a;--mt:#545c42;--dm:#687056;--ac:#557311;--tx-on-ac:#ffffff;--dir:#626a4e}
-#fe[data-palette="plum"],html:has(#fe[data-palette="plum"]){
+#fe[data-palette="plum"],html[data-bfb~="plum"]{
   --bg:#18121a;--s1:#1f1722;--s2:#281d2c;--s3:#332538;--bd:#322537;--bd2:#47354e;--tx:#f1e9f3;--mt:#bba7c1;--dm:#98859e;--ac:#f2c14e;--tx-on-ac:#18121a;--dir:#bba7c1}
-#fe[data-palette="plum"][data-theme="light"],html:has(#fe[data-palette="plum"][data-theme="light"]){
+#fe[data-palette="plum"][data-theme="light"],html[data-bfb~="plum"][data-bfb~="light"]{
   --bg:#f8f2f9;--s1:#ffffff;--s2:#f1e7f3;--s3:#e6d7e9;--bd:#e5d6e8;--bd2:#d2bdd6;--tx:#2a1a2e;--mt:#634f68;--dm:#7a657f;--ac:#865700;--tx-on-ac:#ffffff;--dir:#705a75}
 .fe-set-thumb[data-p="pine"]{--a:oklch(.83 .095 170);--b:oklch(.242 0.015 190)}
 #fe[data-theme="light"] .fe-set-thumb[data-p="pine"]{--a:oklch(.43 .085 172);--b:oklch(.95 0.01 190)}
@@ -32322,7 +32385,15 @@ th.sorted{color:var(--tx)}
     fe.dataset.theme = resolveTheme(mode);
     if (save2) themePref.set(mode);
   }
+  function dressPage(fe) {
+    const wear = () => {
+      document.documentElement.dataset.bfb = `${fe.dataset.palette ?? ""} ${fe.dataset.theme ?? ""}`.trim();
+    };
+    wear();
+    new MutationObserver(wear).observe(fe, { attributes: true, attributeFilter: ["data-palette", "data-theme"] });
+  }
   function followSystem(fe) {
+    dressPage(fe);
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       if (fe.dataset.mode === "system") fe.dataset.theme = resolveTheme("system");
     });
@@ -32742,16 +32813,20 @@ th.sorted{color:var(--tx)}
   }
 
   // src/scroll-hold.ts
-  function holdScroll(scroller2, top2, save2) {
-    let holding = top2 > 0;
+  function holdScroll(scroller2, at2, save2) {
+    let holding = at2() > 0;
     const stop = () => {
       holding = false;
       grow.disconnect();
     };
+    const landed2 = () => Math.abs(scroller2.scrollTop - at2()) < 2;
     const apply2 = () => {
       if (!holding) return;
-      scroller2.scrollTop = top2;
-      if (Math.abs(scroller2.scrollTop - top2) < 2) stop();
+      scroller2.scrollTop = at2();
+      if (landed2()) requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (landed2()) stop();
+        else apply2();
+      }));
     };
     const grow = new ResizeObserver(apply2);
     if (holding) {
@@ -32763,7 +32838,7 @@ th.sorted{color:var(--tx)}
     scroller2.addEventListener("scroll", () => {
       if (!holding) save2(scroller2.scrollTop);
     }, { passive: true });
-    return () => holding ? top2 : scroller2.scrollTop;
+    return () => holding;
   }
 
   // src/find-in-page.ts
@@ -32804,6 +32879,7 @@ th.sorted{color:var(--tx)}
         show();
         return;
       }
+      drawAll();
       const drawn4 = /* @__PURE__ */ new Map();
       const isDrawn = (el3) => {
         let v = drawn4.get(el3);
@@ -32998,10 +33074,10 @@ th.sorted{color:var(--tx)}
       pairs2.push({ open: o, close: code2.length, ch: code2[o] });
       closeOf.set(o, code2.length);
     }
-    const blocks = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
+    const blocks2 = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
     const blockOf3 = (at2) => {
       let best = null;
-      for (const b of blocks) {
+      for (const b of blocks2) {
         if (b.open >= at2) break;
         if (b.close > at2) best = b;
       }
@@ -35051,9 +35127,9 @@ ${d.message}` : d.message;
   function scrollMemory() {
     return scrollPref.get();
   }
-  function rememberScroll(path, top2) {
+  function rememberScroll(path, spot) {
     const m = scrollMemory();
-    m[path] = top2;
+    m[path] = spot;
     const keys2 = Object.keys(m);
     if (keys2.length > 200) for (const k of keys2.slice(0, keys2.length - 200)) delete m[k];
     scrollPref.set(m);
@@ -35122,11 +35198,11 @@ ${d.message}` : d.message;
   function readingOffset(page, text2) {
     if (page.scrollTop < 8) return 0;
     const top2 = page.getBoundingClientRect().top;
-    const blocks = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
-    for (let i3 = 0; i3 < blocks.length && i3 < 2e4; i3++) {
-      const r = blocks[i3].getBoundingClientRect();
+    const blocks2 = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
+    for (let i3 = 0; i3 < blocks2.length && i3 < 2e4; i3++) {
+      const r = blocks2[i3].getBoundingClientRect();
       if (r.bottom <= top2) continue;
-      const words5 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
+      const words5 = (blocks2[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
       for (const n of [6, 3, 1]) {
         const at2 = text2.indexOf(words5.slice(0, n).join(" "));
         if (words5[0] && at2 >= 0) return at2;
@@ -35213,7 +35289,7 @@ ${d.message}` : d.message;
         showMark(iconBtn2, rawPath);
       }
       paintMeta();
-      const top2 = page.scrollTop;
+      const top2 = page.scrollTop, spot = spotOf2(page);
       const diags = diagnose(ext2, text2);
       const fmEnd = isMd && !raw && /^---\r?\n/.test(text2) ? text2.split("\n").findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
       const inBox = fmEnd > 0 ? diags.filter((d) => d.line <= fmEnd) : [];
@@ -35224,8 +35300,9 @@ ${d.message}` : d.message;
       else if (inBox.length) page.insertAdjacentHTML("afterbegin", diagStrip(inBox));
       markRows(page.querySelectorAll(".fe-cl"), diags);
       clearTabs();
+      drawInParts(page);
       headings = code2 ? code2.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
-      page.scrollTop = top2;
+      page.scrollTop = topOf(page, spot) ?? top2;
       rawBtn.classList.toggle("on", raw);
       paint3();
       if (code2) code2.spy(toc);
@@ -35360,6 +35437,7 @@ ${d.message}` : d.message;
     page.addEventListener("keydown", unpin);
     let wanted = lineFrom(location.hash);
     const toLine = () => {
+      if (wanted) drawAll();
       if (wanted && ((code2?.goLine(...wanted) ?? goLinePlain(page, wanted)) || !raw && !code2 && goLineRendered(page, text2, wanted[0]))) wanted = null;
     };
     toLine();
@@ -35368,15 +35446,15 @@ ${d.message}` : d.message;
       toLine();
     });
     const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];
-    if (!remembered && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    if (!remembered && location.hash) drawAll(), document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
     let scrollTimer = null;
-    const scrolledTo = holdScroll(page, remembered ?? 0, (top2) => {
+    const held3 = holdScroll(page, () => topOf(page, remembered ?? 0) ?? 0, () => {
       if (scrollTimer) clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => rememberScroll(rawPath, top2), 300);
+      scrollTimer = setTimeout(() => rememberScroll(rawPath, spotOf2(page)), 300);
     });
     addEventListener("pagehide", () => {
       if (scrollTimer) clearTimeout(scrollTimer);
-      rememberScroll(rawPath, scrolledTo());
+      rememberScroll(rawPath, held3() ? remembered : spotOf2(page));
     });
     const toggleRaw = () => {
       if (!editor) {
@@ -35451,10 +35529,10 @@ ${d.message}` : d.message;
       }
       const readingAt = readingOffset(page, doc.text);
       askSidebar("editor", false);
-      const held3 = [...page.childNodes];
+      const held4 = [...page.childNodes];
       page.replaceChildren();
       const restore = () => {
-        if (!page.firstChild) page.append(...held3);
+        if (!page.firstChild) page.append(...held4);
       };
       page.style.display = "none";
       editBox.hidden = false;
@@ -38160,7 +38238,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const worker = await openSearchWorker(signal);
     return new Promise((resolve, reject) => {
       let settled = false;
-      const finish = (result, error) => {
+      const finish2 = (result, error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer3);
@@ -38169,13 +38247,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (error) reject(error);
         else resolve(new Set(result));
       };
-      const abort = () => finish(void 0, new Error("Name matching stopped"));
-      const timer3 = setTimeout(() => finish(void 0, Object.assign(new Error("Name regex timed out"), { code: "match-timeout" })), 500);
+      const abort = () => finish2(void 0, new Error("Name matching stopped"));
+      const timer3 = setTimeout(() => finish2(void 0, Object.assign(new Error("Name regex timed out"), { code: "match-timeout" })), 500);
       signal.addEventListener("abort", abort, { once: true });
-      worker.onerror = () => finish(void 0, new Error("Name matching worker failed"));
+      worker.onerror = () => finish2(void 0, new Error("Name matching worker failed"));
       worker.onmessage = (event) => {
         if (event.data.type !== "name-result") return;
-        finish(event.data.matched, event.data.error ? new Error(event.data.error) : void 0);
+        finish2(event.data.matched, event.data.error ? new Error(event.data.error) : void 0);
       };
       if (signal.aborted) abort();
       else worker.postMessage({ type: "names", entries, pattern });
@@ -38287,7 +38365,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var KEEP2 = 4e3;
   var folds2 = setPref("bfb-tree-open-v1");
   var ROW_CAP = 3e3;
-  var AT_ONCE2 = 6;
+  var AT_ONCE3 = 6;
   var leaf2 = (e) => e.name.slice(e.name.lastIndexOf("/") + 1);
   function nestMatches(matches2, all2) {
     const byName = new Map(all2.map((e) => [e.name, e]));
@@ -38381,7 +38459,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         let level2 = under ? [under] : o.top.filter(walkable), rows2 = o.top.length;
         for (let d = 0; d < levels && level2.length; d++) {
           const queue = [...level2];
-          await Promise.all(Array.from({ length: AT_ONCE2 }, async () => {
+          await Promise.all(Array.from({ length: AT_ONCE3 }, async () => {
             while (queue.length && mine2 === run2) await load2(queue.shift());
           }));
           if (mine2 !== run2) return true;
@@ -38989,7 +39067,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     density.addEventListener("change", () => setDensity(Number(density.value)));
     const scroll = el("fe-scroll");
     const scrollPref2 = textPref("bfb-scroll:" + rawPath, "", "tab");
-    holdScroll(scroll, Number(scrollPref2.get()) || 0, (t) => scrollPref2.set(String(t)));
+    holdScroll(scroll, () => Number(scrollPref2.get()) || 0, (t) => scrollPref2.set(String(t)));
     const sortCols = el("fe-sort-cols"), sortDir = el("fe-sort-dir"), groupSeg = el("fe-group-btns");
     const SORT_NAMES = { name: "Name", size: "Size", date: "Modified", type: "Type", ext: "Extension" };
     function showOrder() {
@@ -41879,7 +41957,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       sel?.removeAllRanges();
       sel?.addRange(range);
       let done = false;
-      const finish = (save2) => {
+      const finish2 = (save2) => {
         if (done) return;
         done = true;
         const val = (target.textContent || "").trim();
@@ -41898,17 +41976,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       target.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          finish(true);
+          finish2(true);
           backToRow();
         } else if (e.key === "Escape") {
           e.preventDefault();
           target.textContent = orig;
-          finish(false);
+          finish2(false);
           backToRow();
         }
         e.stopPropagation();
       });
-      target.addEventListener("blur", () => finish(true), { once: true });
+      target.addEventListener("blur", () => finish2(true), { once: true });
     }
     let clickTimer = null;
     function attachSavedEvents() {
@@ -43322,7 +43400,7 @@ ${body}
   function follow2(port, cb, jobId, attach2) {
     let finished = false;
     let gotFrame = false;
-    const finish = () => {
+    const finish2 = () => {
       finished = true;
       try {
         port.disconnect();
@@ -43335,7 +43413,7 @@ ${body}
         gotFrame = true;
         attach2?.onReplay(msg.text ?? "", msg.steps ?? []);
       } else if (msg.t === "gone") {
-        finish();
+        finish2();
         attach2?.onGone();
       } else if (msg.t === "chunk") {
         gotFrame = true;
@@ -43344,13 +43422,13 @@ ${body}
         gotFrame = true;
         cb.onStep?.(msg.text ?? "");
       } else if (msg.t === "done") {
-        finish();
+        finish2();
         cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
       } else if (msg.t === "error") {
-        finish();
+        finish2();
         cb.onError(msg.code ?? "unknown", msg.message ?? "");
       } else if (msg.t === "native-gone") {
-        finish();
+        finish2();
         cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
       }
     });
@@ -43366,9 +43444,9 @@ ${body}
           port.postMessage({ op: "cancel", id: jobId });
         } catch {
         }
-        finish();
+        finish2();
       },
-      leave: finish
+      leave: finish2
     };
   }
   function llmWarm(on) {

@@ -109,7 +109,9 @@ export function initTooltips(root: HTMLElement): void {
         raise(tip); tip.classList.add('on'); place();
         return;
       }
-      const keys = keysFor(el);
+      // The diagram viewer has its own keys, off the key map, and names each on its button.
+      const own = el.closest('.dl') ? el.dataset.key : '';
+      const keys = own ? [own] : keysFor(el);
       const icon = el.matches('button, a, [role="button"]') ? el.querySelector('svg') : null;
       if (keys.length || icon) {
         const p = tipParts(text, keys);

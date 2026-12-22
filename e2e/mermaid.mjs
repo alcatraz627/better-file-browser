@@ -165,6 +165,11 @@ try {
   await filePage.click('.fe-dv-view .dl-world g.node');
   await filePage.waitForFunction(() => document.querySelector('.fe-dv-view .dl-panel h2'));
   await shot(filePage, 'mermaid-large-dark');
+  // Its zoom buttons show the viewer's own keys in bfb's tooltip.
+  await filePage.hover('.fe-dv-view [data-z="in"]');
+  await filePage.waitForSelector('#fe-hint.on');
+  assert.deepEqual(await filePage.$eval('#fe-hint', el => [el.querySelector('b')?.textContent, [...el.querySelectorAll('kbd')].map(k => k.textContent)]), ['Zoom in', ['+']], 'the zoom tooltip shows its key');
+  await shot(filePage, 'mermaid-zoom-tooltip');
   // The panel drags wider and hides with its button.
   const pw = () => filePage.$eval('.fe-dv-view .dl-panel', el => Math.round(el.getBoundingClientRect().width));
   const w0 = await pw();

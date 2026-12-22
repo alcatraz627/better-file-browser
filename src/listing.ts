@@ -629,7 +629,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   const scroll  = el('fe-scroll');
   // This Chrome tab remembers where each folder was scrolled to.
   const scrollPref = textPref('bfb-scroll:' + rawPath, '', 'tab');
-  holdScroll(scroll, Number(scrollPref.get()) || 0, t => scrollPref.set(String(t)));
+  holdScroll(scroll, () => Number(scrollPref.get()) || 0, t => scrollPref.set(String(t)));
 
   // The order: what the panel's controls, the Sort button and the header arrows show, and where a change is kept.
   const sortCols = el<ValuedEl>('fe-sort-cols'), sortDir = el<ValuedEl>('fe-sort-dir'), groupSeg = el<ValuedEl>('fe-group-btns');

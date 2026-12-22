@@ -184,8 +184,9 @@ export const DECISION_PAGES_CSS = `/* A decision page takes the listing's place;
 }
 @container fe-main (min-width:900px){
   #fe-dp.one .fe-dp-card.current:has(>.fe-dv-stage){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27%,420px);grid-template-rows:repeat(4,auto) 1fr;gap:var(--sp-4) var(--sp-7);align-content:start}
-  #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}
-  #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
+  /* Only a card with pictures is a grid, so this needs no :has(), which here would restyle the whole page on any change. */
+  #fe-dp.one .fe-dp-card>*{grid-column:2}
+  #fe-dp.one .fe-dp-card>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
   #fe-dp.one .fe-dp-card-head{align-items:flex-start;flex-wrap:wrap}
   #fe-dp.one .fe-dp-card{--pic-h:calc(100vh - 350px)}
   #fe-dp.one .fe-dv-stage-view .fe-dv-media img{min-height:240px}

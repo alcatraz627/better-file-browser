@@ -92,3 +92,20 @@ scroll position for every kind, as the page does.
 
 Checked by `e2e/renderers-walk.mjs`, which draws ten kinds of file in both
 hosts.
+
+## The look on the page: `dressPage` in `src/theme.ts`
+
+Tooltips and menus drawn outside `#fe` read their colours from `<html>`. `dressPage(fe)` copies the palette and theme
+there as `data-bfb="violet light"` and keeps them in step. A page that makes its own `#fe` calls it once
+(`followSystem` and `frameLook` already do).
+
+Do not reach for `html:has(#fe[...])` or `:has(...) > *`. Each makes Chrome re-check the whole page on any small change:
+45 ms a time on a long document, against under 5 ms without them. `css-wide-has` in `check-system` counts them, and the
+count is zero.
+
+## Long documents: `src/long-doc.ts`
+
+A Markdown file of 300 blocks or more shows its first screen, then draws the rest while the page is idle. Until then the
+heights of blocks off screen are guesses. Call `drawAll()` before scrolling to a place in the document; any key, click or
+print does so by itself. To remember a place, keep `spotOf(page)` and return to it with `topOf(page, spot)`, never a
+plain `scrollTop`.

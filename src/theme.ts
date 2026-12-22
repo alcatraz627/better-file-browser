@@ -21,8 +21,16 @@ export function setThemeMode(fe: HTMLElement, mode: ThemeMode, save = true): voi
   if (save) themePref.set(mode);
 }
 
-/// In System mode the page follows the OS as it switches between dark and light.
+/// Tooltips and menus drawn outside the window read their colours from the page, so it wears the same palette and theme.
+export function dressPage(fe: HTMLElement): void {
+  const wear = () => { document.documentElement.dataset.bfb = `${fe.dataset.palette ?? ''} ${fe.dataset.theme ?? ''}`.trim(); };
+  wear();
+  new MutationObserver(wear).observe(fe, { attributes: true, attributeFilter: ['data-palette', 'data-theme'] });
+}
+
+/// The page follows its window, and in System mode the window follows the OS as it switches between dark and light.
 export function followSystem(fe: HTMLElement): void {
+  dressPage(fe);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (fe.dataset.mode === 'system') fe.dataset.theme = resolveTheme('system');
   });

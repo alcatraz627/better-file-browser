@@ -2,6 +2,8 @@
 // rendered page, counts them, and steps through them with Enter and
 // Shift+Enter. The marks are redrawn whenever the page re-renders.
 
+import { drawAll } from './long-doc';
+
 const MAX_HITS = 2000;
 
 export interface FindInPage { refresh(): void; clear(): void; focus(): void }
@@ -52,6 +54,7 @@ export function attachFind(page: HTMLElement, input: HTMLInputElement, count: HT
     unmark();
     const q = input.value.toLowerCase();
     if (!q) { show(); return; }
+    drawAll();
     const drawn = new Map<Element, boolean>();
     const isDrawn = (el: Element) => {
       let v = drawn.get(el);

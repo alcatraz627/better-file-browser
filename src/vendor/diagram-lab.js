@@ -51,6 +51,8 @@
   const lines = t => String(t ?? '').split(/<br\s*\/?>/i).map(plain).filter(Boolean);
   const bare = t => t.replace(/^[^\p{L}\p{N}]+/u, '');
   let instances = 0, active = null;
+  // The keys, once: the handler and the tooltips both read them.
+  const KEYS = { out: '-', in: '+', width: 'w', all: 'f', find: '/' };
 
   // ---- The doc around the diagram: its tables, legend and plain-text path.
   function readDoc(md) {
@@ -145,11 +147,15 @@
     const view = { layout: store.get('layout', 'elk'), dir: store.get('dir', ownDir), look: store.get('look', 'classic'), style: store.get('style', 'soft'), edges: store.get('edges', 'curved'), mode: compact ? 'navigate' : store.get('mode', 'navigate') };
     const doc = readDoc(opts.md);
     // Toggles are icon segments; the rarer choices and the exports sit in menus.
-    const seg = (opt, label, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label}">${items.map(([v, icon, title]) => `<button type="button" data-v="${v}" title="${esc(label + ': ' + title)}" aria-label="${esc(title)}">${icon}</button>`).join('')}</div>`;
-    const actBtn = (a, icon, title, text = '', extra = '') => `<button type="button" class="dl-act${text ? '' : ' dl-icon'}" data-act="${a}" title="${esc(title)}" aria-label="${esc(title)}"${extra}>${icon}${text}</button>`;
+    // A tooltip is a name and at most one fact after " · "; the name is also what a screen reader says.
+    const nameOf = t => t.split(' · ')[0];
+    // Inside a document the page keeps its keys, so a tooltip there names none.
+    const key = k => compact ? '' : ` data-key="${esc(KEYS[k])}"`;
+    const seg = (opt, label, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label}">${items.map(([v, icon, title]) => `<button type="button" data-v="${v}" title="${esc(title)}" aria-label="${esc(nameOf(title))}">${icon}</button>`).join('')}</div>`;
+    const actBtn = (a, icon, title, text = '', extra = '') => `<button type="button" class="dl-act${text ? '' : ' dl-icon'}" data-act="${a}" title="${esc(title)}" aria-label="${esc(nameOf(title))}"${extra}>${icon}${text}</button>`;
     const menu = (id, icon, title, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc(title)}" aria-label="${esc(title)}">${icon}${ICON.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
-    const item = (attrs, icon, name, note) => `<button type="button" role="menuitem" ${attrs} title="${esc(note)}">${icon}<span><b>${esc(name)}</b><small>${esc(note)}</small></span></button>`;
-    const choices = (opt, label, items) => `<div class="dl-menu-sec" data-opt="${opt}" role="group" aria-label="${label}"><h4>${label}</h4>${items.map(([v, name, note]) => `<button type="button" role="menuitemradio" data-v="${v}" title="${esc(note)}"><span><b>${esc(name)}</b><small>${esc(note)}</small></span></button>`).join('')}</div>`;
+    const item = (attrs, icon, name, note) => `<button type="button" role="menuitem" ${attrs}>${icon}<span><b>${esc(name)}</b><small>${esc(note)}</small></span></button>`;
+    const choices = (opt, label, items) => `<div class="dl-menu-sec" data-opt="${opt}" role="group" aria-label="${label}"><h4>${label}</h4>${items.map(([v, name, note]) => `<button type="button" role="menuitemradio" data-v="${v}"><span><b>${esc(name)}</b><small>${esc(note)}</small></span></button>`).join('')}</div>`;
     const EXPORTS = [['svg', ICON.fsvg, 'SVG', 'The picture, sharp at any size'], ['png', ICON.fpng, 'PNG', 'The picture as an image, twice the size'], ['pdf', ICON.fpdf, 'PDF', 'One page holding the picture'], ['md', ICON.fmd, 'Markdown', 'The mermaid in a fenced block, to paste in a doc'], ['txt', ICON.ftxt, 'Text', 'The mermaid source alone']];
     const host = opts.themeHost ?? document.documentElement;
     const tone = () => { root.dataset.tone = host.dataset.theme === 'light' ? 'light' : 'dark'; };
@@ -158,19 +164,19 @@
     root.classList.toggle('dl-compact', compact);
     if (opts.panel === false || compact) root.classList.add('dl-nopanel');
     if (opts.height) root.style.setProperty('--dl-height', opts.height);
-    const modeBtn = (m, icon, name, note) => `<button type="button" role="tab" data-mode="${m}" title="${esc(name + ': ' + note)}">${icon}<b>${name}</b></button>`;
+    const modeBtn = (m, icon, name, note) => `<button type="button" role="tab" data-mode="${m}" title="${esc(note)}">${icon}<b>${name}</b></button>`;
     root.innerHTML = `
       <div class="dl-top">
         ${opts.title ? `<div class="dl-title"><span class="dl-title-icon">${opts.icon ?? ICON.diagram}</span><div><b>${esc(opts.title)}</b><small class="dl-subtitle">${esc(opts.subtitle ?? '')}</small></div></div>` : ''}
         ${compact ? '' : `<div class="dl-modes" role="tablist" aria-label="How to read the diagram">
-          ${modeBtn('navigate', ICON.navigate, 'Navigate', 'hover and click steps')}
-          ${modeBtn('focus', ICON.focus, 'Focus', "one step's part of the flow")}
-          ${modeBtn('walkthrough', ICON.walk, 'Walk', 'step through the flow')}
+          ${modeBtn('navigate', ICON.navigate, 'Navigate', 'Hover and click steps')}
+          ${modeBtn('focus', ICON.focus, 'Focus', "One step's part of the flow")}
+          ${modeBtn('walkthrough', ICON.walk, 'Walk', 'Step through the flow')}
         </div>`}
         <div class="dl-opts">
-          ${seg('layout', 'Layout', [['elk', ICON.tidy, 'Tidy, fewer crossing lines and steps in clear lanes'], ['dagre', ICON.packed, "Compact, mermaid's usual layout: tighter, more lines cross"]])}
+          ${seg('layout', 'Layout', [['elk', ICON.tidy, 'Tidy layout · fewer lines cross'], ['dagre', ICON.packed, 'Compact layout · more lines cross']])}
           ${seg('dir', 'Flow', [['TD', ICON.down, 'Top to bottom'], ['LR', ICON.right, 'Left to right']])}
-          ${seg('edges', 'Lines', [['curved', ICON.curved, 'Curved'], ['rounded', ICON.square, 'Square, right angles with rounded corners']])}
+          ${seg('edges', 'Lines', [['curved', ICON.curved, 'Curved lines'], ['rounded', ICON.square, 'Square lines']])}
           ${compact ? '' : menu('look', ICON.look, 'Colour and shapes',
             choices('style', 'Colour', [['soft', 'Soft', 'A pale wash of each kind'], ['outline', 'Outline', 'Plain cards, coloured lines'], ['bold', 'Bold', 'Solid colours, like sticky notes']])
             + choices('look', 'Shapes', [['classic', 'Classic', "Mermaid's classic shapes"], ['neo', 'Neo', "Mermaid's newer, rounder shapes"]]))}
@@ -178,11 +184,11 @@
         <div class="dl-acts">
           ${actBtn('reset', ICON.reset, 'Put moved boxes back', '', ' disabled')}
           ${(opts.tools ?? []).map(t => actBtn(t.act, t.icon, t.title, t.label ?? '', t.pressed != null ? ` aria-pressed="${t.pressed}"` : '')).join('')}
-          ${compact || opts.panel === false ? '' : actBtn('panel', ICON.panel, 'Show or hide the side panel', '', ' aria-pressed="true"')}
+          ${compact || opts.panel === false ? '' : actBtn('panel', ICON.panel, 'Side panel', '', ' aria-pressed="true"')}
           ${actBtn('raw', ICON.code, 'Show the mermaid text', '', ' aria-pressed="false"')}
           ${actBtn('copy', ICON.copy, 'Copy the mermaid source')}
           ${menu('export', ICON.save, 'Download', EXPORTS.map(([f, icon, name, note]) => item(`data-export="${f}"`, icon, name, note)).join(''))}
-          ${opts.expand ? actBtn('expand', ICON.expand, 'Open large, with the side panel') : ''}
+          ${opts.expand ? actBtn('expand', ICON.expand, 'Open large · adds the side panel') : ''}
           ${opts.onClose ? actBtn('close', ICON.close, 'Close (Esc)') : ''}
         </div>
       </div>
@@ -191,18 +197,18 @@
           <div class="dl-world"></div>
           <div class="dl-float dl-find">${ICON.find}<input type="search" placeholder="Find a step" aria-label="Find a step" autocomplete="off"><kbd>/</kbd><ul role="listbox"></ul></div>
           <div class="dl-float dl-zoom" role="group" aria-label="Zoom">
-            <button type="button" data-z="out" title="Zoom out (-)" aria-label="Zoom out">${ICON.out}</button>
+            <button type="button" data-z="out" title="Zoom out"${key('out')} aria-label="Zoom out">${ICON.out}</button>
             <button type="button" data-z="one" class="dl-pct" title="Back to 100%">100%</button>
-            <button type="button" data-z="in" title="Zoom in (+)" aria-label="Zoom in">${ICON.in}</button><i></i>
-            <button type="button" data-z="width" title="Fit the width, text stays readable (w)" aria-label="Fit width">${ICON.width}</button>
-            <button type="button" data-z="all" title="See it all (f)" aria-label="See it all">${ICON.all}</button>
+            <button type="button" data-z="in" title="Zoom in"${key('in')} aria-label="Zoom in">${ICON.in}</button><i></i>
+            <button type="button" data-z="width" title="Fit width · text stays readable"${key('width')} aria-label="Fit width">${ICON.width}</button>
+            <button type="button" data-z="all" title="See it all"${key('all')} aria-label="See it all">${ICON.all}</button>
           </div>
           <div class="dl-float dl-legend" aria-label="Kinds of step"></div>
-          <div class="dl-float dl-mini" title="Minimap: click or drag to move"><div class="dl-mini-svg"></div><div class="dl-mini-view"></div></div>
+          <div class="dl-float dl-mini" title="Minimap · click or drag to move"><div class="dl-mini-svg"></div><div class="dl-mini-view"></div></div>
           <div class="dl-hint" aria-live="polite"></div>
           <div class="dl-toast" aria-live="polite"></div>
         </div>
-        <div class="dl-resize" role="separator" aria-orientation="vertical" title="Drag to resize the side panel"></div>
+        <div class="dl-resize" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
         <aside class="dl-panel" aria-live="polite"></aside>
       </div>
       <pre class="dl-raw" hidden></pre>`;
@@ -755,7 +761,7 @@
       panel() {
         const id = walk.at, outs = graph.out.get(id) ?? [], main = mainChoice(id);
         const choices = outs.length
-          ? `<h3>${outs.length > 1 ? 'Choose what happens' : 'Then'}</h3><div class="dl-choices">${outs.map((e, i) => `<button type="button" class="dl-choice${outs.length > 1 && i === main ? ' dl-main-choice' : ''}" data-choice="${i}" ${outs.length > 1 && i === main ? 'title="The main path: → takes this one"' : ''}><kbd>${outs.length > 1 ? i + 1 : '→'}</kbd><span>${esc(e.text || titleOf(e.end))}${e.text ? `<small>to ${esc(titleOf(e.end))}</small>` : ''}</span></button>`).join('')}</div>`
+          ? `<h3>${outs.length > 1 ? 'Choose what happens' : 'Then'}</h3><div class="dl-choices">${outs.map((e, i) => `<button type="button" class="dl-choice${outs.length > 1 && i === main ? ' dl-main-choice' : ''}" data-choice="${i}" ${outs.length > 1 && i === main ? 'title="The main path" data-key="→"' : ''}><kbd>${outs.length > 1 ? i + 1 : '→'}</kbd><span>${esc(e.text || titleOf(e.end))}${e.text ? `<small>to ${esc(titleOf(e.end))}</small>` : ''}</span></button>`).join('')}</div>`
           : `<h3>End of this path</h3><p class="dl-empty">Nothing comes after this step.</p>`;
         panel.innerHTML = `<h3 style="margin-top:0">Step ${walk.hist.length + 1}</h3>` + card(id) + choices
           + `<div class="dl-nav"><button type="button" class="dl-btn" data-walk="back" ${walk.hist.length ? '' : 'disabled'}>← Back</button><button type="button" class="dl-btn" data-walk="choice" ${walk.hist.length ? '' : 'disabled'}>Last choice</button><button type="button" class="dl-btn" data-walk="restart">Start over</button></div>`
@@ -943,12 +949,12 @@
       const { w, h } = size(), k = e.key;
       const take = () => { e.preventDefault(); e.stopPropagation(); };
       if (k === 'Escape' && root.querySelector('.dl-menu-list:not([hidden])')) { take(); closeMenus(); return; }
-      if (k === '/' && !compact) { take(); findIn.focus(); return; }
+      if (k === KEYS.find && !compact) { take(); findIn.focus(); return; }
       if (k === 'Escape' && (legendPick || nav.sel || foc.sel)) { take(); if (legendPick) pickClass(null); else modes[view.mode].background(); return; }
-      if (k === 'f') { take(); return fitAll(); }
-      if (k === 'w') { take(); return fitWidth(); }
-      if (k === '+' || k === '=') { take(); return zoomAt(w / 2, h / 2, 1.25); }
-      if (k === '-') { take(); return zoomAt(w / 2, h / 2, 0.8); }
+      if (k === KEYS.all) { take(); return fitAll(); }
+      if (k === KEYS.width) { take(); return fitWidth(); }
+      if (k === KEYS.in || k === '=') { take(); return zoomAt(w / 2, h / 2, 1.25); }
+      if (k === KEYS.out) { take(); return zoomAt(w / 2, h / 2, 0.8); }
       if (view.mode === 'walkthrough') {
         if (k === 'ArrowRight' || k === ' ') { take(); modes.walkthrough.next(); }
         else if (k === 'ArrowLeft' || k === 'Backspace') { take(); modes.walkthrough.back(); }

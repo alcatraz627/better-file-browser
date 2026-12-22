@@ -5,6 +5,7 @@
 // before the first heading is its own tab. The contents card lists the open
 // tab alone. Anything that points into a part (a heading link, a comment)
 // opens it first, and Find looks through the whole doc.
+import { drawAll } from './long-doc';
 import { bfbKey } from './page-doc';
 import { UI_ICON } from './control-icons';
 import { rovingFocus } from './layer';
@@ -57,6 +58,7 @@ const current = () => live && live.md.isConnected ? live : null;
 
 /** Open the tab that holds this element, if the doc is in tabs; true when it had to switch. */
 export function revealInTab(el: Node | null): boolean {
+  drawAll();
   const t = current();
   if (!t || !el) return false;
   const i = t.parts.findIndex(p => p.els.some(x => x === el || x.contains(el)));

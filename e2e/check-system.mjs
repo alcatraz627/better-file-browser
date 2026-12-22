@@ -43,6 +43,10 @@ const RULES = [
   { id: 'css-dead-decl', text: css => deadDecls(css), on: 'css' },
   { id: 'css-part-paint', text: css => partPaint(css), on: 'css' },
   { id: 'css-row-paint', text: css => rowPaint(css), on: 'css' },
+  // A :has() on the page itself, or one that styles every child with *, makes
+  // Chrome re-check the whole page on any small change (45 ms each on a long
+  // document). Put an attribute on the element instead, as theme.ts dressPage does.
+  { id: 'css-wide-has', text: css => count(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media print\{[\s\S]*/, ''), /(^|[\s,}])(html|body|:root):has\(|:has\((?:[^()]|\([^()]*\))*\)\s*>?\s*\*/g), on: 'css' },
   { id: 'js-keydown', code: /addEventListener\(\s*['"]keydown['"]/g, skip: ['layer.ts', 'resize.ts'] },
   // A press caught at the document is how a part closes itself on an outside
   // click; the layer service owns that (openLayer, or dismissOutside for a part

@@ -5,12 +5,18 @@
 // Nothing is saved in the meantime, so a cut-short position never replaces
 // the remembered one.
 
-/** Restore `top` on `scroller`, then call `save` with each scroll the person makes.
- *  Returns where the page counts as scrolled to now: the restored spot while it is still being held. */
-export function holdScroll(scroller: HTMLElement, top: number, save: (top: number) => void): () => number {
-  let holding = top > 0;
+/** Restore the spot `at` gives (asked again as the content grows) on `scroller`,
+ *  then call `save` with each scroll the person makes. Returns whether the spot is still being held. */
+export function holdScroll(scroller: HTMLElement, at: () => number, save: (top: number) => void): () => boolean {
+  let holding = at() > 0;
   const stop = () => { holding = false; grow.disconnect(); };
-  const apply = () => { if (!holding) return; scroller.scrollTop = top; if (Math.abs(scroller.scrollTop - top) < 2) stop(); };
+  const landed = () => Math.abs(scroller.scrollTop - at()) < 2;
+  // Landing can itself bring blocks into view at a new height, so it counts once it still holds two frames later.
+  const apply = () => {
+    if (!holding) return;
+    scroller.scrollTop = at();
+    if (landed()) requestAnimationFrame(() => requestAnimationFrame(() => { if (landed()) stop(); else apply(); }));
+  };
   const grow = new ResizeObserver(apply);
   if (holding) {
     for (const c of scroller.children) grow.observe(c);
@@ -19,5 +25,5 @@ export function holdScroll(scroller: HTMLElement, top: number, save: (top: numbe
     setTimeout(stop, 3000);
   }
   scroller.addEventListener('scroll', () => { if (!holding) save(scroller.scrollTop); }, { passive: true });
-  return () => holding ? top : scroller.scrollTop;
+  return () => holding;
 }

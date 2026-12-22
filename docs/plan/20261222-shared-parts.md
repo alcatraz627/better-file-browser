@@ -16,7 +16,7 @@ Go given by the owner on 2026-12-22 for the whole list. Each item is built, chec
 | Filter keystroke, 5,000 files | 73 to 110 ms | under 50 ms |
 | `say-form.js` and `panel-search.js` | 382 KB and 392 KB | one shared bundle, under 200 KB |
 | `site-tools.js`, on every website | 70 KB | no larger |
-| Functions over 300 lines | 12, longest 1,065 every seam that cuts cleanly is out; the total over the limit at least halved |
+| Functions over 300 lines | 12, longest 1,065 | every seam that cuts cleanly is out; the total over the limit at least halved |
 | `!important` / raw colours in CSS | 93 / 76 | under 40 / under 30 |
 
 ## What must survive

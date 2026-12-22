@@ -1,7 +1,8 @@
 // A 9,000-line source file on the file page: the browser lays out and paints
 // only the line blocks near the viewport, the gutter keeps one number per
 // line, scrolling to the end shows the last line, and a problem row deep in
-// the file can still be found and marked.
+// the file can still be found and marked. A long Markdown document does the
+// same with its blocks, and jumps, find, the way back and print still land.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, SHOTS } from './harness.mjs';
@@ -51,7 +52,69 @@ try {
     return ns.every((n, i) => n.textContent === String(i + 1));
   });
   check(gutter, `the gutter counts 1 to ${LINES} in order across blocks`);
+  await longDocument(page);
 } finally {
   console.log(results.join('\n'));
   await h.close();
+}
+
+/** Blocks of very different heights, so a guessed height is always wrong. */
+async function longDocument(page) {
+  const part = i => `## Part ${i}\n\n${`Words of part ${i}, some **bold**. `.repeat(1 + (i * 7) % 40)}\n\n\`\`\`js\n${`const a${i} = 1;\n`.repeat(1 + (i * 5) % 23)}\`\`\`\n\n- one\n- two needle${i}x\n`;
+  const doc = join(h.fixture, 'long-doc.md');
+  writeFileSync(doc, Array.from({ length: 400 }, (none, i) => part(i)).join('\n'));
+  await page.goto('file://' + doc, { waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md[data-long]');
+  const undrawn = () => page.evaluate(() => [...document.querySelector('#fe-page .fe-md').children].filter(e => e.firstElementChild && !e.firstElementChild.checkVisibility({ contentVisibilityAuto: true })).length);
+  const drawn = () => page.waitForSelector('#fe-page .fe-md[data-long="drawn"]', { timeout: 10_000 });
+  // A reading of the page, once it has stopped moving.
+  const settled = async read => { let was = NaN, now = await page.evaluate(read); for (let i = 0; i < 40 && was !== now; i++) { await sleep(150); was = now; now = await page.evaluate(read); } return now; };
+  const top = id => settled(`Math.round(document.getElementById(${JSON.stringify(id)}).getBoundingClientRect().top - document.getElementById('fe-page').getBoundingClientRect().top)`);
+
+  await drawn();
+  check(await undrawn() === 0 && !(await page.$('#fe-page .fe-md > [style]')), 'left alone, the rest of a long document gets drawn');
+  await page.evaluateOnNewDocument(() => { window.requestIdleCallback = () => 0; });   // from here on it stays part drawn until something asks
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md[data-long]');
+  const off = await undrawn();
+  check(off > 600, `it opens with the blocks off screen undrawn: ${off} of 1,600`);
+  if (await page.$eval('#fe-toc-rail', e => e.hidden)) await page.click('#fe-fp-toc');
+  await page.$eval('#fe-toc a[data-id="part-300"]', a => a.click());
+  const at = await top('part-300');
+  check(Math.abs(at) < 40, `a heading picked in the contents lands at the top: ${at}px off`);
+  await page.mouse.move(500, 500);
+  await page.mouse.wheel({ deltaY: 40 });
+  await sleep(300);
+  const marked = await page.$eval('#fe-toc a.on', a => a.dataset.id);
+  check(marked === 'part-300', `and the contents mark it: ${marked}`);
+  await page.screenshot({ path: join(SHOTS, 'long-doc-jump.png') });
+
+  const before = await top('part-300');
+  await sleep(400);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md[data-long]');
+  await sleep(300);
+  const far = await undrawn();
+  check(far > 200, `coming back part way down still leaves what is far off undrawn: ${far}`);
+  const after = await top('part-300');
+  check(Math.abs(after - before) < 6, `a reload keeps the same words at the top: ${before}px, then ${after}px`);
+
+  await page.focus('#fe-ff-q');
+  await page.$eval('#fe-ff-q', e => { e.value = 'needle77x'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  const hit = await settled(() => { const m = document.querySelector('mark.fe-ff-hit.on'), p = document.getElementById('fe-page').getBoundingClientRect(), r = m?.getBoundingClientRect(); return r && r.height > 0 ? Math.round((r.top - p.top) / p.height * 100) : -1; });
+  check(hit > 20 && hit < 80, `find shows a match that was off screen, mid view: ${hit}% down`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.activeElement?.blur());
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md[data-long]');
+  await page.keyboard.press('G');
+  const left = await settled(() => { const p = document.getElementById('fe-page'); return Math.round(p.scrollHeight - p.clientHeight - p.scrollTop); });
+  check(left < 3, `the end key reaches the end: ${left}px left`);
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md[data-long]');
+  await page.pdf({ path: join(SHOTS, 'long-doc.pdf') });
+  const out = await undrawn();
+  check(out === 0, `print draws every block: ${out} left out`);
 }

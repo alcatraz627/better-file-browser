@@ -5,3 +5,5 @@
 .planted-b{opacity:.6}
 .fe-rm-btn{color:var(--mt)}
 .fe-dd-item.kb{background:var(--on)}
+html:has(.planted-c){color:var(--mt)}
+.planted-c:has(>.planted-d)>*{color:var(--mt)}
