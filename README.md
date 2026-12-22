@@ -266,7 +266,7 @@ better-file-browser/
 │   ├── symbols.ts · module-paths.ts · code-nav.ts   names in code: what defines them, which file an import is, the card
 │   ├── diff-model.ts · diff-view.ts   .diff and .patch files
 │   ├── ask-*.ts                the chat: its panel, list, window, history and quoting
-│   ├── comments-ui.ts · comment-anchor.ts   comments on markdown, and keeping them on their words
+│   ├── comments-ui.ts · comment-*.ts   comments on a file: the panel, its cards, the marks on the page, names while typing, the host
 │   ├── front-keys*.ts · doc-tabs.ts   typed front matter; a long doc split into tabs
 │   ├── feedback-*.ts · resumes-*.ts · page-doc.ts   the feedback and resumes pages, filing feedback, and the screenshots offered with it
 │   ├── keymap.ts · commands.ts · key-overrides.ts   every key, what it runs, and your changes to it

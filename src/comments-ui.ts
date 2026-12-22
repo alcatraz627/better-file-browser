@@ -1,25 +1,25 @@
-// The comments panel on a markdown file page: every thread on the file in
-// the rail beside the text, with the commented words highlighted in place
-// (the CSS Custom Highlight API adds no elements, so find and copy still
-// work). Select words and press `c` to start a thread. The native host owns
-// all anchoring; this file only maps spans between source and page.
+// The comments panel: every thread on a file in the rail beside its text, and
+// what can be done with one. Select words and press `c` to start a thread. The
+// parts: the cards (comment-card.ts), the marks on the page (comment-marks.ts),
+// choosing words (comment-words.ts), names while typing (comment-complete.ts),
+// handing a thread to an agent (comment-send.ts), and the host, which owns where
+// each comment sits (comment-store.ts).
 // Spec: .claude/specs/bfb-docs.md.
-import { threadShows } from './doc-comments';
-import { draftHtml, iconBtn, threadHtml, who, ago, type CardView, type Draft, type Place } from './comment-card';
+import { draftHtml, iconBtn, threadHtml, type CardView, type Draft, type Place } from './comment-card';
 import { agentPeers, wireCompletion } from './comment-complete';
+import { pageMarks } from './comment-marks';
+import { commentStore } from './comment-store';
+import { selectionTools } from './comment-words';
 import { openSendMenu, type SendParts } from './comment-send';
 import { askYesNo } from './ask-yes-no';
-import { notes, companionStamp, type DocThread, type CommentAuthor, type CommentOp, type CommentsReply } from './notes';
-import { esc, fileHref, spotOf, withSpot } from './utils';
+import { type DocThread, type CommentAuthor, type CommentOp } from './notes';
+import { esc, spotOf, withSpot } from './utils';
 import { copyWithCheck } from './copy-done';
 import { growFrom, collapseOut, riseIn, pulse, reduced } from './motion';
-import { revealInTab } from './doc-tabs';
 import { UI_ICON } from './control-icons';
-import { fetchFileText } from './file-fetch';
-import { visibleOf, rangeFor, sourceSpan, rawRange, rawSpan, wordsOf, type SourceSpan } from './comment-anchor';
+import { visibleOf, sourceSpan, rawSpan, type SourceSpan } from './comment-anchor';
 import { emptyHtml } from './empty-state';
 import { DISCLOSE } from './icons';
-import { errorText } from './errors';
 import { watch } from './watch';
 import { linkPage, type PageLink, type PagePlace } from './page-link';
 import { readable } from './page-anchor';
@@ -122,22 +122,13 @@ export function mountComments(o: {
   local?: (h: LinkHands) => PageLink;
 }): CommentsPanel {
   const { signal } = o;
-  // What a comment's marks hang on: a drawn block, or a line in Raw.
-  const blockSel = () => o.raw?.() ? '.fe-cl' : '[data-sl]';
   const hash = () => signal ? '' : spotOf(location.hash);
-  let threads: DocThread[] = [];
-  let notesLine: string[] = [];
   let filter: Filter = 'open';
   let active = '';
-  let loaded = false, failed = '';
-  let lastCompanion: string | null = null, lastText = '';
   let draft: Draft | null = null;
   let editing = '';   // the id of the comment being edited
-  let busy = false;
   let dueOpen = '';
   let picking = '';   // what is waiting for new words: 'new' for the draft, else a thread's id
-  const seen = new Set<string>();
-  const ranges = new Map<string, Range>();
   // Unsent text per box ('new' for the composer, 'edit:<id>' for an edit), kept across repaints.
   const typed = new Map<string, string>();
   // Room given to a box with its grip, per box, kept the same way.
@@ -148,6 +139,13 @@ export function mountComments(o: {
     const i = spot.get(t.id), p = t.place;
     return i !== undefined && p.state === 'ambiguous' && p.places?.[i] !== undefined ? { ...p, offset: p.places[i] } : p;
   };
+  const store = commentStore({
+    href: o.href, root: o.root, rel: o.rel, text: o.text, status: o.status, editing: o.editing, edited: o.edited,
+    taken: () => restoreTyped(), draw: () => { paint(); redraw(); o.changed(); },
+  });
+  const openFromPage = (id: string) => { o.reveal(); focusThread(id, false); o.changed(); };
+  const marks = pageMarks({ page: o.page, text: o.text, signal, raw: o.raw, threads: () => store.threads, placeOf, active: () => active, open: openFromPage });
+  const words = selectionTools({ page: o.page, text: o.text, signal, view: o.view, raw: o.raw, picking: () => !!picking, use: () => useSelection(), cancel: () => { stopPick(); paint(); } });
   let linked = hash().startsWith('#c=') ? decodeURIComponent(hash().slice(3)) : '';
   // Opened from the Comments lens: show the panel straight away, and open
   // the first open thread once the threads are in.
@@ -163,106 +161,30 @@ export function mountComments(o: {
   const said = (src: string) => link ? readable(src) || src : visibleOf(src) || src;
   const placeOp = (p: Pick<Place, 'start' | 'end' | 'spot' | 'whole'>) => p.whole ? { whole: true } : ({ ...(p.start >= 0 ? { start: p.start, end: p.end } : {}), ...(p.spot ? { spot: p.spot } : {}) });
   const peers = agentPeers();
-  const complete = wireCompletion(o.box, () => threads, peers);
+  const complete = wireCompletion(o.box, () => store.threads, peers);
 
   const sending: SendParts = { path: o.path, root: o.root, rel: o.rel, peers, status: o.status, sent: ops => void write(ops, 'Send') };
 
-  // Where the host keeps the comments: beside the file, or in the main checkout for a file in a worktree.
-  let companion = o.href + '.bfb.json';
-  const readCompanion = () => fetchFileText(companion).then(companionStamp, () => '');
-  let turn = 0;   // counts replies taken, so a slow read cannot put back threads a later change replaced
-  const take = (r: CommentsReply) => {
-    turn++;
-    if (r.companion) companion = fileHref(r.companion);
-    if (r.stamp !== undefined) lastCompanion = r.stamp;
-    const fresh = r.threads.flatMap(t => t.comments.filter(c => !seen.has(c.id) && c.author.kind === 'agent').map(c => c.author));
-    if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
-    r.threads.forEach(t => t.comments.forEach(c => seen.add(c.id)));
-    threads = r.threads.filter(threadShows); failed = ''; loaded = true;
-    restoreTyped();
-  };
   const load = async () => {
-    const root = o.root();
-    if (!root) { loaded = true; paint(); return; }
-    lastText = o.text();
-    const asked = turn;
-    try {
-      const r = await notes.commentsRead(root, o.rel());
-      if (asked !== turn) return;
-      take(r); notesLine = r.notes;
-    } catch (e) { lastCompanion = await readCompanion(); failed = errorText(e, 'Reading the comments'); loaded = true; }
-    paint(); redraw(); o.changed();
+    if (!(await store.load())) return;
     // A #c= link opens its thread once the threads are in.
-    const hit = linked && threads.find(t => t.id.startsWith(linked));
+    const hit = linked && store.threads.find(t => t.id.startsWith(linked));
     if (hit) { linked = ''; o.reveal(); focusThread(hit.id); }
-    const first = fromLens && (threads.find(t => t.status !== 'done' && t.place.offset !== null) ?? threads.find(t => t.status !== 'done'));
+    const first = fromLens && (store.threads.find(t => t.status !== 'done' && t.place.offset !== null) ?? store.threads.find(t => t.status !== 'done'));
     if (first) { fromLens = false; focusThread(first.id); }
   };
-
-  // Every change goes through the host as the owner; the reply carries the threads after it.
-  // A comment keeps the id it was first sent under until a reply comes, so sending it again after a lost reply leaves one.
-  const unsent = new Map<string, string>();
-  const named = (op: CommentOp): CommentOp => {
-    if (op.op !== 'new' && op.op !== 'reply') return op;
-    const key = JSON.stringify(op);
-    if (!unsent.has(key)) unsent.set(key, 'c-' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
-    return { ...op, cid: unsent.get(key) };
-  };
-  const write = async (ops: CommentOp[], what: string): Promise<CommentsReply | null> => {
-    const root = o.root();
-    if (!root || busy) return null;
-    busy = true;
-    try {
-      const r = await notes.commentsWrite(root, o.rel(), ops.map(named));
-      ops.forEach(op => unsent.delete(JSON.stringify(op)));
-      take(r);
-      const said = r.notes.filter(n => !notesLine.includes(n) && !n.startsWith('git: '));
-      if (said.length) o.status(said.join('; '));
-      lastText = o.text();
-      return r;
-    } catch (e) {
-      o.status(errorText(e, `Saving the ${what.toLowerCase()}`));
-      return null;
-    } finally {
-      busy = false;
-      paint(); redraw(); o.changed();
-    }
-  };
-
-  // Accepting a suggestion is the one comment action that writes the
-  // document. The host replaces the anchored words and records the decision as
-  // one step, and refuses when the file is no longer the one shown here.
+  const write = store.write;
   // Why an Accept did not apply, shown under that suggestion's own buttons.
   let sugMsg: { id: string; text: string } | null = null;
-  const sugSay = (commentId: string, text: string) => { sugMsg = { id: commentId, text }; o.status(text); paint(); };
-  const accept = async (t: DocThread, commentId: string) => {
-    const root = o.root();
-    const c = t.comments.find(x => x.id === commentId);
-    if (!root || busy || !c?.suggestion || t.place.offset === null) return;
+  const accept = (t: DocThread, comment: string) => {
     sugMsg = null;
-    if (o.editing?.()) { sugSay(commentId, 'The file is open in the editor. Press Done there, then accept.'); return; }
-    const shown = o.text();
-    let cur: { text: string; mtime: number };
-    try { cur = await notes.fileRead(root, o.rel()); } catch (e) { sugSay(commentId, errorText(e, 'Applying the suggestion')); return; }
-    if (cur.text !== shown) { sugSay(commentId, 'The file changed on disk since this page loaded it. Reload, then accept again.'); return; }
-    const start = t.place.offset, end = start + t.place.length;
-    if (busy) return;
-    busy = true;
-    try {
-      const r = await notes.suggestAccept(root, o.rel(), { thread: t.id, comment: commentId, start, end, expectMtime: cur.mtime });
-      o.edited?.(r.text);
-      take(r);
-      lastText = o.text();
-      o.status('Suggestion applied; the old text is in the backups');
-    } catch (e) { sugSay(commentId, errorText(e, 'Applying the suggestion')); return; }
-    finally { busy = false; }
-    paint(); redraw(); o.changed();
+    return store.accept(t, comment, text => { sugMsg = { id: comment, text }; o.status(text); paint(); });
   };
 
-  const visible = () => threads.filter(t =>
+  const visible = () => store.threads.filter(t =>
     filter === 'all' ? true : filter === 'done' ? t.status === 'done' : filter === 'me' ? forOwner(t) : t.status !== 'done');
 
-  const noneHtml = () => threads.length
+  const noneHtml = () => store.threads.length
     ? emptyHtml('filtered', 'Nothing here', { icon: UI_ICON.comment, actions: [{ a: 'show-all', label: 'Show all', title: 'Show every thread, open and done' }] })
     : emptyHtml('empty', 'No comments yet', { icon: UI_ICON.comment, hintHtml: o.local ? 'Pick a spot,<br>then click or drag a box' : link ? 'Select words on the page,<br>or pick a spot' : 'Select some text,<br>then press <kbd>c</kbd>' });
 
@@ -284,8 +206,8 @@ export function mountComments(o: {
       o.box.innerHTML = emptyHtml('empty', 'Comments are saved beside this file', { icon: UI_ICON.lock, actions: [{ a: 'allow', label: 'Allow this folder', title: 'Let comments be written in this folder' }] });
       return;
     }
-    if (!loaded) { o.box.innerHTML = emptyHtml('loading', 'Loading comments…'); return; }
-    if (failed) { o.box.innerHTML = emptyHtml('failed', 'Comments could not be read', { icon: UI_ICON.info, hint: failed, actions: [{ a: 'retry', label: 'Try again', title: 'Read the comments again' }] }); return; }
+    if (!store.loaded) { o.box.innerHTML = emptyHtml('loading', 'Loading comments…'); return; }
+    if (store.failed) { o.box.innerHTML = emptyHtml('failed', 'Comments could not be read', { icon: UI_ICON.info, hint: store.failed, actions: [{ a: 'retry', label: 'Try again', title: 'Read the comments again' }] }); return; }
     const v: CardView = { active, editing, dueOpen, picking, draft, refused: sugMsg, typed, roomy, text: o.text, said, placeOf, onPage: id => link?.state(id) ?? 'unknown' };
     const list = visible();
     const groups: [string, DocThread[]][] = filter === 'done' || filter === 'all'
@@ -293,8 +215,8 @@ export function mountComments(o: {
       : [['', list.filter(t => t.place.state === 'anchored' || t.place.state === 'ambiguous' || t.place.state === 'page' || t.place.state === 'doc')],
          ['Moved', list.filter(t => t.place.state === 'moved')],
          ['Words gone', list.filter(t => t.place.state === 'detached')]];
-    const done = filter === 'open' ? threads.filter(t => t.status === 'done') : [];
-    const count = (f: Filter) => threads.filter(t => f === 'all' ? true : f === 'done' ? t.status === 'done' : f === 'me' ? forOwner(t) : t.status !== 'done').length;
+    const done = filter === 'open' ? store.threads.filter(t => t.status === 'done') : [];
+    const count = (f: Filter) => store.threads.filter(t => f === 'all' ? true : f === 'done' ? t.status === 'done' : f === 'me' ? forOwner(t) : t.status !== 'done').length;
     o.box.innerHTML = `
       <div class="fe-cm-top">
         <div class="fe-cm-filters" role="tablist">${FILTERS.map(f => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === filter ? 'on' : ''}" aria-selected="${f.id === filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count(f.id) || ''}</span></button>`).join('')}</div>
@@ -303,7 +225,7 @@ export function mountComments(o: {
       </div>
       <div class="fe-cm-list">
         ${draftHtml(v)}
-        ${notesLine.map(n => `<p class="fe-cm-note">${esc(n)}</p>`).join('')}
+        ${store.notes.map(n => `<p class="fe-cm-note">${esc(n)}</p>`).join('')}
         ${list.length || draft ? '' : noneHtml()}
         ${groups.filter(([, ts]) => ts.length).map(([name, ts]) => `${name ? `<h4 class="sect fe-cm-group" data-level="group">${name} <span>${ts.length}</span></h4>` : ''}${ts.map(t => threadHtml(t, v)).join('')}`).join('')}
         ${done.length ? `<details class="fe-cm-done"${done.some(t => t.id === active) ? ' open' : ''}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map(t => threadHtml(t, v)).join('')}</details>` : ''}
@@ -317,64 +239,12 @@ export function mountComments(o: {
     }
   };
 
-  const lineOf = (text: string, off: number) => { let n = 1; for (let p = text.indexOf('\n'); p !== -1 && p < off; p = text.indexOf('\n', p + 1)) n++; return n; };
-  const rangeOfSpan = (offset: number, length: number) => {
-    const text = o.text();
-    if (o.raw?.()) return rawRange(o.page, text, offset, offset + length);
-    const src = text.slice(offset, offset + length);
-    const line = lineOf(text, offset);
-    return rangeFor(o.page, line, line + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text, start: offset });
-  };
-
-  const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
-  const H = (window as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
   // Highlights and the per-block counts follow the rendered page.
   const redraw = () => {
-    if (link) {
-      link.draw(threads.map(t => ({ t: { ...t, place: placeOf(t) }, look: t.id === active ? 'on' : t.status === 'done' ? 'done' : 'open' })), draft?.spot ? link.markFor({ spot: draft.spot, span: null }) : null);
-      return;
-    }
-    ranges.clear();
-    o.page.querySelectorAll('[data-cm]').forEach(b => b.removeAttribute('data-cm'));
-    // Open threads are tinted; done ones keep only a faint dashed underline,
-    // so their words can still be found and opened without calling for attention.
-    const all: Range[] = [], closed: Range[] = [];
-    for (const t of threads) {
-      const p = placeOf(t);
-      if (p.offset === null || p.line === null) continue;
-      const r = rangeOfSpan(p.offset, p.length);
-      if (!r) continue;
-      ranges.set(t.id, r);
-      if (t.status === 'done') { closed.push(r); continue; }
-      all.push(r);
-      const block = (r.startContainer.nodeType === 1 ? r.startContainer as Element : r.startContainer.parentElement)?.closest<HTMLElement>(blockSel());
-      if (block) block.dataset.cm = String(Number(block.dataset.cm || 0) + 1);
-    }
-    if (reg && H) {
-      reg.set('bfb-cm', new H(...all));
-      reg.set('bfb-cm-done', new H(...closed));
-      const on = draft ? rangeOfSpan(draft.start, draft.end - draft.start) : ranges.get(active);
-      if (on) reg.set('bfb-cm-on', new H(on)); else reg.delete('bfb-cm-on');
-      reg.delete('bfb-cm-hover'); hovered = '';
-    }
+    if (link) link.draw(store.threads.map(t => ({ t: { ...t, place: placeOf(t) }, look: t.id === active ? 'on' : t.status === 'done' ? 'done' : 'open' })), draft?.spot ? link.markFor({ spot: draft.spot, span: null }) : null);
+    else marks.draw(draft);
   };
-
-  // Bring a thread's words into view, or the block they used to stand in.
-  const showPlace = (t?: DocThread) => {
-    if (link) { if (t) link.reveal(t.id); return; }
-    const r = t && ranges.get(t.id);
-    const block = !r && t?.place.near !== undefined ? rangeOfSpan(t.place.near, 1) : null;
-    const to = r ?? block;
-    if (!to) return;
-    revealInTab(to.startContainer);
-    const box = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
-    // The page glides there, so the reader sees where it went.
-    if (box.top < pg.top + 40 || box.bottom > pg.bottom - 40) {
-      o.page.scrollBy({ top: box.top - pg.top - pg.height / 3, behavior: glide() });
-    }
-    const el = block && (block.startContainer.nodeType === 1 ? block.startContainer as Element : block.startContainer.parentElement)?.closest<HTMLElement>(blockSel());
-    if (el) pulse(el);
-  };
+  const showPlace = (t?: DocThread) => { if (!link) marks.goTo(t); else if (t) link.reveal(t.id); };
 
   const glide = (): ScrollBehavior => reduced() ? 'auto' : 'smooth';
   // `scroll` false: the reader picked the words on the page, so the page stays
@@ -382,7 +252,7 @@ export function mountComments(o: {
   const focusThread = (id: string, scroll = true) => {
     const opening = id !== active;
     if (opening) stopPick();
-    hidePeek();
+    marks.hidePeek();
     const cardOf = () => o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
     const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
     active = id; dueOpen = ''; editing = '';
@@ -400,7 +270,7 @@ export function mountComments(o: {
     const replyInView = (how: ScrollBehavior) => o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"] textarea[data-for="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: how });
     replyInView(behavior);
     if (opening) void grown.then(() => { if (active === id) replyInView(glide()); });
-    const t = threads.find(x => x.id === id);
+    const t = store.threads.find(x => x.id === id);
     if (scroll) showPlace(t);
     if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
     // While editing, a thread opened from its card takes the next key as a reply, never as an edit.
@@ -408,19 +278,6 @@ export function mountComments(o: {
   };
 
   // ── Starting a thread from a selection on the page ───────────────────────
-  const selected = (): { span: SourceSpan; range: Range } | null => {
-    const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
-    const picked = sel.getRangeAt(0);
-    const view = o.view?.();
-    // Where it starts decides: a triple click on the last block ends outside the page.
-    const root = view?.contains(picked.startContainer) ? view : o.page;
-    if (root === o.page && (o.page.style.display === 'none' || !o.page.contains(picked.startContainer))) return null;
-    if (root === o.page && o.raw?.()) { const span = rawSpan(o.page, o.text(), picked); return span ? { span, range: picked } : null; }
-    const range = wordsOf(root, picked) ?? picked;
-    const span = sourceSpan(root, o.text(), range);
-    return span ? { span, range } : null;
-  };
   // A selection seen just before a click in the panel, which may clear it. It
   // goes stale as soon as the reader is back on the page.
   let held: SourceSpan | null = null;
@@ -453,7 +310,7 @@ export function mountComments(o: {
   const startDraft = async (span: Place) => {
     if (!o.root()) {
       if (!(await o.allow())) return;
-      loaded = false; void load();
+      store.forget(); void load();
     }
     // A new selection is a new comment: nothing typed for an earlier one
     // carries over, except a draft put away with Esc on these same words.
@@ -466,7 +323,7 @@ export function mountComments(o: {
     draft = { ...span, quote: quoteOf(span) };
     active = ''; stopPick();
     window.getSelection()?.removeAllRanges();
-    addBtn.hidden = true;
+    words.hide();
     o.reveal();
     paint(); redraw();
     o.box.querySelector<HTMLElement>('.fe-cm-new')?.scrollIntoView({ block: 'nearest' });
@@ -503,7 +360,7 @@ export function mountComments(o: {
   };
   // A reply; with `close`, also mark the thread done (or reopen it).
   const reply = async (id: string, close = false) => {
-    const t = threads.find(x => x.id === id);
+    const t = store.threads.find(x => x.id === id);
     if (!t) return;
     const ta = o.box.querySelector<HTMLTextAreaElement>(`textarea[data-for="${CSS.escape(id)}"]`);
     const text = (ta?.value ?? '').trim();
@@ -520,7 +377,7 @@ export function mountComments(o: {
     // It folds first: the write repaints the list, which would cut the fold short.
     if (leaving) await collapseOut(leaving);
     if (!(await write(ops, 'Reply'))) { typed.set(id, text); paint(); return; }
-    const fresh = threads.find(x => x.id === id)?.comments.filter(c => !seen.has(c.id)) ?? [];
+    const fresh = store.threads.find(x => x.id === id)?.comments.filter(c => !seen.has(c.id)) ?? [];
     for (const c of fresh) { const el = o.box.querySelector<HTMLElement>(`.fe-cm-c[data-c="${CSS.escape(c.id)}"]`); if (el) riseIn(el); }
     // A thread marked done leaves the open list; it must not stay expanded in
     // the folded Done group, so the group closes and the focus moves on.
@@ -529,7 +386,7 @@ export function mountComments(o: {
       o.box.querySelector<HTMLElement>('.fe-cm-list > .fe-cm-th, .fe-cm-done > summary')?.focus({ preventScroll: true });
       // Undo reopens only a thread that is still done; one reopened by hand meanwhile stays as it is.
       o.toast?.('Marked done', 6000, { label: 'Undo', run: () => {
-        if (threads.find(x => x.id === id)?.status !== 'done') { focusThread(id); return; }
+        if (store.threads.find(x => x.id === id)?.status !== 'done') { focusThread(id); return; }
         void reply(id, true).then(() => focusThread(id));
       } });
       return;
@@ -561,30 +418,15 @@ export function mountComments(o: {
   // Changing the words a comment sits on. With words already selected they are
   // used at once; with none, the page waits for a selection, and the button
   // over it (or Enter) puts the comment there. Esc leaves it where it was.
-  const pickBar = document.createElement('div');
-  pickBar.className = 'fe-cm-pick';
-  pickBar.setAttribute('role', 'status');
-  pickBar.hidden = true;
-  pickBar.innerHTML = `${UI_ICON.pickText}<span>Select the new words</span><button type="button" class="btn" data-size="sm" title="Leave it where it is (Esc)">${UI_ICON.close}Cancel</button>`;
-  (document.getElementById('fe') ?? document.body).appendChild(pickBar);
   const stopPick = () => {
     if (!picking) return;
-    picking = ''; pickBar.hidden = true; link?.stop();
-    o.page.classList.remove('fe-cm-picking');
-    addBtn.hidden = true; drawAdd();
+    picking = ''; link?.stop(); words.stop();
   };
-  pickBar.querySelector('button')!.addEventListener('click', () => { stopPick(); paint(); });
   const startPick = (what: string) => {
     picking = what; held = null;
-    if (link) { paint(); link.take(); return; }
-    o.page.classList.add('fe-cm-picking');
-    pickBar.hidden = false;
-    const pg = o.page.getBoundingClientRect();
-    pickBar.style.left = `${pg.left + (pg.width - pickBar.offsetWidth) / 2}px`;
-    pickBar.style.top = `${pg.top + 12}px`;
-    riseIn(pickBar);
-    drawAdd(); paint();
-    o.page.focus({ preventScroll: true });
+    if (!link) words.ask();
+    paint();
+    if (link) link.take(); else o.page.focus({ preventScroll: true });
   };
   const putOn = async (what: string, span: Place) => {
     held = null;
@@ -597,7 +439,7 @@ export function mountComments(o: {
       focusDraft();
       return;
     }
-    const had = threads.find(x => x.id === what), was = had?.place, spotWas = had?.anchor.spot;
+    const had = store.threads.find(x => x.id === what), was = had?.place, spotWas = had?.anchor.spot;
     spot.delete(what);
     if (!(await write([{ op: 'attach', thread: what, ...placeOp(span) }], 'place'))) return;
     focusThread(what);
@@ -612,7 +454,7 @@ export function mountComments(o: {
     const what = draft ? 'new' : active;
     if (!what) return;
     if (picking) { stopPick(); paint(); return; }
-    const span = held ?? selected()?.span;
+    const span = held ?? words.selected()?.span;
     if (span) void putOn(what, span); else startPick(what);
   };
   // Step through the places the same words stand in, or settle on the one shown.
@@ -623,48 +465,11 @@ export function mountComments(o: {
     paint(); redraw(); showPlace(t);
   };
 
-  // The floating Comment button sits just above the end of a selection.
-  const addBtn = document.createElement('button');
-  addBtn.type = 'button';
-  addBtn.id = 'fe-cm-add';
-  addBtn.className = 'btn';
-  addBtn.hidden = true;
-  function drawAdd(): void {
-    addBtn.toggleAttribute('data-picking', !!picking); addBtn.title = picking ? 'Put the comment here (↵)' : 'Comment on the selection';
-    addBtn.innerHTML = picking ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
-  }
-  drawAdd();
-  (document.getElementById('fe') ?? document.body).appendChild(addBtn);
-  addBtn.addEventListener('pointerdown', e => e.preventDefault());   // keep the selection
-  const useSelection = () => { const s = selected(); if (!s) return; if (picking) void putOn(picking, s.span); else void startDraft(s.span); };
-  addBtn.addEventListener('click', useSelection);
-  document.addEventListener('keydown', e => {
-    if (!picking || e.key !== 'Enter' || e.isComposing || (e.target as Element).closest?.('textarea, input, button') || !selected()) return;
-    e.preventDefault(); e.stopPropagation();
-    useSelection();
-  }, { capture: true, signal });
-  let selTimer = 0;
-  const placeAdd = () => {
-    clearTimeout(selTimer);
-    selTimer = window.setTimeout(() => {
-      const s = selected();
-      if (!s) { addBtn.hidden = true; return; }
-      const rects = s.range.getClientRects();
-      const r = rects[rects.length - 1] ?? s.range.getBoundingClientRect();
-      const pane = (o.page.contains(s.range.startContainer) ? o.page : o.view!()!).getBoundingClientRect();
-      if (r.bottom < pane.top || r.top > pane.bottom) { addBtn.hidden = true; return; }   // scrolled out of sight
-      addBtn.hidden = false;
-      addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
-      addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
-    }, 120);
-  };
-  document.addEventListener('selectionchange', placeAdd, { signal });
-  // Out of the way while the page moves, then back over the words.
-  o.page.addEventListener('scroll', () => { addBtn.hidden = true; placeAdd(); }, { passive: true, signal });
+  const useSelection = () => { const s = words.selected(); if (!s) return; if (picking) void putOn(picking, s.span); else void startDraft(s.span); };
 
   o.box.addEventListener('pointerdown', e => {
     // Opening a card clears the page selection, so the one before it is kept for Attach.
-    const s = selected();
+    const s = words.selected();
     if (s) held = s.span;
   });
 
@@ -717,8 +522,8 @@ export function mountComments(o: {
     if (f) { filter = f; paint(); redraw(); return; }
     const act = el.closest<HTMLElement>('[data-a]');
     const a = act?.dataset.a;
-    if (a === 'allow') { if (await o.allow()) { loaded = false; paint(); void load(); } return; }
-    if (a === 'retry') { failed = ''; loaded = false; paint(); void load(); return; }
+    if (a === 'allow') { if (await o.allow()) { store.forget(); paint(); void load(); } return; }
+    if (a === 'retry') { store.forget(); paint(); void load(); return; }
     if (a === 'show-all') { filter = 'all'; paint(); redraw(); return; }
     if (a === 'cancel') { cancelDraft(); return; }
     if (a === 'post') { e.preventDefault(); void post(); return; }
@@ -727,7 +532,7 @@ export function mountComments(o: {
     if (a === 'attach') { changeWords(); return; }
     if (a && active) {
       const v = act!.dataset.v ?? '';
-      const t = threads.find(x => x.id === active);
+      const t = store.threads.find(x => x.id === active);
       if (a === 'reply') { void reply(active); return; }
       if (a === 'done' || a === 'reopen') { void reply(active, true); return; }
       if (a === 'send-agent' && t) { void openSendMenu(act!, t, sending); return; }
@@ -754,88 +559,14 @@ export function mountComments(o: {
     if (th && th.dataset.id !== active) focusThread(th.dataset.id!);
   });
 
-  // The thread under the pointer: commented words darken a little on hover.
-  const threadAt = (x: number, y: number) => {
-    const pos = (document as unknown as { caretRangeFromPoint?: (x: number, y: number) => Range | null }).caretRangeFromPoint?.(x, y);
-    if (!pos) return '';
-    // Where an open thread and a done one share words, the open one answers.
-    for (const [id, r] of [...ranges].sort(([a], [b]) => Number(isDone(a)) - Number(isDone(b)))) {
-      try { if (r.isPointInRange(pos.startContainer, pos.startOffset)) return id; } catch { /* other document part */ }
-    }
-    return '';
-  };
-  const isDone = (id: string) => threads.find(t => t.id === id)?.status === 'done';
-  // Resting on commented words for a few seconds shows the comment above them;
-  // a click on it opens the thread, as a click on the words does.
-  const PEEK_MS = 3000;
-  const peekEl = document.createElement('div');
-  peekEl.className = 'fe-cm-peek';
-  peekEl.setAttribute('role', 'tooltip');
-  peekEl.hidden = true;
-  (o.page.closest('#fe') ?? document.body).appendChild(peekEl);
-  let peekTimer = 0, peekGrace = 0;
-  const hidePeek = () => { clearTimeout(peekTimer); clearTimeout(peekGrace); peekTimer = 0; peekEl.hidden = true; delete peekEl.dataset.id; };
-  const showPeek = (id: string) => {
-    const t = threads.find(x => x.id === id), r = ranges.get(id);
-    if (!t || !r || id === active) return;
-    const first = t.comments.find(c => !c.deleted);
-    if (!first) return;
-    const more = t.comments.filter(c => !c.deleted).length - 1;
-    peekEl.innerHTML = `<div class="fe-cm-who"><b class="${first.author.kind}">${first.author.kind === 'agent' ? UI_ICON.ai : ''}${esc(who(first.author))}</b><time>${esc(ago(first.created))}</time></div>`
-      + `<div class="fe-cm-peek-tx">${esc((first.text || '').slice(0, 220))}${(first.text || '').length > 220 ? '…' : ''}</div>`
-      + (more > 0 ? `<div class="fe-cm-peek-more">${more} more repl${more === 1 ? 'y' : 'ies'}</div>` : '');
-    peekEl.dataset.id = id;
-    peekEl.hidden = false;
-    const at = r.getClientRects()[0] ?? r.getBoundingClientRect();
-    const w = peekEl.offsetWidth, hgt = peekEl.offsetHeight;
-    const left = Math.min(Math.max(8, at.left), innerWidth - w - 8);
-    const top = at.top - hgt - 8 >= 8 ? at.top - hgt - 8 : at.bottom + 8;
-    peekEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
-  };
-  // The pointer may cross plain text on its way up to the preview; it stays while the pointer is on it.
-  const leaveSoon = () => { clearTimeout(peekGrace); peekGrace = window.setTimeout(() => { if (!peekEl.matches(':hover')) hidePeek(); }, 250); };
-  peekEl.addEventListener('click', () => { const id = peekEl.dataset.id; hidePeek(); if (id) { o.reveal(); focusThread(id, false); o.changed(); } });
-  peekEl.addEventListener('mouseenter', () => clearTimeout(peekGrace));
-  peekEl.addEventListener('mouseleave', leaveSoon);
-  o.page.addEventListener('scroll', hidePeek, { passive: true, signal });
-
-  let hovered = '', hoverFrame = 0;
-  // Where the pointer last was over the page; a repaint can forget what was
-  // hovered, so the preview asks again when its time comes.
-  let pt: { x: number; y: number } | null = null;
-  o.page.addEventListener('mousemove', e => {
-    pt = { x: e.clientX, y: e.clientY };
-    if (hoverFrame || !ranges.size) return;
-    hoverFrame = requestAnimationFrame(() => {
-      hoverFrame = 0;
-      const id = threadAt(e.clientX, e.clientY);
-      if (id === hovered || !reg || !H) return;
-      hovered = id;
-      const r = id && id !== active ? ranges.get(id) : undefined;
-      if (r) reg.set('bfb-cm-hover', new H(r));
-      o.page.classList.toggle('fe-cm-pointing', !!r);
-      clearTimeout(peekTimer);
-      if (r) { clearTimeout(peekGrace); if (peekEl.dataset.id !== id) { peekEl.hidden = true; peekTimer = window.setTimeout(() => { if (pt && threadAt(pt.x, pt.y) === id) showPeek(id); }, PEEK_MS); } }
-      else if (!peekEl.hidden) leaveSoon();
-    });
-  }, { signal });
-  o.page.addEventListener('mouseleave', () => {
-    hovered = ''; pt = null; o.page.classList.remove('fe-cm-pointing'); clearTimeout(peekTimer);
-    if (!peekEl.hidden) leaveSoon();
-  }, { signal });
-
   // A click on highlighted words, or on a block's count, opens that thread.
   o.page.addEventListener('click', e => {
     const me = e as MouseEvent;
-    const block = (me.target as Element).closest<HTMLElement>('[data-cm]');
-    // In Raw the count is the line's number, at the row's left.
-    if (block && (me.clientX > block.getBoundingClientRect().right - 4 || (me.target as Element).closest('.fe-cl-n'))) {
-      const id = [...ranges].find(([k, r]) => !isDone(k) && block.contains(r.startContainer))?.[0];
-      if (id) { o.reveal(); focusThread(id, false); o.changed(); return; }
-    }
+    const counted = marks.countAt(me);
+    if (counted) { openFromPage(counted); return; }
     if (picking || window.getSelection()?.toString()) return;
-    const id = threadAt(me.clientX, me.clientY);
-    if (id) { o.reveal(); focusThread(id, false); o.changed(); return; }
+    const id = marks.at(me.clientX, me.clientY);
+    if (id) { openFromPage(id); return; }
     // A click away lets go of the lit words, as it does for a selection. Words being written keep them.
     if ((!active && !draft) || (me.target as Element).closest('a, button, summary, input')) return;
     if ([...o.box.querySelectorAll<HTMLTextAreaElement>('textarea[data-for]')].some(ta => ta.value.trim())) return;
@@ -843,17 +574,14 @@ export function mountComments(o: {
     active = ''; paint(); redraw();
   }, { signal });
 
-  // Watch the companion by its file URL (no host process) and ask the host
-  // to re-anchor only when it or the document changed; runs while editing too.
+  // The host is asked to place the comments again only when they or the document changed; runs while editing too.
   const unwatch = watch(async live => {
     if (link && o.reread) { link.keepPlace(); await o.reread(); }
-    const comp = await readCompanion();
-    if (!live() || comp === lastCompanion && o.text() === lastText) return;
-    await load();
-  }, { pause: () => !o.root() || lastCompanion === null || busy });
+    if (await store.moved() && live()) await load();
+  }, { pause: store.unsettled });
 
   // Open threads with a place, in document order (the host sorts them so).
-  const placed = () => threads.filter(t => t.status !== 'done' && (t.place.offset !== null || t.place.state === 'page'));
+  const placed = () => store.threads.filter(t => t.status !== 'done' && (t.place.offset !== null || t.place.state === 'page'));
   const step = (dir: 1 | -1) => {
     const list = placed();
     if (!list.length) return;
@@ -864,15 +592,6 @@ export function mountComments(o: {
     o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(next.id)}"]`)?.focus({ preventScroll: true });
   };
 
-  // With no words selected, a comment goes on the paragraph being read: the
-  // one holding focus, else the first one showing at the top of the page.
-  const readingBlock = (): HTMLElement | null => {
-    const at = document.activeElement?.closest<HTMLElement>(blockSel());
-    if (at && o.page.contains(at)) return at;
-    const top = o.page.getBoundingClientRect().top + 8;
-    return [...o.page.querySelectorAll<HTMLElement>(blockSel())]
-      .find(b => !b.querySelector(blockSel()) && b.getBoundingClientRect().bottom > top && b.textContent!.trim()) ?? null;
-  };
   const act = (a: CommentAction): boolean => {
     if (a === 'panel') { o.toggle(); return true; }
     if (a === 'clear') {
@@ -884,7 +603,7 @@ export function mountComments(o: {
     }
     if (a === 'next' || a === 'prev') { step(a === 'next' ? 1 : -1); return placed().length > 0; }
     // The open thread's own actions; with none open they say how to get one.
-    const open = threads.find(x => x.id === active);
+    const open = store.threads.find(x => x.id === active);
     if (a === 'attach' && draft) { changeWords(); return true; }
     if (a === 'send' || a === 'due' || a === 'attach') {
       if (!open) { o.status('Open a comment first'); return true; }
@@ -910,8 +629,8 @@ export function mountComments(o: {
     }
     if (a === 'comment' && link) { link.take(); return true; }
     if (a === 'comment') {
-      if (selected()) { useSelection(); return true; }
-      const block = readingBlock();
+      if (words.selected()) { useSelection(); return true; }
+      const block = marks.readingBlock();
       if (!block) return false;
       const r = document.createRange();
       r.selectNodeContents(block);
@@ -921,7 +640,7 @@ export function mountComments(o: {
       return true;
     }
     // Reply: the open thread's box, else the first thread from here on.
-    if (!active || !threads.some(t => t.id === active && t.status !== 'done')) {
+    if (!active || !store.threads.some(t => t.id === active && t.status !== 'done')) {
       if (!placed().length) { o.status('No open comments to reply to'); return true; }
       step(1);
     }
@@ -939,20 +658,20 @@ export function mountComments(o: {
     };
     const hands: LinkHands = {
       comment: onPlace,
-      open: id => { o.reveal(); focusThread(id, false); o.changed(); },
+      open: openFromPage,
       // The page says it stopped just before it says where; only a stop with nothing after it is a change of mind.
       picking: on => { if (!on && picking) { const was = picking; setTimeout(() => { if (picking === was) { picking = ''; paint(); } }, 80); } },
     };
     link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint(), ...hands }) : o.local!(hands);
   }
-  signal?.addEventListener('abort', () => { stow(); unwatch(); link?.close(); [pickBar, addBtn, peekEl].forEach(e => e.remove()); }, { once: true });
+  signal?.addEventListener('abort', () => { stow(); unwatch(); link?.close(); words.remove(); marks.remove(); }, { once: true });
   paint();
   void load();
   return {
     act,
     redraw,
-    open: () => threads.filter(t => t.status !== 'done').length,
-    fromSelection: () => { if (link) { link.take(); return true; } const s = selected(); if (s) void startDraft(s.span); return !!s; },
+    open: () => store.threads.filter(t => t.status !== 'done').length,
+    fromSelection: () => { if (link) { link.take(); return true; } const s = words.selected(); if (s) void startDraft(s.span); return !!s; },
     show: (id?: string) => { if (id) focusThread(id); else paint(); },
     marks: () => placed().filter(t => t.place.offset !== null).map(t => ({ id: t.id, offset: t.place.offset!, length: t.place.length })),
     held: () => !!active || !!draft || !!picking,

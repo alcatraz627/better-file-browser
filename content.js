@@ -15001,30 +15001,6 @@ ${body}
     };
   }
 
-  // src/doc-comments.ts
-  var SUFFIX = ".bfb.json";
-  var threadShows = (t) => !!t && !t.deleted && (!t.comments || t.comments.some((c) => !c.deleted));
-  function openThreads(text2) {
-    try {
-      const threads = JSON.parse(text2)?.comments?.threads;
-      return Array.isArray(threads) ? threads.filter((t) => threadShows(t) && t.status !== "done").length : 0;
-    } catch {
-      return 0;
-    }
-  }
-  function commentedDocs(all2) {
-    const names2 = new Set(all2.filter((e) => !e.isDir).map((e) => e.name));
-    return all2.filter((e) => !e.isDir && e.name.endsWith(SUFFIX) && names2.has(e.name.slice(0, -SUFFIX.length))).map((e) => ({ doc: e.name.slice(0, -SUFFIX.length), href: e.href }));
-  }
-  async function loadOpenCounts(all2) {
-    const out = /* @__PURE__ */ new Map();
-    await Promise.all(commentedDocs(all2).map(async ({ doc, href }) => {
-      const n = openThreads(await fetchFileText(href, 1).catch(() => ""));
-      if (n) out.set(doc, n);
-    }));
-    return out;
-  }
-
   // src/grow-box.ts
   var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
   var boxOf = (t) => {
@@ -15316,322 +15292,6 @@ ${body}
         return false;
       }
     };
-  }
-
-  // src/comment-send.ts
-  async function openSendMenu(btn2, t, o) {
-    const peers = await o.peers.fresh();
-    const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
-    const all2 = [.../* @__PURE__ */ new Set([...named2, ...peers.map((p) => p.alias)])];
-    const menu2 = document.createElement("div");
-    menu2.className = "fe-ctx fe-cm-send";
-    menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
-    (document.getElementById("fe") ?? document.body).append(menu2);
-    const r = btn2.getBoundingClientRect();
-    const layer4 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
-    menu2.addEventListener("click", (e) => {
-      if (e.target.closest("[data-fresh]")) {
-        layer4.close("pick");
-        void newSession(t, o);
-        return;
-      }
-      const to = e.target.closest("[data-to]")?.dataset.to;
-      if (!to) return;
-      layer4.close("pick");
-      const root2 = o.root();
-      if (!root2) return;
-      o.status(`Sending to ${to}\u2026`);
-      notes.sendThread(root2, o.rel(), t.id, to).then(() => o.status(`Sent to ${to}, which wakes it if idle. Its answer appears in this thread.`), (err) => o.status(errorText(err, `Sending to ${to}`)));
-    });
-  }
-  async function newSession(t, o) {
-    const cwd = await notes.projectOf(o.path).catch(() => null) ?? o.path.slice(0, o.path.lastIndexOf("/"));
-    chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "answer", cwd, run: "clo", doc: o.path, thread: t.id } }, (res) => {
-      if (chrome.runtime.lastError || !res?.ok || !res.response?.success) {
-        o.status(`Could not start a session${res?.response?.error ? `: ${res.response.error}` : ""}`);
-        return;
-      }
-      o.status(`Session started in ${cwd.split("/").pop()}`);
-      o.sent([{ op: "sent", thread: t.id, to: "a new session" }]);
-    });
-  }
-
-  // src/ask-yes-no.ts
-  function askYesNo({ title: title2, yes, icon: icon3, note: note2 = "", danger = false, lasting = false }) {
-    return new Promise((resolve) => {
-      const root2 = document.createElement("div");
-      root2.className = "fe-dlg fe-yesno";
-      const more = [note2, lasting ? "This cannot be undone." : ""].filter(Boolean).join(" ");
-      root2.innerHTML = `<div class="fe-dlg-bg scrim"></div>
-      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${more ? ' aria-describedby="fe-yesno-n"' : ""} tabindex="-1">
-        <div class="fe-yesno-head"><span class="fe-dlg-tile" style="--tone:var(${danger ? "--tone-danger" : "--ac"})" aria-hidden="true">${icon3}</span>
-          <div><b id="fe-yesno-t">${esc(title2)}</b>${more ? `<p id="fe-yesno-n">${esc(more)}</p>` : ""}</div></div>
-        <div class="fe-yesno-acts">
-          <button type="button" class="btn" data-a="no">${UI_ICON.close}Cancel</button>
-          <button type="button" class="btn" data-variant="solid"${danger ? ' data-tone="danger"' : ""} data-a="yes">${icon3}${esc(yes)}</button>
-        </div>
-      </div>`;
-      (document.getElementById("fe") ?? document.body).append(root2);
-      let answer2 = false;
-      const layer4 = openLayer(root2, {
-        kind: "dialog",
-        place: "none",
-        backdrop: root2.querySelector(".fe-dlg-bg"),
-        focus: root2.querySelector('[data-a="no"]'),
-        onClose: () => {
-          root2.remove();
-          resolve(answer2);
-        }
-      });
-      root2.addEventListener("click", (e) => {
-        const a = e.target.closest("[data-a]")?.dataset.a;
-        if (!a) return;
-        answer2 = a === "yes";
-        layer4.close("pick");
-      });
-    });
-  }
-
-  // src/long-doc.ts
-  var LONG = 300;
-  var AT_ONCE = 120;
-  var finish = () => {
-  };
-  function drawAll() {
-    finish();
-  }
-  function drawInParts(page) {
-    finish();
-    const doc = page.querySelector(".fe-md");
-    if (!doc || doc.childElementCount < LONG) return;
-    const all2 = [...doc.children];
-    doc.dataset.long = "part";
-    let next = 0;
-    const END3 = ["keydown", "pointerdown", "beforeprint"];
-    finish = () => {
-      finish = () => {
-      };
-      for (const e of END3) removeEventListener(e, drawAll, true);
-      doc.dataset.long = "drawn";
-      for (const b of all2.slice(0, next)) {
-        b.style.contentVisibility = "";
-        if (!b.getAttribute("style")) b.removeAttribute("style");
-      }
-    };
-    for (const e of END3) addEventListener(e, drawAll, true);
-    const mine2 = finish;
-    const more = () => {
-      if (finish !== mine2) return;
-      for (const b of all2.slice(next, next += AT_ONCE)) b.style.contentVisibility = "visible";
-      if (next < all2.length) requestIdleCallback(more);
-      else finish();
-    };
-    requestIdleCallback(more);
-  }
-  var blocks = (page) => page.querySelector(".fe-md[data-long]")?.children;
-  function spotOf2(page) {
-    const all2 = page.scrollTop < 8 ? null : blocks(page);
-    if (!all2) return page.scrollTop;
-    const top2 = page.getBoundingClientRect().top;
-    for (let i3 = 0; i3 < all2.length; i3++) {
-      const r = all2[i3].getBoundingClientRect();
-      if (r.bottom > top2) return [i3, Math.round(top2 - r.top)];
-    }
-    return page.scrollTop;
-  }
-  function topOf(page, spot) {
-    if (typeof spot === "number") return spot;
-    const el3 = blocks(page)?.[spot[0]];
-    return el3 ? Math.max(0, Math.round(page.scrollTop + el3.getBoundingClientRect().top - page.getBoundingClientRect().top + spot[1])) : null;
-  }
-
-  // src/doc-tabs.ts
-  var levelOf = (b) => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
-  function splitParts(blocks2, level2) {
-    const count3 = (l) => blocks2.filter((b) => levelOf(b) === l).length;
-    const at2 = level2 ?? [1, 2, 3].find((l) => count3(l) > 1);
-    if (!at2) return null;
-    const lead1 = blocks2.find(levelOf);
-    const title2 = lead1 && levelOf(lead1) < at2 && count3(levelOf(lead1)) === 1 ? lead1 : void 0;
-    const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at2;
-    const first = blocks2.findIndex(starts);
-    if (first < 0 || blocks2.filter(starts).length < 2) return null;
-    const before = blocks2.slice(0, first);
-    const top2 = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
-    const lead = before.filter((b) => !top2.includes(b));
-    const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
-    for (const b of blocks2.slice(first)) {
-      if (starts(b)) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
-      else parts2[parts2.length - 1].els.push(b);
-    }
-    return { top: top2, parts: parts2 };
-  }
-  var levelPref = jsonPref("bfb-doc-tab-level-v1", {}, (v) => !!v && typeof v === "object");
-  function keepLevel(path, v) {
-    const m = { ...levelPref.get() };
-    delete m[path];
-    m[path] = v;
-    const keys2 = Object.keys(m);
-    keys2.slice(0, Math.max(0, keys2.length - 200)).forEach((k) => delete m[k]);
-    levelPref.set(m);
-  }
-  var live2 = null;
-  var current2 = () => live2 && live2.md.isConnected ? live2 : null;
-  function revealInTab(el3) {
-    drawAll();
-    const t = current2();
-    if (!t || !el3) return false;
-    const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el3 || x2.contains(el3)));
-    if (i3 < 0 || i3 === t.at) return false;
-    t.show(i3);
-    return true;
-  }
-  function stepTab(by) {
-    const t = current2();
-    if (!t) return false;
-    t.show(Math.min(t.parts.length - 1, Math.max(0, t.at + by)), { place: true });
-    return true;
-  }
-  var hasTabs = () => !!current2();
-  var host2 = () => document.getElementById("fe-doc-tabs");
-  var picker = () => document.getElementById("fe-fp-tabs");
-  function clearTabs() {
-    live2 = null;
-    for (const e of [host2(), picker()]) if (e) e.hidden = true;
-    host2()?.replaceChildren();
-  }
-  function mountTabs(md2, text2, path) {
-    if (md2.dataset.tabbed !== void 0) return;
-    md2.dataset.tabbed = "";
-    const box3 = picker(), dd = document.getElementById("fe-fp-tabs-level");
-    if (!box3 || !dd || !host2()) return;
-    const blocks2 = [...md2.children];
-    const levels = [1, 2, 3].map((l) => ({ l, n: blocks2.some((b) => levelOf(b) === l) ? splitParts(blocks2, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
-    if (!levels.length) return;
-    if (!dd.setOptions) upgradeControls(box3);
-    dd.setOptions([{ value: "off", label: "No tabs", icon: UI_ICON.docTabs }, ...levels.map((x2) => ({ value: `h${x2.l}`, label: `H${x2.l} tabs`, icon: UI_ICON.docTabs, hint: String(x2.n) }))]);
-    const asked = bfbKey(text2, "bfb-tabs").toLowerCase();
-    const auto = levels.find((x2) => blocks2.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
-    const had = levelPref.get()[path] ?? (asked === "true" ? `h${auto.l}` : asked);
-    dd.value = levels.some((x2) => `h${x2.l}` === had) ? had : "off";
-    box3.hidden = false;
-    box3.onchange = () => {
-      keepLevel(path, dd.value);
-      unsplit(md2);
-      split(md2, blocks2, dd.value, path);
-    };
-    split(md2, blocks2, dd.value, path);
-  }
-  function unsplit(md2) {
-    live2 = null;
-    md2.removeAttribute("data-tabs-all");
-    md2.querySelector(":scope > .fe-tabs-foot")?.remove();
-    md2.querySelectorAll("[data-tab-off]").forEach((e) => e.removeAttribute("data-tab-off"));
-    document.querySelectorAll("#fe-toc a[data-id]").forEach((a) => {
-      a.hidden = false;
-    });
-    const h = host2();
-    if (h) {
-      h.hidden = true;
-      h.replaceChildren();
-    }
-    md2.closest("#fe-page")?.dispatchEvent(new Event("scroll"));
-  }
-  function split(md2, blocks2, picked2, path) {
-    const made = picked2 === "off" ? null : splitParts(blocks2, Number(picked2[1]));
-    if (!made) return;
-    const { top: top2, parts: parts2 } = made;
-    const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
-    const openPref = textPref(`bfb-doc-tab:${path}`, "", "tab");
-    const bar2 = document.createElement("div");
-    bar2.className = "fe-tabs-bar";
-    bar2.setAttribute("role", "tablist");
-    bar2.setAttribute("aria-label", "Parts of this file");
-    bar2.innerHTML = parts2.map((p, i3) => `<button type="button" role="tab" class="fe-tabs-b" data-i="${i3}" aria-selected="false" tabindex="-1" title="${esc(p.name)}">${esc(p.name)}</button>`).join("");
-    const anchor = top2[top2.length - 1];
-    host2().replaceChildren(bar2);
-    host2().hidden = false;
-    const foot = document.createElement("div");
-    foot.className = "fe-tabs-foot";
-    md2.append(foot);
-    const btns = [...bar2.querySelectorAll(".fe-tabs-b")];
-    const t = {
-      md: md2,
-      parts: parts2,
-      bar: bar2,
-      at: -1,
-      show(i3, o = {}) {
-        if (i3 === t.at) return;
-        t.at = i3;
-        parts2.forEach((p, k) => p.els.forEach((e) => e.toggleAttribute("data-tab-off", k !== i3)));
-        btns.forEach((b, k) => {
-          b.setAttribute("aria-selected", String(k === i3));
-          b.tabIndex = k === i3 ? 0 : -1;
-        });
-        btns[i3].scrollIntoView({ block: "nearest", inline: "nearest" });
-        const step2 = (k, side2) => parts2[k] ? `<button type="button" class="btn" data-go="${k}" title="${side2 === "prev" ? "Previous part (\u2325\u2190)" : "Next part (\u2325\u2192)"}">${side2 === "prev" ? UI_ICON.prev : ""}<span>${esc(parts2[k].name)}</span>${side2 === "next" ? UI_ICON.next : ""}</button>` : "<span></span>";
-        foot.innerHTML = step2(i3 - 1, "prev") + step2(i3 + 1, "next");
-        const here2 = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4,[data-figure]")]).map((e) => e.id).filter(Boolean));
-        toc?.querySelectorAll("a[data-id]").forEach((a) => {
-          a.hidden = !here2.has(a.dataset.id);
-        });
-        openPref.set(parts2[i3].id);
-        if (o.place) {
-          if (parts2[i3].head) markPlace("#" + encodeURIComponent(parts2[i3].id));
-          const edge = anchor ? anchor.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : 0;
-          page.scrollTop = Math.min(page.scrollTop, edge);
-        }
-        page.dispatchEvent(new Event("scroll"));
-      }
-    };
-    live2 = t;
-    bar2.addEventListener("click", (e) => {
-      const b = e.target.closest(".fe-tabs-b");
-      if (b) t.show(Number(b.dataset.i), { place: true });
-    });
-    rovingFocus(bar2, ".fe-tabs-b", { axis: "horizontal", onMove: (b) => t.show(Number(b.dataset.i), { place: true }) });
-    foot.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-go]");
-      if (!b) return;
-      t.show(Number(b.dataset.go), { place: true });
-      btns[t.at].focus({ preventScroll: true });
-    });
-    const byHash = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-    const start = byHash && md2.contains(byHash) ? parts2.findIndex((p) => p.els.some((x2) => x2 === byHash || x2.contains(byHash))) : parts2.findIndex((p) => p.id === openPref.get());
-    t.show(Math.max(0, start));
-    if (byHash && start >= 0 && byHash !== parts2[start].head) byHash.scrollIntoView();
-  }
-  function initTabs() {
-    document.addEventListener("click", (e) => {
-      const a = e.target.closest?.('#fe-page a[href^="#"]');
-      if (a) revealInTab(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))));
-    }, true);
-    addEventListener("hashchange", () => {
-      const el3 = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      if (revealInTab(el3)) el3?.scrollIntoView();
-    });
-    const q2 = document.getElementById("fe-ff-q");
-    const follow4 = () => {
-      const t = current2();
-      if (!t) return;
-      const on = !!q2?.value;
-      if (!on && t.md.hasAttribute("data-tabs-all")) {
-        const hit = lastHit;
-        [t.md, t.bar].forEach((e) => e.removeAttribute("data-tabs-all"));
-        revealInTab(hit);
-      } else [t.md, t.bar].forEach((e) => e.toggleAttribute("data-tabs-all", on));
-    };
-    let lastHit = null;
-    q2?.addEventListener("input", follow4, true);
-    q2?.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
-        setTimeout(follow4);
-      }
-    }, true);
-    document.getElementById("fe-page")?.addEventListener("scroll", () => {
-      lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
-    }, { passive: true });
   }
 
   // src/text-window.ts
@@ -16039,6 +15699,752 @@ ${body}
     return { start: ws, end: we, block: false };
   }
 
+  // src/long-doc.ts
+  var LONG = 300;
+  var AT_ONCE = 120;
+  var finish = () => {
+  };
+  function drawAll() {
+    finish();
+  }
+  function drawInParts(page) {
+    finish();
+    const doc = page.querySelector(".fe-md");
+    if (!doc || doc.childElementCount < LONG) return;
+    const all2 = [...doc.children];
+    doc.dataset.long = "part";
+    let next = 0;
+    const END3 = ["keydown", "pointerdown", "beforeprint"];
+    finish = () => {
+      finish = () => {
+      };
+      for (const e of END3) removeEventListener(e, drawAll, true);
+      doc.dataset.long = "drawn";
+      for (const b of all2.slice(0, next)) {
+        b.style.contentVisibility = "";
+        if (!b.getAttribute("style")) b.removeAttribute("style");
+      }
+    };
+    for (const e of END3) addEventListener(e, drawAll, true);
+    const mine2 = finish;
+    const more = () => {
+      if (finish !== mine2) return;
+      for (const b of all2.slice(next, next += AT_ONCE)) b.style.contentVisibility = "visible";
+      if (next < all2.length) requestIdleCallback(more);
+      else finish();
+    };
+    requestIdleCallback(more);
+  }
+  var blocks = (page) => page.querySelector(".fe-md[data-long]")?.children;
+  function spotOf2(page) {
+    const all2 = page.scrollTop < 8 ? null : blocks(page);
+    if (!all2) return page.scrollTop;
+    const top2 = page.getBoundingClientRect().top;
+    for (let i3 = 0; i3 < all2.length; i3++) {
+      const r = all2[i3].getBoundingClientRect();
+      if (r.bottom > top2) return [i3, Math.round(top2 - r.top)];
+    }
+    return page.scrollTop;
+  }
+  function topOf(page, spot) {
+    if (typeof spot === "number") return spot;
+    const el3 = blocks(page)?.[spot[0]];
+    return el3 ? Math.max(0, Math.round(page.scrollTop + el3.getBoundingClientRect().top - page.getBoundingClientRect().top + spot[1])) : null;
+  }
+
+  // src/doc-tabs.ts
+  var levelOf = (b) => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
+  function splitParts(blocks2, level2) {
+    const count3 = (l) => blocks2.filter((b) => levelOf(b) === l).length;
+    const at2 = level2 ?? [1, 2, 3].find((l) => count3(l) > 1);
+    if (!at2) return null;
+    const lead1 = blocks2.find(levelOf);
+    const title2 = lead1 && levelOf(lead1) < at2 && count3(levelOf(lead1)) === 1 ? lead1 : void 0;
+    const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at2;
+    const first = blocks2.findIndex(starts);
+    if (first < 0 || blocks2.filter(starts).length < 2) return null;
+    const before = blocks2.slice(0, first);
+    const top2 = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
+    const lead = before.filter((b) => !top2.includes(b));
+    const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
+    for (const b of blocks2.slice(first)) {
+      if (starts(b)) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
+      else parts2[parts2.length - 1].els.push(b);
+    }
+    return { top: top2, parts: parts2 };
+  }
+  var levelPref = jsonPref("bfb-doc-tab-level-v1", {}, (v) => !!v && typeof v === "object");
+  function keepLevel(path, v) {
+    const m = { ...levelPref.get() };
+    delete m[path];
+    m[path] = v;
+    const keys2 = Object.keys(m);
+    keys2.slice(0, Math.max(0, keys2.length - 200)).forEach((k) => delete m[k]);
+    levelPref.set(m);
+  }
+  var live2 = null;
+  var current2 = () => live2 && live2.md.isConnected ? live2 : null;
+  function revealInTab(el3) {
+    drawAll();
+    const t = current2();
+    if (!t || !el3) return false;
+    const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el3 || x2.contains(el3)));
+    if (i3 < 0 || i3 === t.at) return false;
+    t.show(i3);
+    return true;
+  }
+  function stepTab(by) {
+    const t = current2();
+    if (!t) return false;
+    t.show(Math.min(t.parts.length - 1, Math.max(0, t.at + by)), { place: true });
+    return true;
+  }
+  var hasTabs = () => !!current2();
+  var host2 = () => document.getElementById("fe-doc-tabs");
+  var picker = () => document.getElementById("fe-fp-tabs");
+  function clearTabs() {
+    live2 = null;
+    for (const e of [host2(), picker()]) if (e) e.hidden = true;
+    host2()?.replaceChildren();
+  }
+  function mountTabs(md2, text2, path) {
+    if (md2.dataset.tabbed !== void 0) return;
+    md2.dataset.tabbed = "";
+    const box3 = picker(), dd = document.getElementById("fe-fp-tabs-level");
+    if (!box3 || !dd || !host2()) return;
+    const blocks2 = [...md2.children];
+    const levels = [1, 2, 3].map((l) => ({ l, n: blocks2.some((b) => levelOf(b) === l) ? splitParts(blocks2, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
+    if (!levels.length) return;
+    if (!dd.setOptions) upgradeControls(box3);
+    dd.setOptions([{ value: "off", label: "No tabs", icon: UI_ICON.docTabs }, ...levels.map((x2) => ({ value: `h${x2.l}`, label: `H${x2.l} tabs`, icon: UI_ICON.docTabs, hint: String(x2.n) }))]);
+    const asked = bfbKey(text2, "bfb-tabs").toLowerCase();
+    const auto = levels.find((x2) => blocks2.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
+    const had = levelPref.get()[path] ?? (asked === "true" ? `h${auto.l}` : asked);
+    dd.value = levels.some((x2) => `h${x2.l}` === had) ? had : "off";
+    box3.hidden = false;
+    box3.onchange = () => {
+      keepLevel(path, dd.value);
+      unsplit(md2);
+      split(md2, blocks2, dd.value, path);
+    };
+    split(md2, blocks2, dd.value, path);
+  }
+  function unsplit(md2) {
+    live2 = null;
+    md2.removeAttribute("data-tabs-all");
+    md2.querySelector(":scope > .fe-tabs-foot")?.remove();
+    md2.querySelectorAll("[data-tab-off]").forEach((e) => e.removeAttribute("data-tab-off"));
+    document.querySelectorAll("#fe-toc a[data-id]").forEach((a) => {
+      a.hidden = false;
+    });
+    const h = host2();
+    if (h) {
+      h.hidden = true;
+      h.replaceChildren();
+    }
+    md2.closest("#fe-page")?.dispatchEvent(new Event("scroll"));
+  }
+  function split(md2, blocks2, picked2, path) {
+    const made = picked2 === "off" ? null : splitParts(blocks2, Number(picked2[1]));
+    if (!made) return;
+    const { top: top2, parts: parts2 } = made;
+    const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
+    const openPref = textPref(`bfb-doc-tab:${path}`, "", "tab");
+    const bar2 = document.createElement("div");
+    bar2.className = "fe-tabs-bar";
+    bar2.setAttribute("role", "tablist");
+    bar2.setAttribute("aria-label", "Parts of this file");
+    bar2.innerHTML = parts2.map((p, i3) => `<button type="button" role="tab" class="fe-tabs-b" data-i="${i3}" aria-selected="false" tabindex="-1" title="${esc(p.name)}">${esc(p.name)}</button>`).join("");
+    const anchor = top2[top2.length - 1];
+    host2().replaceChildren(bar2);
+    host2().hidden = false;
+    const foot = document.createElement("div");
+    foot.className = "fe-tabs-foot";
+    md2.append(foot);
+    const btns = [...bar2.querySelectorAll(".fe-tabs-b")];
+    const t = {
+      md: md2,
+      parts: parts2,
+      bar: bar2,
+      at: -1,
+      show(i3, o = {}) {
+        if (i3 === t.at) return;
+        t.at = i3;
+        parts2.forEach((p, k) => p.els.forEach((e) => e.toggleAttribute("data-tab-off", k !== i3)));
+        btns.forEach((b, k) => {
+          b.setAttribute("aria-selected", String(k === i3));
+          b.tabIndex = k === i3 ? 0 : -1;
+        });
+        btns[i3].scrollIntoView({ block: "nearest", inline: "nearest" });
+        const step2 = (k, side2) => parts2[k] ? `<button type="button" class="btn" data-go="${k}" title="${side2 === "prev" ? "Previous part (\u2325\u2190)" : "Next part (\u2325\u2192)"}">${side2 === "prev" ? UI_ICON.prev : ""}<span>${esc(parts2[k].name)}</span>${side2 === "next" ? UI_ICON.next : ""}</button>` : "<span></span>";
+        foot.innerHTML = step2(i3 - 1, "prev") + step2(i3 + 1, "next");
+        const here2 = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4,[data-figure]")]).map((e) => e.id).filter(Boolean));
+        toc?.querySelectorAll("a[data-id]").forEach((a) => {
+          a.hidden = !here2.has(a.dataset.id);
+        });
+        openPref.set(parts2[i3].id);
+        if (o.place) {
+          if (parts2[i3].head) markPlace("#" + encodeURIComponent(parts2[i3].id));
+          const edge = anchor ? anchor.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : 0;
+          page.scrollTop = Math.min(page.scrollTop, edge);
+        }
+        page.dispatchEvent(new Event("scroll"));
+      }
+    };
+    live2 = t;
+    bar2.addEventListener("click", (e) => {
+      const b = e.target.closest(".fe-tabs-b");
+      if (b) t.show(Number(b.dataset.i), { place: true });
+    });
+    rovingFocus(bar2, ".fe-tabs-b", { axis: "horizontal", onMove: (b) => t.show(Number(b.dataset.i), { place: true }) });
+    foot.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-go]");
+      if (!b) return;
+      t.show(Number(b.dataset.go), { place: true });
+      btns[t.at].focus({ preventScroll: true });
+    });
+    const byHash = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const start = byHash && md2.contains(byHash) ? parts2.findIndex((p) => p.els.some((x2) => x2 === byHash || x2.contains(byHash))) : parts2.findIndex((p) => p.id === openPref.get());
+    t.show(Math.max(0, start));
+    if (byHash && start >= 0 && byHash !== parts2[start].head) byHash.scrollIntoView();
+  }
+  function initTabs() {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.('#fe-page a[href^="#"]');
+      if (a) revealInTab(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))));
+    }, true);
+    addEventListener("hashchange", () => {
+      const el3 = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (revealInTab(el3)) el3?.scrollIntoView();
+    });
+    const q2 = document.getElementById("fe-ff-q");
+    const follow4 = () => {
+      const t = current2();
+      if (!t) return;
+      const on = !!q2?.value;
+      if (!on && t.md.hasAttribute("data-tabs-all")) {
+        const hit = lastHit;
+        [t.md, t.bar].forEach((e) => e.removeAttribute("data-tabs-all"));
+        revealInTab(hit);
+      } else [t.md, t.bar].forEach((e) => e.toggleAttribute("data-tabs-all", on));
+    };
+    let lastHit = null;
+    q2?.addEventListener("input", follow4, true);
+    q2?.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
+        setTimeout(follow4);
+      }
+    }, true);
+    document.getElementById("fe-page")?.addEventListener("scroll", () => {
+      lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
+    }, { passive: true });
+  }
+
+  // src/comment-marks.ts
+  function pageMarks(p) {
+    const blockSel = () => p.raw?.() ? ".fe-cl" : "[data-sl]";
+    const ranges = /* @__PURE__ */ new Map();
+    let hovered = "";
+    const lineOf2 = (text2, off) => {
+      let n = 1;
+      for (let p2 = text2.indexOf("\n"); p2 !== -1 && p2 < off; p2 = text2.indexOf("\n", p2 + 1)) n++;
+      return n;
+    };
+    const rangeOfSpan = (offset, length) => {
+      const text2 = p.text();
+      if (p.raw?.()) return rawRange(p.page, text2, offset, offset + length);
+      const src = text2.slice(offset, offset + length);
+      const line2 = lineOf2(text2, offset);
+      return rangeFor(p.page, line2, line2 + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text: text2, start: offset });
+    };
+    const reg = CSS.highlights;
+    const H = window.Highlight;
+    const draw3 = (draft2) => {
+      ranges.clear();
+      p.page.querySelectorAll("[data-cm]").forEach((b) => b.removeAttribute("data-cm"));
+      const all2 = [], closed = [];
+      for (const t of p.threads()) {
+        const at2 = p.placeOf(t);
+        if (at2.offset === null || at2.line === null) continue;
+        const r = rangeOfSpan(at2.offset, at2.length);
+        if (!r) continue;
+        ranges.set(t.id, r);
+        if (t.status === "done") {
+          closed.push(r);
+          continue;
+        }
+        all2.push(r);
+        const block = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest(blockSel());
+        if (block) block.dataset.cm = String(Number(block.dataset.cm || 0) + 1);
+      }
+      if (reg && H) {
+        reg.set("bfb-cm", new H(...all2));
+        reg.set("bfb-cm-done", new H(...closed));
+        const on = draft2 ? rangeOfSpan(draft2.start, draft2.end - draft2.start) : ranges.get(p.active());
+        if (on) reg.set("bfb-cm-on", new H(on));
+        else reg.delete("bfb-cm-on");
+        reg.delete("bfb-cm-hover");
+        hovered = "";
+      }
+    };
+    const goTo = (t) => {
+      const r = t && ranges.get(t.id);
+      const block = !r && t?.place.near !== void 0 ? rangeOfSpan(t.place.near, 1) : null;
+      const to = r ?? block;
+      if (!to) return;
+      revealInTab(to.startContainer);
+      const box3 = to.getBoundingClientRect(), pg = p.page.getBoundingClientRect();
+      if (box3.top < pg.top + 40 || box3.bottom > pg.bottom - 40) {
+        p.page.scrollBy({ top: box3.top - pg.top - pg.height / 3, behavior: reduced() ? "auto" : "smooth" });
+      }
+      const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest(blockSel());
+      if (el3) pulse(el3);
+    };
+    const threadAt = (x2, y) => {
+      const pos = document.caretRangeFromPoint?.(x2, y);
+      if (!pos) return "";
+      for (const [id, r] of [...ranges].sort(([a], [b]) => Number(isDone(a)) - Number(isDone(b)))) {
+        try {
+          if (r.isPointInRange(pos.startContainer, pos.startOffset)) return id;
+        } catch {
+        }
+      }
+      return "";
+    };
+    const isDone = (id) => p.threads().find((t) => t.id === id)?.status === "done";
+    const PEEK_MS = 3e3;
+    const peekEl = document.createElement("div");
+    peekEl.className = "fe-cm-peek";
+    peekEl.setAttribute("role", "tooltip");
+    peekEl.hidden = true;
+    (p.page.closest("#fe") ?? document.body).appendChild(peekEl);
+    let peekTimer = 0, peekGrace = 0;
+    const hidePeek = () => {
+      clearTimeout(peekTimer);
+      clearTimeout(peekGrace);
+      peekTimer = 0;
+      peekEl.hidden = true;
+      delete peekEl.dataset.id;
+    };
+    const showPeek = (id) => {
+      const t = p.threads().find((x2) => x2.id === id), r = ranges.get(id);
+      if (!t || !r || id === p.active()) return;
+      const first = t.comments.find((c) => !c.deleted);
+      if (!first) return;
+      const more = t.comments.filter((c) => !c.deleted).length - 1;
+      peekEl.innerHTML = `<div class="fe-cm-who"><b class="${first.author.kind}">${first.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(first.author))}</b><time>${esc(ago(first.created))}</time></div><div class="fe-cm-peek-tx">${esc((first.text || "").slice(0, 220))}${(first.text || "").length > 220 ? "\u2026" : ""}</div>` + (more > 0 ? `<div class="fe-cm-peek-more">${more} more repl${more === 1 ? "y" : "ies"}</div>` : "");
+      peekEl.dataset.id = id;
+      peekEl.hidden = false;
+      const at2 = r.getClientRects()[0] ?? r.getBoundingClientRect();
+      const w = peekEl.offsetWidth, hgt = peekEl.offsetHeight;
+      const left = Math.min(Math.max(8, at2.left), innerWidth - w - 8);
+      const top2 = at2.top - hgt - 8 >= 8 ? at2.top - hgt - 8 : at2.bottom + 8;
+      peekEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
+    };
+    const leaveSoon = () => {
+      clearTimeout(peekGrace);
+      peekGrace = window.setTimeout(() => {
+        if (!peekEl.matches(":hover")) hidePeek();
+      }, 250);
+    };
+    peekEl.addEventListener("click", () => {
+      const id = peekEl.dataset.id;
+      hidePeek();
+      if (id) p.open(id);
+    });
+    peekEl.addEventListener("mouseenter", () => clearTimeout(peekGrace));
+    peekEl.addEventListener("mouseleave", leaveSoon);
+    p.page.addEventListener("scroll", hidePeek, { passive: true, signal: p.signal });
+    let hoverFrame = 0;
+    let pt = null;
+    p.page.addEventListener("mousemove", (e) => {
+      pt = { x: e.clientX, y: e.clientY };
+      if (hoverFrame || !ranges.size) return;
+      hoverFrame = requestAnimationFrame(() => {
+        hoverFrame = 0;
+        const id = threadAt(e.clientX, e.clientY);
+        if (id === hovered || !reg || !H) return;
+        hovered = id;
+        const r = id && id !== p.active() ? ranges.get(id) : void 0;
+        if (r) reg.set("bfb-cm-hover", new H(r));
+        p.page.classList.toggle("fe-cm-pointing", !!r);
+        clearTimeout(peekTimer);
+        if (r) {
+          clearTimeout(peekGrace);
+          if (peekEl.dataset.id !== id) {
+            peekEl.hidden = true;
+            peekTimer = window.setTimeout(() => {
+              if (pt && threadAt(pt.x, pt.y) === id) showPeek(id);
+            }, PEEK_MS);
+          }
+        } else if (!peekEl.hidden) leaveSoon();
+      });
+    }, { signal: p.signal });
+    p.page.addEventListener("mouseleave", () => {
+      hovered = "";
+      pt = null;
+      p.page.classList.remove("fe-cm-pointing");
+      clearTimeout(peekTimer);
+      if (!peekEl.hidden) leaveSoon();
+    }, { signal: p.signal });
+    const readingBlock = () => {
+      const at2 = document.activeElement?.closest(blockSel());
+      if (at2 && p.page.contains(at2)) return at2;
+      const top2 = p.page.getBoundingClientRect().top + 8;
+      return [...p.page.querySelectorAll(blockSel())].find((b) => !b.querySelector(blockSel()) && b.getBoundingClientRect().bottom > top2 && b.textContent.trim()) ?? null;
+    };
+    return {
+      draw: draw3,
+      goTo,
+      readingBlock,
+      hidePeek,
+      /** The open thread whose count, or line number in Raw, was clicked; '' when the click was elsewhere. */
+      countAt(e) {
+        const on = e.target, block = on.closest("[data-cm]");
+        if (!block || !(e.clientX > block.getBoundingClientRect().right - 4 || on.closest(".fe-cl-n"))) return "";
+        return [...ranges].find(([k, r]) => !isDone(k) && block.contains(r.startContainer))?.[0] ?? "";
+      },
+      /** The thread whose words are at this point, or ''. */
+      at: threadAt,
+      remove: () => peekEl.remove()
+    };
+  }
+
+  // src/doc-comments.ts
+  var SUFFIX = ".bfb.json";
+  var threadShows = (t) => !!t && !t.deleted && (!t.comments || t.comments.some((c) => !c.deleted));
+  function openThreads(text2) {
+    try {
+      const threads = JSON.parse(text2)?.comments?.threads;
+      return Array.isArray(threads) ? threads.filter((t) => threadShows(t) && t.status !== "done").length : 0;
+    } catch {
+      return 0;
+    }
+  }
+  function commentedDocs(all2) {
+    const names2 = new Set(all2.filter((e) => !e.isDir).map((e) => e.name));
+    return all2.filter((e) => !e.isDir && e.name.endsWith(SUFFIX) && names2.has(e.name.slice(0, -SUFFIX.length))).map((e) => ({ doc: e.name.slice(0, -SUFFIX.length), href: e.href }));
+  }
+  async function loadOpenCounts(all2) {
+    const out = /* @__PURE__ */ new Map();
+    await Promise.all(commentedDocs(all2).map(async ({ doc, href }) => {
+      const n = openThreads(await fetchFileText(href, 1).catch(() => ""));
+      if (n) out.set(doc, n);
+    }));
+    return out;
+  }
+
+  // src/comment-store.ts
+  function commentStore(o) {
+    let threads = [], notesLine = [];
+    let loaded = false, failed2 = "", busy2 = false;
+    let lastCompanion = null, lastText = "";
+    const seen2 = /* @__PURE__ */ new Set();
+    let companion = o.href + ".bfb.json";
+    const readCompanion = () => fetchFileText(companion).then(companionStamp, () => "");
+    let turn = 0;
+    const take = (r) => {
+      turn++;
+      if (r.companion) companion = fileHref(r.companion);
+      if (r.stamp !== void 0) lastCompanion = r.stamp;
+      const fresh = r.threads.flatMap((t) => t.comments.filter((c) => !seen2.has(c.id) && c.author.kind === "agent").map((c) => c.author));
+      if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
+      r.threads.forEach((t) => t.comments.forEach((c) => seen2.add(c.id)));
+      threads = r.threads.filter(threadShows);
+      failed2 = "";
+      loaded = true;
+      o.taken();
+    };
+    const unsent = /* @__PURE__ */ new Map();
+    const named2 = (op) => {
+      if (op.op !== "new" && op.op !== "reply") return op;
+      const key = JSON.stringify(op);
+      if (!unsent.has(key)) unsent.set(key, "c-" + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join(""));
+      return { ...op, cid: unsent.get(key) };
+    };
+    return {
+      get threads() {
+        return threads;
+      },
+      /** What the host had to say about the file as a whole, shown above the threads. */
+      get notes() {
+        return notesLine;
+      },
+      get loaded() {
+        return loaded;
+      },
+      get failed() {
+        return failed2;
+      },
+      /** Show it as loading again, before another read. */
+      forget() {
+        loaded = false;
+        failed2 = "";
+      },
+      /** Read the comments. False when there was nowhere to read from, or a change overtook the read. */
+      async load() {
+        const root2 = o.root();
+        if (!root2) {
+          loaded = true;
+          o.draw();
+          return false;
+        }
+        lastText = o.text();
+        const asked = turn;
+        try {
+          const r = await notes.commentsRead(root2, o.rel());
+          if (asked !== turn) return false;
+          take(r);
+          notesLine = r.notes;
+        } catch (e) {
+          lastCompanion = await readCompanion();
+          failed2 = errorText(e, "Reading the comments");
+          loaded = true;
+        }
+        o.draw();
+        return true;
+      },
+      /** Send changes, as the owner; the reply carries the threads after them. Null when nothing was saved. */
+      async write(ops, what) {
+        const root2 = o.root();
+        if (!root2 || busy2) return null;
+        busy2 = true;
+        try {
+          const r = await notes.commentsWrite(root2, o.rel(), ops.map(named2));
+          ops.forEach((op) => unsent.delete(JSON.stringify(op)));
+          take(r);
+          const said2 = r.notes.filter((n) => !notesLine.includes(n) && !n.startsWith("git: "));
+          if (said2.length) o.status(said2.join("; "));
+          lastText = o.text();
+          return r;
+        } catch (e) {
+          o.status(errorText(e, `Saving the ${what.toLowerCase()}`));
+          return null;
+        } finally {
+          busy2 = false;
+          o.draw();
+        }
+      },
+      /** Put a suggested edit into the file: the one comment action that writes the document. The host replaces the
+       *  words and records the decision as one step, and refuses when the file is no longer the one shown here. */
+      async accept(t, comment, refuse2) {
+        const root2 = o.root();
+        if (!root2 || busy2 || !t.comments.find((c) => c.id === comment)?.suggestion || t.place.offset === null) return;
+        if (o.editing?.()) {
+          refuse2("The file is open in the editor. Press Done there, then accept.");
+          return;
+        }
+        const shown3 = o.text();
+        let cur;
+        try {
+          cur = await notes.fileRead(root2, o.rel());
+        } catch (e) {
+          refuse2(errorText(e, "Applying the suggestion"));
+          return;
+        }
+        if (cur.text !== shown3) {
+          refuse2("The file changed on disk since this page loaded it. Reload, then accept again.");
+          return;
+        }
+        if (busy2) return;
+        busy2 = true;
+        try {
+          const start = t.place.offset;
+          const r = await notes.suggestAccept(root2, o.rel(), { thread: t.id, comment, start, end: start + t.place.length, expectMtime: cur.mtime });
+          o.edited?.(r.text);
+          take(r);
+          lastText = o.text();
+          o.status("Suggestion applied; the old text is in the backups");
+        } catch (e) {
+          refuse2(errorText(e, "Applying the suggestion"));
+          return;
+        } finally {
+          busy2 = false;
+        }
+        o.draw();
+      },
+      /** Whether the comments or the file differ from what was last read here. Looks at the file itself, with no host started. */
+      async moved() {
+        return await readCompanion() !== lastCompanion || o.text() !== lastText;
+      },
+      /** Nothing has been read yet, or a change is on its way, so there is nothing to compare. */
+      unsettled: () => !o.root() || lastCompanion === null || busy2
+    };
+  }
+
+  // src/comment-words.ts
+  function selectionTools(p) {
+    const selected = () => {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+      const picked2 = sel.getRangeAt(0);
+      const view = p.view?.();
+      const root2 = view?.contains(picked2.startContainer) ? view : p.page;
+      if (root2 === p.page && (p.page.style.display === "none" || !p.page.contains(picked2.startContainer))) return null;
+      if (root2 === p.page && p.raw?.()) {
+        const span3 = rawSpan(p.page, p.text(), picked2);
+        return span3 ? { span: span3, range: picked2 } : null;
+      }
+      const range = wordsOf2(root2, picked2) ?? picked2;
+      const span2 = sourceSpan(root2, p.text(), range);
+      return span2 ? { span: span2, range } : null;
+    };
+    const pickBar = document.createElement("div");
+    pickBar.className = "fe-cm-pick";
+    pickBar.setAttribute("role", "status");
+    pickBar.hidden = true;
+    pickBar.innerHTML = `${UI_ICON.pickText}<span>Select the new words</span><button type="button" class="btn" data-size="sm" title="Leave it where it is (Esc)">${UI_ICON.close}Cancel</button>`;
+    (document.getElementById("fe") ?? document.body).appendChild(pickBar);
+    pickBar.querySelector("button").addEventListener("click", () => p.cancel());
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.id = "fe-cm-add";
+    addBtn.className = "btn";
+    addBtn.hidden = true;
+    function drawAdd() {
+      addBtn.toggleAttribute("data-picking", p.picking());
+      addBtn.title = p.picking() ? "Put the comment here (\u21B5)" : "Comment on the selection";
+      addBtn.innerHTML = p.picking() ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
+    }
+    drawAdd();
+    (document.getElementById("fe") ?? document.body).appendChild(addBtn);
+    addBtn.addEventListener("pointerdown", (e) => e.preventDefault());
+    addBtn.addEventListener("click", () => p.use());
+    document.addEventListener("keydown", (e) => {
+      if (!p.picking() || e.key !== "Enter" || e.isComposing || e.target.closest?.("textarea, input, button") || !selected()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      p.use();
+    }, { capture: true, signal: p.signal });
+    let selTimer = 0;
+    const placeAdd = () => {
+      clearTimeout(selTimer);
+      selTimer = window.setTimeout(() => {
+        const s = selected();
+        if (!s) {
+          addBtn.hidden = true;
+          return;
+        }
+        const rects = s.range.getClientRects();
+        const r = rects[rects.length - 1] ?? s.range.getBoundingClientRect();
+        const pane = (p.page.contains(s.range.startContainer) ? p.page : p.view()).getBoundingClientRect();
+        if (r.bottom < pane.top || r.top > pane.bottom) {
+          addBtn.hidden = true;
+          return;
+        }
+        addBtn.hidden = false;
+        addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
+        addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
+      }, 120);
+    };
+    document.addEventListener("selectionchange", placeAdd, { signal: p.signal });
+    p.page.addEventListener("scroll", () => {
+      addBtn.hidden = true;
+      placeAdd();
+    }, { passive: true, signal: p.signal });
+    return {
+      selected,
+      hide() {
+        addBtn.hidden = true;
+      },
+      /** Ask for the new words: a strip over the page, and the button says it takes them. */
+      ask() {
+        p.page.classList.add("fe-cm-picking");
+        pickBar.hidden = false;
+        const pg = p.page.getBoundingClientRect();
+        pickBar.style.left = `${pg.left + (pg.width - pickBar.offsetWidth) / 2}px`;
+        pickBar.style.top = `${pg.top + 12}px`;
+        riseIn(pickBar);
+        drawAdd();
+      },
+      stop() {
+        pickBar.hidden = true;
+        p.page.classList.remove("fe-cm-picking");
+        addBtn.hidden = true;
+        drawAdd();
+      },
+      remove() {
+        pickBar.remove();
+        addBtn.remove();
+      }
+    };
+  }
+
+  // src/comment-send.ts
+  async function openSendMenu(btn2, t, o) {
+    const peers = await o.peers.fresh();
+    const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
+    const all2 = [.../* @__PURE__ */ new Set([...named2, ...peers.map((p) => p.alias)])];
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-cm-send";
+    menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
+    (document.getElementById("fe") ?? document.body).append(menu2);
+    const r = btn2.getBoundingClientRect();
+    const layer4 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
+    menu2.addEventListener("click", (e) => {
+      if (e.target.closest("[data-fresh]")) {
+        layer4.close("pick");
+        void newSession(t, o);
+        return;
+      }
+      const to = e.target.closest("[data-to]")?.dataset.to;
+      if (!to) return;
+      layer4.close("pick");
+      const root2 = o.root();
+      if (!root2) return;
+      o.status(`Sending to ${to}\u2026`);
+      notes.sendThread(root2, o.rel(), t.id, to).then(() => o.status(`Sent to ${to}, which wakes it if idle. Its answer appears in this thread.`), (err) => o.status(errorText(err, `Sending to ${to}`)));
+    });
+  }
+  async function newSession(t, o) {
+    const cwd = await notes.projectOf(o.path).catch(() => null) ?? o.path.slice(0, o.path.lastIndexOf("/"));
+    chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "answer", cwd, run: "clo", doc: o.path, thread: t.id } }, (res) => {
+      if (chrome.runtime.lastError || !res?.ok || !res.response?.success) {
+        o.status(`Could not start a session${res?.response?.error ? `: ${res.response.error}` : ""}`);
+        return;
+      }
+      o.status(`Session started in ${cwd.split("/").pop()}`);
+      o.sent([{ op: "sent", thread: t.id, to: "a new session" }]);
+    });
+  }
+
+  // src/ask-yes-no.ts
+  function askYesNo({ title: title2, yes, icon: icon3, note: note2 = "", danger = false, lasting = false }) {
+    return new Promise((resolve) => {
+      const root2 = document.createElement("div");
+      root2.className = "fe-dlg fe-yesno";
+      const more = [note2, lasting ? "This cannot be undone." : ""].filter(Boolean).join(" ");
+      root2.innerHTML = `<div class="fe-dlg-bg scrim"></div>
+      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${more ? ' aria-describedby="fe-yesno-n"' : ""} tabindex="-1">
+        <div class="fe-yesno-head"><span class="fe-dlg-tile" style="--tone:var(${danger ? "--tone-danger" : "--ac"})" aria-hidden="true">${icon3}</span>
+          <div><b id="fe-yesno-t">${esc(title2)}</b>${more ? `<p id="fe-yesno-n">${esc(more)}</p>` : ""}</div></div>
+        <div class="fe-yesno-acts">
+          <button type="button" class="btn" data-a="no">${UI_ICON.close}Cancel</button>
+          <button type="button" class="btn" data-variant="solid"${danger ? ' data-tone="danger"' : ""} data-a="yes">${icon3}${esc(yes)}</button>
+        </div>
+      </div>`;
+      (document.getElementById("fe") ?? document.body).append(root2);
+      let answer2 = false;
+      const layer4 = openLayer(root2, {
+        kind: "dialog",
+        place: "none",
+        backdrop: root2.querySelector(".fe-dlg-bg"),
+        focus: root2.querySelector('[data-a="no"]'),
+        onClose: () => {
+          root2.remove();
+          resolve(answer2);
+        }
+      });
+      root2.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-a]")?.dataset.a;
+        if (!a) return;
+        answer2 = a === "yes";
+        layer4.close("pick");
+      });
+    });
+  }
+
   // src/site-marks-anchor.ts
   var CONTEXT = 32;
   function makeQuote(text2, start, end) {
@@ -16342,21 +16748,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   }
   function mountComments(o) {
     const { signal } = o;
-    const blockSel = () => o.raw?.() ? ".fe-cl" : "[data-sl]";
     const hash = () => signal ? "" : spotOf(location.hash);
-    let threads = [];
-    let notesLine = [];
     let filter = "open";
     let active = "";
-    let loaded = false, failed2 = "";
-    let lastCompanion = null, lastText = "";
     let draft2 = null;
     let editing2 = "";
-    let busy2 = false;
     let dueOpen = "";
     let picking = "";
-    const seen2 = /* @__PURE__ */ new Set();
-    const ranges = /* @__PURE__ */ new Map();
     const typed = /* @__PURE__ */ new Map();
     const roomy = /* @__PURE__ */ new Map();
     const spot = /* @__PURE__ */ new Map();
@@ -16364,6 +16762,31 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const i3 = spot.get(t.id), p = t.place;
       return i3 !== void 0 && p.state === "ambiguous" && p.places?.[i3] !== void 0 ? { ...p, offset: p.places[i3] } : p;
     };
+    const store6 = commentStore({
+      href: o.href,
+      root: o.root,
+      rel: o.rel,
+      text: o.text,
+      status: o.status,
+      editing: o.editing,
+      edited: o.edited,
+      taken: () => restoreTyped(),
+      draw: () => {
+        paint3();
+        redraw();
+        o.changed();
+      }
+    });
+    const openFromPage = (id) => {
+      o.reveal();
+      focusThread(id, false);
+      o.changed();
+    };
+    const marks = pageMarks({ page: o.page, text: o.text, signal, raw: o.raw, threads: () => store6.threads, placeOf: placeOf3, active: () => active, open: openFromPage });
+    const words5 = selectionTools({ page: o.page, text: o.text, signal, view: o.view, raw: o.raw, picking: () => !!picking, use: () => useSelection(), cancel: () => {
+      stopPick();
+      paint3();
+    } });
     let linked = hash().startsWith("#c=") ? decodeURIComponent(hash().slice(3)) : "";
     let fromLens = hash() === "#comments";
     if (fromLens) setTimeout(() => o.reveal(), 0);
@@ -16381,134 +16804,34 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const said2 = (src) => link ? readable(src) || src : visibleOf(src) || src;
     const placeOp = (p) => p.whole ? { whole: true } : { ...p.start >= 0 ? { start: p.start, end: p.end } : {}, ...p.spot ? { spot: p.spot } : {} };
     const peers = agentPeers();
-    const complete = wireCompletion(o.box, () => threads, peers);
+    const complete = wireCompletion(o.box, () => store6.threads, peers);
     const sending = { path: o.path, root: o.root, rel: o.rel, peers, status: o.status, sent: (ops) => void write3(ops, "Send") };
-    let companion = o.href + ".bfb.json";
-    const readCompanion = () => fetchFileText(companion).then(companionStamp, () => "");
-    let turn = 0;
-    const take = (r) => {
-      turn++;
-      if (r.companion) companion = fileHref(r.companion);
-      if (r.stamp !== void 0) lastCompanion = r.stamp;
-      const fresh = r.threads.flatMap((t) => t.comments.filter((c) => !seen2.has(c.id) && c.author.kind === "agent").map((c) => c.author));
-      if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
-      r.threads.forEach((t) => t.comments.forEach((c) => seen2.add(c.id)));
-      threads = r.threads.filter(threadShows);
-      failed2 = "";
-      loaded = true;
-      restoreTyped();
-    };
     const load2 = async () => {
-      const root2 = o.root();
-      if (!root2) {
-        loaded = true;
-        paint3();
-        return;
-      }
-      lastText = o.text();
-      const asked = turn;
-      try {
-        const r = await notes.commentsRead(root2, o.rel());
-        if (asked !== turn) return;
-        take(r);
-        notesLine = r.notes;
-      } catch (e) {
-        lastCompanion = await readCompanion();
-        failed2 = errorText(e, "Reading the comments");
-        loaded = true;
-      }
-      paint3();
-      redraw();
-      o.changed();
-      const hit = linked && threads.find((t) => t.id.startsWith(linked));
+      if (!await store6.load()) return;
+      const hit = linked && store6.threads.find((t) => t.id.startsWith(linked));
       if (hit) {
         linked = "";
         o.reveal();
         focusThread(hit.id);
       }
-      const first = fromLens && (threads.find((t) => t.status !== "done" && t.place.offset !== null) ?? threads.find((t) => t.status !== "done"));
+      const first = fromLens && (store6.threads.find((t) => t.status !== "done" && t.place.offset !== null) ?? store6.threads.find((t) => t.status !== "done"));
       if (first) {
         fromLens = false;
         focusThread(first.id);
       }
     };
-    const unsent = /* @__PURE__ */ new Map();
-    const named2 = (op) => {
-      if (op.op !== "new" && op.op !== "reply") return op;
-      const key = JSON.stringify(op);
-      if (!unsent.has(key)) unsent.set(key, "c-" + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join(""));
-      return { ...op, cid: unsent.get(key) };
-    };
-    const write3 = async (ops, what) => {
-      const root2 = o.root();
-      if (!root2 || busy2) return null;
-      busy2 = true;
-      try {
-        const r = await notes.commentsWrite(root2, o.rel(), ops.map(named2));
-        ops.forEach((op) => unsent.delete(JSON.stringify(op)));
-        take(r);
-        const said3 = r.notes.filter((n) => !notesLine.includes(n) && !n.startsWith("git: "));
-        if (said3.length) o.status(said3.join("; "));
-        lastText = o.text();
-        return r;
-      } catch (e) {
-        o.status(errorText(e, `Saving the ${what.toLowerCase()}`));
-        return null;
-      } finally {
-        busy2 = false;
-        paint3();
-        redraw();
-        o.changed();
-      }
-    };
+    const write3 = store6.write;
     let sugMsg = null;
-    const sugSay = (commentId, text2) => {
-      sugMsg = { id: commentId, text: text2 };
-      o.status(text2);
-      paint3();
-    };
-    const accept = async (t, commentId) => {
-      const root2 = o.root();
-      const c = t.comments.find((x2) => x2.id === commentId);
-      if (!root2 || busy2 || !c?.suggestion || t.place.offset === null) return;
+    const accept = (t, comment) => {
       sugMsg = null;
-      if (o.editing?.()) {
-        sugSay(commentId, "The file is open in the editor. Press Done there, then accept.");
-        return;
-      }
-      const shown3 = o.text();
-      let cur;
-      try {
-        cur = await notes.fileRead(root2, o.rel());
-      } catch (e) {
-        sugSay(commentId, errorText(e, "Applying the suggestion"));
-        return;
-      }
-      if (cur.text !== shown3) {
-        sugSay(commentId, "The file changed on disk since this page loaded it. Reload, then accept again.");
-        return;
-      }
-      const start = t.place.offset, end = start + t.place.length;
-      if (busy2) return;
-      busy2 = true;
-      try {
-        const r = await notes.suggestAccept(root2, o.rel(), { thread: t.id, comment: commentId, start, end, expectMtime: cur.mtime });
-        o.edited?.(r.text);
-        take(r);
-        lastText = o.text();
-        o.status("Suggestion applied; the old text is in the backups");
-      } catch (e) {
-        sugSay(commentId, errorText(e, "Applying the suggestion"));
-        return;
-      } finally {
-        busy2 = false;
-      }
-      paint3();
-      redraw();
-      o.changed();
+      return store6.accept(t, comment, (text2) => {
+        sugMsg = { id: comment, text: text2 };
+        o.status(text2);
+        paint3();
+      });
     };
-    const visible2 = () => threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
-    const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
+    const visible2 = () => store6.threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
+    const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing2 === id.slice(5) : true;
     const paint3 = () => {
       const ae = document.activeElement;
@@ -16526,12 +16849,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         o.box.innerHTML = emptyHtml("empty", "Comments are saved beside this file", { icon: UI_ICON.lock, actions: [{ a: "allow", label: "Allow this folder", title: "Let comments be written in this folder" }] });
         return;
       }
-      if (!loaded) {
+      if (!store6.loaded) {
         o.box.innerHTML = emptyHtml("loading", "Loading comments\u2026");
         return;
       }
-      if (failed2) {
-        o.box.innerHTML = emptyHtml("failed", "Comments could not be read", { icon: UI_ICON.info, hint: failed2, actions: [{ a: "retry", label: "Try again", title: "Read the comments again" }] });
+      if (store6.failed) {
+        o.box.innerHTML = emptyHtml("failed", "Comments could not be read", { icon: UI_ICON.info, hint: store6.failed, actions: [{ a: "retry", label: "Try again", title: "Read the comments again" }] });
         return;
       }
       const v = { active, editing: editing2, dueOpen, picking, draft: draft2, refused: sugMsg, typed, roomy, text: o.text, said: said2, placeOf: placeOf3, onPage: (id) => link?.state(id) ?? "unknown" };
@@ -16541,8 +16864,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ["Moved", list4.filter((t) => t.place.state === "moved")],
         ["Words gone", list4.filter((t) => t.place.state === "detached")]
       ];
-      const done = filter === "open" ? threads.filter((t) => t.status === "done") : [];
-      const count3 = (f) => threads.filter((t) => f === "all" ? true : f === "done" ? t.status === "done" : f === "me" ? forOwner(t) : t.status !== "done").length;
+      const done = filter === "open" ? store6.threads.filter((t) => t.status === "done") : [];
+      const count3 = (f) => store6.threads.filter((t) => f === "all" ? true : f === "done" ? t.status === "done" : f === "me" ? forOwner(t) : t.status !== "done").length;
       o.box.innerHTML = `
       <div class="fe-cm-top">
         <div class="fe-cm-filters" role="tablist">${FILTERS.map((f) => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === filter ? "on" : ""}" aria-selected="${f.id === filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count3(f.id) || ""}</span></button>`).join("")}</div>
@@ -16551,7 +16874,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       </div>
       <div class="fe-cm-list">
         ${draftHtml(v)}
-        ${notesLine.map((n) => `<p class="fe-cm-note">${esc(n)}</p>`).join("")}
+        ${store6.notes.map((n) => `<p class="fe-cm-note">${esc(n)}</p>`).join("")}
         ${list4.length || draft2 ? "" : noneHtml()}
         ${groups.filter(([, ts]) => ts.length).map(([name2, ts]) => `${name2 ? `<h4 class="sect fe-cm-group" data-level="group">${name2} <span>${ts.length}</span></h4>` : ""}${ts.map((t) => threadHtml(t, v)).join("")}`).join("")}
         ${done.length ? `<details class="fe-cm-done"${done.some((t) => t.id === active) ? " open" : ""}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map((t) => threadHtml(t, v)).join("")}</details>` : ""}
@@ -16567,74 +16890,19 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
       }
     };
-    const lineOf2 = (text2, off) => {
-      let n = 1;
-      for (let p = text2.indexOf("\n"); p !== -1 && p < off; p = text2.indexOf("\n", p + 1)) n++;
-      return n;
-    };
-    const rangeOfSpan = (offset, length) => {
-      const text2 = o.text();
-      if (o.raw?.()) return rawRange(o.page, text2, offset, offset + length);
-      const src = text2.slice(offset, offset + length);
-      const line2 = lineOf2(text2, offset);
-      return rangeFor(o.page, line2, line2 + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text: text2, start: offset });
-    };
-    const reg = CSS.highlights;
-    const H = window.Highlight;
     const redraw = () => {
-      if (link) {
-        link.draw(threads.map((t) => ({ t: { ...t, place: placeOf3(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
-        return;
-      }
-      ranges.clear();
-      o.page.querySelectorAll("[data-cm]").forEach((b) => b.removeAttribute("data-cm"));
-      const all2 = [], closed = [];
-      for (const t of threads) {
-        const p = placeOf3(t);
-        if (p.offset === null || p.line === null) continue;
-        const r = rangeOfSpan(p.offset, p.length);
-        if (!r) continue;
-        ranges.set(t.id, r);
-        if (t.status === "done") {
-          closed.push(r);
-          continue;
-        }
-        all2.push(r);
-        const block = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest(blockSel());
-        if (block) block.dataset.cm = String(Number(block.dataset.cm || 0) + 1);
-      }
-      if (reg && H) {
-        reg.set("bfb-cm", new H(...all2));
-        reg.set("bfb-cm-done", new H(...closed));
-        const on = draft2 ? rangeOfSpan(draft2.start, draft2.end - draft2.start) : ranges.get(active);
-        if (on) reg.set("bfb-cm-on", new H(on));
-        else reg.delete("bfb-cm-on");
-        reg.delete("bfb-cm-hover");
-        hovered = "";
-      }
+      if (link) link.draw(store6.threads.map((t) => ({ t: { ...t, place: placeOf3(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
+      else marks.draw(draft2);
     };
     const showPlace = (t) => {
-      if (link) {
-        if (t) link.reveal(t.id);
-        return;
-      }
-      const r = t && ranges.get(t.id);
-      const block = !r && t?.place.near !== void 0 ? rangeOfSpan(t.place.near, 1) : null;
-      const to = r ?? block;
-      if (!to) return;
-      revealInTab(to.startContainer);
-      const box3 = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
-      if (box3.top < pg.top + 40 || box3.bottom > pg.bottom - 40) {
-        o.page.scrollBy({ top: box3.top - pg.top - pg.height / 3, behavior: glide() });
-      }
-      const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest(blockSel());
-      if (el3) pulse(el3);
+      if (!link) marks.goTo(t);
+      else if (t) link.reveal(t.id);
     };
     const glide = () => reduced() ? "auto" : "smooth";
     const focusThread = (id, scroll = true) => {
       const opening = id !== active;
       if (opening) stopPick();
-      hidePeek();
+      marks.hidePeek();
       const cardOf = () => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
       const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
       active = id;
@@ -16658,25 +16926,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (opening) void grown.then(() => {
         if (active === id) replyInView(glide());
       });
-      const t = threads.find((x2) => x2.id === id);
+      const t = store6.threads.find((x2) => x2.id === id);
       if (scroll) showPlace(t);
       if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
       if (o.editing?.()) o.box.querySelector(".fe-cm-th.on textarea[data-for]")?.focus({ preventScroll: true });
-    };
-    const selected = () => {
-      const sel = window.getSelection();
-      if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
-      const picked2 = sel.getRangeAt(0);
-      const view = o.view?.();
-      const root2 = view?.contains(picked2.startContainer) ? view : o.page;
-      if (root2 === o.page && (o.page.style.display === "none" || !o.page.contains(picked2.startContainer))) return null;
-      if (root2 === o.page && o.raw?.()) {
-        const span3 = rawSpan(o.page, o.text(), picked2);
-        return span3 ? { span: span3, range: picked2 } : null;
-      }
-      const range = wordsOf2(root2, picked2) ?? picked2;
-      const span2 = sourceSpan(root2, o.text(), range);
-      return span2 ? { span: span2, range } : null;
     };
     let held3 = null;
     o.page.addEventListener("pointerdown", () => {
@@ -16719,7 +16972,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const startDraft = async (span2) => {
       if (!o.root()) {
         if (!await o.allow()) return;
-        loaded = false;
+        store6.forget();
         void load2();
       }
       if (!draft2 || spanKey(draft2) !== spanKey(span2)) {
@@ -16732,7 +16985,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       active = "";
       stopPick();
       window.getSelection()?.removeAllRanges();
-      addBtn.hidden = true;
+      words5.hide();
       o.reveal();
       paint3();
       redraw();
@@ -16776,7 +17029,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } else paint3();
     };
     const reply = async (id, close = false) => {
-      const t = threads.find((x2) => x2.id === id);
+      const t = store6.threads.find((x2) => x2.id === id);
       if (!t) return;
       const ta = o.box.querySelector(`textarea[data-for="${CSS.escape(id)}"]`);
       const text2 = (ta?.value ?? "").trim();
@@ -16790,7 +17043,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (ta) ta.value = "";
       typed.delete(id);
-      const seen3 = new Set(t.comments.map((c) => c.id));
+      const seen2 = new Set(t.comments.map((c) => c.id));
       const leaving = close && wasOpen && (filter === "open" || filter === "me") ? o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`) : null;
       if (leaving) await collapseOut(leaving);
       if (!await write3(ops, "Reply")) {
@@ -16798,7 +17051,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         paint3();
         return;
       }
-      const fresh = threads.find((x2) => x2.id === id)?.comments.filter((c) => !seen3.has(c.id)) ?? [];
+      const fresh = store6.threads.find((x2) => x2.id === id)?.comments.filter((c) => !seen2.has(c.id)) ?? [];
       for (const c of fresh) {
         const el3 = o.box.querySelector(`.fe-cm-c[data-c="${CSS.escape(c.id)}"]`);
         if (el3) riseIn(el3);
@@ -16809,7 +17062,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         redraw();
         o.box.querySelector(".fe-cm-list > .fe-cm-th, .fe-cm-done > summary")?.focus({ preventScroll: true });
         o.toast?.("Marked done", 6e3, { label: "Undo", run: () => {
-          if (threads.find((x2) => x2.id === id)?.status !== "done") {
+          if (store6.threads.find((x2) => x2.id === id)?.status !== "done") {
             focusThread(id);
             return;
           }
@@ -16862,42 +17115,19 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } catch {
       }
     };
-    const pickBar = document.createElement("div");
-    pickBar.className = "fe-cm-pick";
-    pickBar.setAttribute("role", "status");
-    pickBar.hidden = true;
-    pickBar.innerHTML = `${UI_ICON.pickText}<span>Select the new words</span><button type="button" class="btn" data-size="sm" title="Leave it where it is (Esc)">${UI_ICON.close}Cancel</button>`;
-    (document.getElementById("fe") ?? document.body).appendChild(pickBar);
     const stopPick = () => {
       if (!picking) return;
       picking = "";
-      pickBar.hidden = true;
       link?.stop();
-      o.page.classList.remove("fe-cm-picking");
-      addBtn.hidden = true;
-      drawAdd();
+      words5.stop();
     };
-    pickBar.querySelector("button").addEventListener("click", () => {
-      stopPick();
-      paint3();
-    });
     const startPick = (what) => {
       picking = what;
       held3 = null;
-      if (link) {
-        paint3();
-        link.take();
-        return;
-      }
-      o.page.classList.add("fe-cm-picking");
-      pickBar.hidden = false;
-      const pg = o.page.getBoundingClientRect();
-      pickBar.style.left = `${pg.left + (pg.width - pickBar.offsetWidth) / 2}px`;
-      pickBar.style.top = `${pg.top + 12}px`;
-      riseIn(pickBar);
-      drawAdd();
+      if (!link) words5.ask();
       paint3();
-      o.page.focus({ preventScroll: true });
+      if (link) link.take();
+      else o.page.focus({ preventScroll: true });
     };
     const putOn = async (what, span2) => {
       held3 = null;
@@ -16911,7 +17141,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         focusDraft();
         return;
       }
-      const had = threads.find((x2) => x2.id === what), was = had?.place, spotWas = had?.anchor.spot;
+      const had = store6.threads.find((x2) => x2.id === what), was = had?.place, spotWas = had?.anchor.spot;
       spot.delete(what);
       if (!await write3([{ op: "attach", thread: what, ...placeOp(span2) }], "place")) return;
       focusThread(what);
@@ -16933,7 +17163,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         paint3();
         return;
       }
-      const span2 = held3 ?? selected()?.span;
+      const span2 = held3 ?? words5.selected()?.span;
       if (span2) void putOn(what, span2);
       else startPick(what);
     };
@@ -16945,60 +17175,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       redraw();
       showPlace(t);
     };
-    const addBtn = document.createElement("button");
-    addBtn.type = "button";
-    addBtn.id = "fe-cm-add";
-    addBtn.className = "btn";
-    addBtn.hidden = true;
-    function drawAdd() {
-      addBtn.toggleAttribute("data-picking", !!picking);
-      addBtn.title = picking ? "Put the comment here (\u21B5)" : "Comment on the selection";
-      addBtn.innerHTML = picking ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
-    }
-    drawAdd();
-    (document.getElementById("fe") ?? document.body).appendChild(addBtn);
-    addBtn.addEventListener("pointerdown", (e) => e.preventDefault());
     const useSelection = () => {
-      const s = selected();
+      const s = words5.selected();
       if (!s) return;
       if (picking) void putOn(picking, s.span);
       else void startDraft(s.span);
     };
-    addBtn.addEventListener("click", useSelection);
-    document.addEventListener("keydown", (e) => {
-      if (!picking || e.key !== "Enter" || e.isComposing || e.target.closest?.("textarea, input, button") || !selected()) return;
-      e.preventDefault();
-      e.stopPropagation();
-      useSelection();
-    }, { capture: true, signal });
-    let selTimer = 0;
-    const placeAdd = () => {
-      clearTimeout(selTimer);
-      selTimer = window.setTimeout(() => {
-        const s = selected();
-        if (!s) {
-          addBtn.hidden = true;
-          return;
-        }
-        const rects = s.range.getClientRects();
-        const r = rects[rects.length - 1] ?? s.range.getBoundingClientRect();
-        const pane = (o.page.contains(s.range.startContainer) ? o.page : o.view()).getBoundingClientRect();
-        if (r.bottom < pane.top || r.top > pane.bottom) {
-          addBtn.hidden = true;
-          return;
-        }
-        addBtn.hidden = false;
-        addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
-        addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
-      }, 120);
-    };
-    document.addEventListener("selectionchange", placeAdd, { signal });
-    o.page.addEventListener("scroll", () => {
-      addBtn.hidden = true;
-      placeAdd();
-    }, { passive: true, signal });
     o.box.addEventListener("pointerdown", (e) => {
-      const s = selected();
+      const s = words5.selected();
       if (s) held3 = s.span;
     });
     o.box.addEventListener("keydown", (e) => {
@@ -17081,15 +17265,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const a = act4?.dataset.a;
       if (a === "allow") {
         if (await o.allow()) {
-          loaded = false;
+          store6.forget();
           paint3();
           void load2();
         }
         return;
       }
       if (a === "retry") {
-        failed2 = "";
-        loaded = false;
+        store6.forget();
         paint3();
         void load2();
         return;
@@ -17123,7 +17306,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (a && active) {
         const v = act4.dataset.v ?? "";
-        const t = threads.find((x2) => x2.id === active);
+        const t = store6.threads.find((x2) => x2.id === active);
         if (a === "reply") {
           void reply(active);
           return;
@@ -17197,115 +17380,17 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const th = el3.closest(".fe-cm-th[data-id]");
       if (th && th.dataset.id !== active) focusThread(th.dataset.id);
     });
-    const threadAt = (x2, y) => {
-      const pos = document.caretRangeFromPoint?.(x2, y);
-      if (!pos) return "";
-      for (const [id, r] of [...ranges].sort(([a], [b]) => Number(isDone(a)) - Number(isDone(b)))) {
-        try {
-          if (r.isPointInRange(pos.startContainer, pos.startOffset)) return id;
-        } catch {
-        }
-      }
-      return "";
-    };
-    const isDone = (id) => threads.find((t) => t.id === id)?.status === "done";
-    const PEEK_MS = 3e3;
-    const peekEl = document.createElement("div");
-    peekEl.className = "fe-cm-peek";
-    peekEl.setAttribute("role", "tooltip");
-    peekEl.hidden = true;
-    (o.page.closest("#fe") ?? document.body).appendChild(peekEl);
-    let peekTimer = 0, peekGrace = 0;
-    const hidePeek = () => {
-      clearTimeout(peekTimer);
-      clearTimeout(peekGrace);
-      peekTimer = 0;
-      peekEl.hidden = true;
-      delete peekEl.dataset.id;
-    };
-    const showPeek = (id) => {
-      const t = threads.find((x2) => x2.id === id), r = ranges.get(id);
-      if (!t || !r || id === active) return;
-      const first = t.comments.find((c) => !c.deleted);
-      if (!first) return;
-      const more = t.comments.filter((c) => !c.deleted).length - 1;
-      peekEl.innerHTML = `<div class="fe-cm-who"><b class="${first.author.kind}">${first.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(first.author))}</b><time>${esc(ago(first.created))}</time></div><div class="fe-cm-peek-tx">${esc((first.text || "").slice(0, 220))}${(first.text || "").length > 220 ? "\u2026" : ""}</div>` + (more > 0 ? `<div class="fe-cm-peek-more">${more} more repl${more === 1 ? "y" : "ies"}</div>` : "");
-      peekEl.dataset.id = id;
-      peekEl.hidden = false;
-      const at2 = r.getClientRects()[0] ?? r.getBoundingClientRect();
-      const w = peekEl.offsetWidth, hgt = peekEl.offsetHeight;
-      const left = Math.min(Math.max(8, at2.left), innerWidth - w - 8);
-      const top2 = at2.top - hgt - 8 >= 8 ? at2.top - hgt - 8 : at2.bottom + 8;
-      peekEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
-    };
-    const leaveSoon = () => {
-      clearTimeout(peekGrace);
-      peekGrace = window.setTimeout(() => {
-        if (!peekEl.matches(":hover")) hidePeek();
-      }, 250);
-    };
-    peekEl.addEventListener("click", () => {
-      const id = peekEl.dataset.id;
-      hidePeek();
-      if (id) {
-        o.reveal();
-        focusThread(id, false);
-        o.changed();
-      }
-    });
-    peekEl.addEventListener("mouseenter", () => clearTimeout(peekGrace));
-    peekEl.addEventListener("mouseleave", leaveSoon);
-    o.page.addEventListener("scroll", hidePeek, { passive: true, signal });
-    let hovered = "", hoverFrame = 0;
-    let pt = null;
-    o.page.addEventListener("mousemove", (e) => {
-      pt = { x: e.clientX, y: e.clientY };
-      if (hoverFrame || !ranges.size) return;
-      hoverFrame = requestAnimationFrame(() => {
-        hoverFrame = 0;
-        const id = threadAt(e.clientX, e.clientY);
-        if (id === hovered || !reg || !H) return;
-        hovered = id;
-        const r = id && id !== active ? ranges.get(id) : void 0;
-        if (r) reg.set("bfb-cm-hover", new H(r));
-        o.page.classList.toggle("fe-cm-pointing", !!r);
-        clearTimeout(peekTimer);
-        if (r) {
-          clearTimeout(peekGrace);
-          if (peekEl.dataset.id !== id) {
-            peekEl.hidden = true;
-            peekTimer = window.setTimeout(() => {
-              if (pt && threadAt(pt.x, pt.y) === id) showPeek(id);
-            }, PEEK_MS);
-          }
-        } else if (!peekEl.hidden) leaveSoon();
-      });
-    }, { signal });
-    o.page.addEventListener("mouseleave", () => {
-      hovered = "";
-      pt = null;
-      o.page.classList.remove("fe-cm-pointing");
-      clearTimeout(peekTimer);
-      if (!peekEl.hidden) leaveSoon();
-    }, { signal });
     o.page.addEventListener("click", (e) => {
       const me = e;
-      const block = me.target.closest("[data-cm]");
-      if (block && (me.clientX > block.getBoundingClientRect().right - 4 || me.target.closest(".fe-cl-n"))) {
-        const id2 = [...ranges].find(([k, r]) => !isDone(k) && block.contains(r.startContainer))?.[0];
-        if (id2) {
-          o.reveal();
-          focusThread(id2, false);
-          o.changed();
-          return;
-        }
+      const counted = marks.countAt(me);
+      if (counted) {
+        openFromPage(counted);
+        return;
       }
       if (picking || window.getSelection()?.toString()) return;
-      const id = threadAt(me.clientX, me.clientY);
+      const id = marks.at(me.clientX, me.clientY);
       if (id) {
-        o.reveal();
-        focusThread(id, false);
-        o.changed();
+        openFromPage(id);
         return;
       }
       if (!active && !draft2 || me.target.closest("a, button, summary, input")) return;
@@ -17320,11 +17405,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         link.keepPlace();
         await o.reread();
       }
-      const comp = await readCompanion();
-      if (!live3() || comp === lastCompanion && o.text() === lastText) return;
-      await load2();
-    }, { pause: () => !o.root() || lastCompanion === null || busy2 });
-    const placed = () => threads.filter((t) => t.status !== "done" && (t.place.offset !== null || t.place.state === "page"));
+      if (await store6.moved() && live3()) await load2();
+    }, { pause: store6.unsettled });
+    const placed = () => store6.threads.filter((t) => t.status !== "done" && (t.place.offset !== null || t.place.state === "page"));
     const step2 = (dir2) => {
       const list4 = placed();
       if (!list4.length) return;
@@ -17333,12 +17416,6 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.reveal();
       focusThread(next.id);
       o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(next.id)}"]`)?.focus({ preventScroll: true });
-    };
-    const readingBlock = () => {
-      const at2 = document.activeElement?.closest(blockSel());
-      if (at2 && o.page.contains(at2)) return at2;
-      const top2 = o.page.getBoundingClientRect().top + 8;
-      return [...o.page.querySelectorAll(blockSel())].find((b) => !b.querySelector(blockSel()) && b.getBoundingClientRect().bottom > top2 && b.textContent.trim()) ?? null;
     };
     const act3 = (a) => {
       if (a === "panel") {
@@ -17362,7 +17439,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         step2(a === "next" ? 1 : -1);
         return placed().length > 0;
       }
-      const open2 = threads.find((x2) => x2.id === active);
+      const open2 = store6.threads.find((x2) => x2.id === active);
       if (a === "attach" && draft2) {
         changeWords2();
         return true;
@@ -17402,11 +17479,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "comment") {
-        if (selected()) {
+        if (words5.selected()) {
           useSelection();
           return true;
         }
-        const block = readingBlock();
+        const block = marks.readingBlock();
         if (!block) return false;
         const r = document.createRange();
         r.selectNodeContents(block);
@@ -17418,7 +17495,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         void startDraft(span2);
         return true;
       }
-      if (!active || !threads.some((t) => t.id === active && t.status !== "done")) {
+      if (!active || !store6.threads.some((t) => t.id === active && t.status !== "done")) {
         if (!placed().length) {
           o.status("No open comments to reply to");
           return true;
@@ -17439,11 +17516,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       };
       const hands = {
         comment: onPlace,
-        open: (id) => {
-          o.reveal();
-          focusThread(id, false);
-          o.changed();
-        },
+        open: openFromPage,
         // The page says it stopped just before it says where; only a stop with nothing after it is a change of mind.
         picking: (on) => {
           if (!on && picking) {
@@ -17463,20 +17536,21 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       stow();
       unwatch();
       link?.close();
-      [pickBar, addBtn, peekEl].forEach((e) => e.remove());
+      words5.remove();
+      marks.remove();
     }, { once: true });
     paint3();
     void load2();
     return {
       act: act3,
       redraw,
-      open: () => threads.filter((t) => t.status !== "done").length,
+      open: () => store6.threads.filter((t) => t.status !== "done").length,
       fromSelection: () => {
         if (link) {
           link.take();
           return true;
         }
-        const s = selected();
+        const s = words5.selected();
         if (s) void startDraft(s.span);
         return !!s;
       },
