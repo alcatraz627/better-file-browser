@@ -1,7 +1,8 @@
 # Saved places: one sidebar model instead of Bookmarks + My Places
 
 **Historical proposal, resolved.** Saved replaced Bookmarks and My Places.
-The sections below describe the 2026-09-15 decision point. See
+The sections below describe the 2026-09-15 decision point, and their line
+numbers point at the code of that day. See
 [the README](../README.md#sidebar) for current behavior.
 
 ## What exists today

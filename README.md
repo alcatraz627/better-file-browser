@@ -264,7 +264,8 @@ better-file-browser/
 │   ├── listing-search/-tree/-select/-order.ts  finding in and below a folder, the Tree view, what is selected, sorting and grouping
 │   ├── listing-address/-columns/-panels.ts, name-match.ts  the address after #, column widths, the fold-open panels, which names a filter lets through
 │   ├── listing-input.ts        pointer and keyboard for the listing: click model, hover tip, context menu, keydown router
-│   ├── listing-menu.ts, row-tip.ts  the right-click menu of files and folders; the card shown over a row
+│   ├── file-menu.ts, listing-menu.ts  the right-click menu: its rows and their order; opening it and what each row does
+│   ├── row-tip.ts              the card shown over a row
 │   ├── sidebar.ts              the Saved list, the Notes list, and the bookmark gestures shared by rows, crumbs, dropdown
 │   ├── lens-rail.ts, saved-list.ts  the row of lens icons; the Saved list and its rows
 │   ├── note-rows/-acts/-menu/-drag/-trash.ts  the Notes list: its rows, what a note can do, the right-click menu, ordering by hand, the deleted view
@@ -284,7 +285,7 @@ better-file-browser/
 │   ├── file-view.ts            one file drawn in a panel: the preview and the chat window both use it
 │   ├── preview-files.ts        the folder's files beside the preview; frame-keys.ts passes keys on from inside a page
 │   ├── peek-window.ts          a file kept in a window over the page, or opened inside it under the line that names it
-│   ├── strip.ts · strip-drag.ts · strip-wheel.ts · recent-menu.ts   the tab strip: its tabs, pointer drag, the wheel, the Recent pages menu
+│   ├── strip-drag.ts · strip-wheel.ts · recent-menu.ts   the tab strip's pointer drag, the wheel, the Recent pages menu
 │   ├── symbols.ts · module-paths.ts · code-nav.ts   names in code: what defines them, which file an import is, the card
 │   ├── diff-model.ts · diff-view.ts   .diff and .patch files
 │   ├── ask-*.ts                the chat: its panel, list, window, history, quoting, attached files and the line saying what it is doing
@@ -329,16 +330,31 @@ better-file-browser/
     ├── print_pdf.py            Prints an exported page to PDF with an unseen Chrome
     ├── page_picture.py         The same page as one tall PNG
     ├── doc_maker.py            Exports a Markdown file with no page open, for zbfb export
+    ├── ask_jobs.py             Ask for the phone: answers outlive the page that asked
+    ├── chat_files.py           Pictures and files pasted or dropped into the chat, kept for the model to read
+    ├── find_files.py           Search of file names and text, in a folder or the whole home folder
+    ├── file_peek.py            A look inside archives and files bfb has no reader for
+    ├── office.py               Office files as rows or pages
+    ├── file_trash.py           Files and folders into the Trash, and back
+    ├── lately.py               Documents written lately in a project, for Home
     ├── net_disks.py            Network disks in Places: finding, joining, remembering
     ├── terminal_asks.py        Answers from zbfb ask, on their way into the chat history
     ├── ai_config.py            The shared AI settings: models in use, default, prompts; zbfb ai
     ├── notes_host.py           Native host: reads and writes notes in one folder
+    ├── notefmt.py              The notes format: reading and writing one note
+    ├── note_lists.py           The lists kept as notes: sessions to resume, bfb feedback
+    ├── notes_lock.py           One writer at a time in the notes repo
+    ├── docs_store.py           The .bfb.json file beside a document, where its comments are kept
+    ├── comments.py             Where a comment sits in a document, and what its text says
+    ├── page_spots.py           Comments on web pages: the spot, and a picture of it
     ├── hear.py                 Speech into words, through `lm hear` on this Mac
     ├── dp_captures.py          Recordings, files and words given on a decision page, kept in its folder
     ├── protocol.json           Every request the notes host answers, checked on both sides
     ├── web_server.py           bfb on a phone: this Mac's folders over the tailnet
+    ├── phone_places.py         What the notes host and the phone server agree on: folders, settings, the port
     ├── bfb_docs.py             bfb-docs: comments on files, from a terminal
     ├── zbfb                    one command for everything bfb does in a terminal
+    ├── zbfb_tools.py           zbfb's verbs that do what a page does: find, ask, export, save a place
     ├── test_*.py               One test per host and tool (python3 native/test_notes_host.py)
     ├── install.sh              Registers the three hosts with Chrome
     └── com.better_file_browser.{ghostty,llm,notes}.json  Host manifest templates
