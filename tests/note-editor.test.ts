@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { closePreview, initPreview, isPreviewOpen } from '../src/preview';
+import { closePreview, initPreview, isPreviewOpen, openPreview } from '../src/preview';
 import { discardEditor, openNote, settleNote } from '../src/note-editor';
 import { notes, NotesError } from '../src/notes';
+import type { Entry } from '../src/types';
 
 describe('a note left while its work is still under way', () => {
   let disk: Record<string, { text: string; mtime: number }>;
@@ -17,7 +18,7 @@ describe('a note left while its work is still under way', () => {
     disk = { 'a.md': { text: 'A words', mtime: 1 }, 'b.md': { text: 'B words', mtime: 1 } };
     vi.spyOn(notes, 'read').mockImplementation(async (root, rel) => doc(rel));
     vi.spyOn(notes, 'write').mockImplementation(async (root, rel, text, at) => { expect(at).toBe(disk[rel].mtime); disk[rel] = { text, mtime: at! + 1 }; return { rel, mtime: at! + 1 }; });
-    initPreview({ fe: document.getElementById('fe')!, toast: () => {} } as unknown as Parameters<typeof initPreview>[0]);
+    initPreview({ fe: document.getElementById('fe')!, toast: () => {}, iconRules: () => null } as unknown as Parameters<typeof initPreview>[0]);
   });
   afterEach(() => { discardEditor(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -114,5 +115,100 @@ describe('a note left while its work is still under way', () => {
     vi.mocked(notes.write).mockRejectedValueOnce(new NotesError('notes_missing', 'x'));
     type('only here'); await settleNote();
     expect([ta().value, !!document.getElementById('fe-ed-resave'), !!document.getElementById('fe-ed-drop')]).toEqual(['only here', true, true]);
+  });
+
+  // What the README promises: "A 1.5-second pause saves automatically", "⌘S saves immediately".
+  describe('while it is open', () => {
+    const file = { name: 'f.zip', href: 'file:///x/f.zip', isDir: false, isParent: false, isHidden: false, rawBytes: 1, dateMs: NaN, dateStr: '' } as Entry;
+    const press = (key: string, o: KeyboardEventInit = {}) => ta().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o }));
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    const clash = () => !!document.getElementById('fe-ed-conflict');
+    const refuse = (code: string) => new NotesError(code as never, 'x');
+    let copied: string[];
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(notes, 'fileStat').mockImplementation(async (root, rel) => ({ mtime: disk[rel].mtime }) as never);
+      copied = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copied.push(t); } } });
+    });
+    afterEach(() => { discardEditor(); vi.useRealTimers(); });
+
+    it('a pause saves by itself, ⌘S saves at once, and Esc closes', async () => {
+      openNote('/n', doc('a.md'));
+      type('one'); await pass(1400);
+      expect(disk['a.md'].text).toBe('A words');
+      await pass(200);
+      expect(disk['a.md'].text).toBe('one');
+      type('two'); press('s', { metaKey: true }); await pass(0);
+      expect(disk['a.md'].text).toBe('two');
+      press('Escape');
+      expect(isPreviewOpen()).toBe(false);
+    });
+    it('a passing failure is tried again by itself', async () => {
+      openNote('/n', doc('a.md'));
+      vi.mocked(notes.write).mockRejectedValueOnce(refuse('notes_io'));
+      type('kept'); await pass(1600);
+      expect([disk['a.md'].text, clash()]).toEqual(['A words', false]);
+      await pass(4100);
+      expect(disk['a.md'].text).toBe('kept');
+    });
+    it('leaving the page saves what was typed and lets the browser ask', async () => {
+      openNote('/n', doc('a.md'));
+      const leave = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
+      expect(leave()).toBe(false);
+      type('on the way out');
+      expect(leave()).toBe(true);
+      await pass(0);
+      expect(disk['a.md'].text).toBe('on the way out');
+    });
+    it('a clean note follows the disk; typed words stay and the reader is asked', async () => {
+      openNote('/n', doc('a.md'));
+      disk['a.md'] = { text: 'from the phone', mtime: 5 };
+      await pass(2100);
+      expect([ta().value, clash()]).toEqual(['from the phone', false]);
+      await pass(1000);
+      type('typed here'); disk['a.md'] = { text: 'from the phone again', mtime: 6 };
+      await pass(1200);
+      expect([ta().value, clash(), disk['a.md'].text]).toEqual(['typed here', true, 'from the phone again']);
+    });
+    it('a save names the copy it was made from, so a newer one is never written over', async () => {
+      openNote('/n', doc('a.md'));
+      disk['a.md'] = { text: 'newer', mtime: 9 };
+      vi.mocked(notes.write).mockRejectedValueOnce(refuse('notes_conflict'));
+      type('mine'); press('s', { metaKey: true }); await pass(0);
+      expect(vi.mocked(notes.write).mock.calls[0][3]).toBe(1);
+      expect([disk['a.md'].text, clash()]).toEqual(['newer', true]);
+    });
+    it('opening another note, or a file, saves this one first', async () => {
+      openNote('/n', doc('a.md'));
+      type('before b'); openNote('/n', doc('b.md')); await pass(0);
+      expect(disk['a.md'].text).toBe('before b');
+      type('before the file'); openPreview(file); await pass(0);
+      expect(disk['b.md'].text).toBe('before the file');
+    });
+    it('a file opened over a note in conflict keeps its words in a new note', async () => {
+      const made = vi.spyOn(notes, 'create').mockImplementation(async (root, rel) => ({ rel, mtime: 1 }));
+      openNote('/n', doc('a.md'));
+      vi.mocked(notes.write).mockRejectedValue(refuse('notes_conflict'));
+      type('in conflict'); press('s', { metaKey: true }); await pass(0);
+      expect(clash()).toBe(true);
+      openPreview(file); await pass(0);
+      expect(clash()).toBe(false);
+      expect(made.mock.calls.map(c => c[2]).join()).toContain('in conflict');
+    });
+    it('a note being deleted is not written back by its autosave', async () => {
+      openNote('/n', doc('a.md'));
+      type('going away'); discardEditor(); await pass(3000);
+      expect(notes.write).not.toHaveBeenCalled();
+    });
+    it('Copy gives the words as they are now, and words with nowhere to go land on the clipboard', async () => {
+      openNote('/n', doc('a.md'));
+      type('just typed'); document.getElementById('fe-ql-copy')!.click(); await pass(0);
+      expect(copied).toEqual(['just typed']);
+      vi.mocked(notes.write).mockRejectedValue(refuse('notes_io'));
+      vi.spyOn(notes, 'create').mockRejectedValue(refuse('notes_io'));
+      type('last words'); closePreview(); await pass(10);
+      expect(copied[copied.length - 1]).toContain('last words');
+    });
   });
 });
