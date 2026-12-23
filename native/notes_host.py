@@ -1031,7 +1031,8 @@ def find_stream(msg):
     try:
         search = find_files.Search(q, home)
         def until_closed():
-            sys.stdin.buffer.read(1)
+            # A raw read. A thread waiting on sys.stdin.buffer holds its lock, and Python aborts if the search ends first.
+            os.read(0, 1)
             search.stop()
             os._exit(0)
         if msg.get('stream'):

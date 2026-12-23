@@ -1172,5 +1172,13 @@ open(at('x.zig'), 'w').write('a'); open(at('y.zig'), 'w').write('b')
 for n in ('x.zig', 'y.zig', 'x.zig', 'not.zip'): call({'op': 'unmapped', 'path': at(n)})
 check(file_peek.unmapped() == {'zig': [at('x.zig'), at('y.zig')], 'zip': [at('not.zip')]}, f'a type opened without a reader is kept once per file, the latest first: {file_peek.unmapped()}')
 
+# Chrome keeps a search's input open until the page is done with it, so a search that ends first must still exit cleanly.
+enc = json.dumps({'op': 'find', 'stream': True, 'q': {'terms': [], 'ext': ['zig'], 'roots': [inside]}}).encode()
+p = subprocess.Popen([sys.executable, HOST], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+p.stdin.write(struct.pack('=I', len(enc)) + enc); p.stdin.flush()
+out, err = p.stdout.read(), p.stderr.read()
+check(p.wait(timeout=10) == 0 and b'"t": "end"' in out, f'a finished search exits cleanly while its input is still open: {p.returncode} {err[-200:]}')
+p.stdin.close()
+
 print(f'\n{"all checks passed" if not fails else str(fails) + " check(s) failed"}')
 sys.exit(1 if fails else 0)
