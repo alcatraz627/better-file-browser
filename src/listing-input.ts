@@ -7,7 +7,7 @@ import { el } from './el';
 import { APPS, ownCommands, runOpenWith, showContentsRow } from './open-with';
 import { fullPath } from './utils';
 import { copyWithCheck } from './copy-done';
-import { openPreview, closePreview, closePreviewAsk, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab } from './preview';
+import { openPreview, closePreview, closePreviewAsk, stopPreviewPick, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab } from './preview';
 import { canFindInPreviewFiles, findInPreviewFiles, findingInPreviewFiles, keyInPreviewFind, setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
 import { textPref } from './storage';
@@ -179,8 +179,8 @@ export function initListingInput(app: App, listing: Listing): void {
   bind('look', () => { const en = lead(); if (en) sel.tryPreview(en); }, () => onListing() && !!lead());
   bind('select-all', () => sel.selectAll(), onListing);
   bind('copy-paths', () => sel.copySelection(), () => onListing() && ls.selSet.size > 0);
-  // The chat beside the file closes first, then the preview.
-  bind('pv-close', () => { if (!closePreviewAsk()) closePreview(); }, () => isPreviewOpen());
+  // Picking a spot ends first, then the chat beside the file closes, then the preview.
+  bind('pv-close', () => { if (!stopPreviewPick() && !closePreviewAsk()) closePreview(); }, () => isPreviewOpen());
   bind('pv-open', () => { const en = previewEntry(); if (en) go(en.href); }, () => isPreviewOpen() && !!previewEntry());
   bind('pv-tab', () => keepPreviewedAsTab(), () => isPreviewOpen());
   bind('copy-name', () => { const en = lead(); if (en) copyText(en.name, rowBtn(en, 'fe-act-nm')); }, () => onListing() && !!lead());

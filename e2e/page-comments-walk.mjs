@@ -74,9 +74,21 @@ try {
   check(!!await until(async () => (await marks(frame)).lit === 1), 'the words are tinted on the page');
   check(await page.$eval('#fe-ql-cm .fe-cm-btn-n', n => n.textContent) === '1', 'the button in the bar counts it');
 
+  // Esc or the same button ends picking, and the preview stays open.
+  // Lit means drawn in the accent, with the pointer still on it: the hover colour once hid it while the attribute was right.
+  const inAccent = b => { const t = document.createElement('i'); t.style.color = 'var(--ac)'; b.append(t); const ac = getComputedStyle(t).color; t.remove(); return b.getAttribute('aria-pressed') === 'true' && getComputedStyle(b.querySelector('svg')).color === ac; };
+  const lit = () => page.$eval('[data-cm-do="pick"]', inAccent);
+  await page.click('[data-cm-do="pick"]');
+  check(!!await until(async () => (await marks(frame)).picking && lit()), 'Pick asks for a spot, and its button is lit');
+  await page.keyboard.press('Escape');
+  check(!!await until(async () => !(await marks(frame)).picking && !(await lit())) && await page.$eval('#fe-qlook', o => o.style.display !== 'none'), 'Esc ends picking and leaves the preview open');
+  await page.click('[data-cm-do="pick"]'); await until(lit);
+  await page.click('[data-cm-do="pick"]');
+  check(!!await until(async () => !(await marks(frame)).picking && !(await lit())), 'and so does pressing Pick again');
+
   // A picture: pick, press, and a pin stands there.
   await page.click('[data-cm-do="pick"]');
-  check(!!await until(async () => (await marks(frame)).picking), 'Pick asks for a spot');
+  await until(async () => (await marks(frame)).picking);
   const spot = await (await frame.$('#map')).boundingBox();
   await page.mouse.move(spot.x + 200, spot.y + 70); await page.mouse.move(spot.x + 220, spot.y + 80);
   await shot(page, 'page-comments-pick');
@@ -172,7 +184,50 @@ try {
   check(!!await until(async () => saved().length === 5), 'a comment can be made there too');
   await sleep(600);
   await shot(alone, 'page-comments-alone');
-  await panel.click('#fe-cmp-close');
+  // Picking ends with Esc or its own button, and the panel stays.
+  const open = () => alone.frames().includes(panel);
+  const armed = () => panel.$eval('#fe-cmp-add', inAccent);
+  await panel.click('#fe-cmp-add');
+  check(!!await until(async () => (await marks(alone)).picking && armed()), 'the panel asks for a spot, and its button is lit');
+  await alone.mouse.move(300, 300); await sleep(200);
+  await alone.mouse.move(600, 700); await sleep(200);   // over the page itself, whose outline runs under the panel
+  await shot(alone, 'page-comments-armed');
+  const layer = sel => alone.evaluate(sel => { const [host, part] = sel; return Number(getComputedStyle(document.querySelector(host).shadowRoot.querySelector(part)).zIndex); }, sel);
+  check(await layer(['bfb-page-bar', 'aside']) > await layer(['bfb-page-marks', '.box']), 'the outline never covers the panel');
+  await alone.keyboard.press('Escape'); await sleep(300);
+  check(open() && !(await marks(alone)).picking && !(await armed()), 'Esc in the panel ends picking and leaves the panel open');
+  await panel.click('#fe-cmp-add'); await until(armed);
+  await panel.click('#fe-cmp-add'); await sleep(300);
+  check(open() && !(await marks(alone)).picking && !(await armed()), 'pressing the button again ends it too');
+
+  await panel.click('.fe-cm-th'); await panel.click('.fe-cm-th.on textarea[data-for]');
+  await panel.click('#fe-cmp-add'); await until(armed); await panel.focus('.fe-cm-th.on textarea[data-for]');
+  await alone.keyboard.press('Escape'); await sleep(300);
+  check(open() && !(await armed()) && await panel.$('.fe-cm-th.on') !== null, 'with the caret in a reply, Esc still ends picking first and keeps the thread open');
+  // The panel is carried by its header, sized from its corner, and remembered.
+  const at = () => alone.evaluate(() => { const r = document.querySelector('bfb-page-bar').shadowRoot.querySelector('aside').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+  const drag = async (x, y, dx, dy) => { await alone.mouse.move(x, y); await alone.mouse.down(); await alone.mouse.move(x + dx / 2, y + dy / 2, { steps: 5 }); await alone.mouse.move(x + dx, y + dy, { steps: 5 }); await alone.mouse.up(); await sleep(250); };
+  const was = await at();
+  await drag(was.x + 60, was.y + 20, -400, 120);
+  const put = await at();
+  check(Math.abs(put.x - was.x + 400) < 3 && Math.abs(put.y - was.y - 120) < 3 && put.h < was.h, `the header carries the panel: ${JSON.stringify([was, put])}`);
+  await drag(put.x + 7, put.y + put.h - 7, -80, 90);
+  const big = await at();
+  check(Math.abs(big.w - put.w - 80) < 3 && Math.abs(big.h - put.h - 90) < 3 && Math.abs(big.x + big.w - put.x - put.w) < 3, `its corner sizes it, from the right edge: ${JSON.stringify(big)}`);
+  await shot(alone, 'page-comments-moved');
+  await panel.click('#fe-cmp-add'); await until(armed);
+  await alone.mouse.click(big.x + 60, big.y + 20); await sleep(300);
+  check(await panel.$('.fe-cm-new') === null && (await marks(alone)).picking, 'a press on its header while picking is not taken for a spot');
+  await panel.click('#fe-cmp-add');
+  await alone.reload({ waitUntil: 'load' });
+  await until(async () => (await corner())?.shown);
+  await alone.evaluate(() => document.querySelector('bfb-page-bar').shadowRoot.querySelector('button').click());
+  const again = await until(async () => alone.frames().find(f => f.url().includes('page-comments.html')));
+  await again.waitForSelector('#fe-cmp-dock:not([hidden])', { timeout: 6000 });
+  check(JSON.stringify(await at()) === JSON.stringify(big), `opened again, it is where it was left: ${JSON.stringify(await at())}`);
+  await again.click('#fe-cmp-dock'); await sleep(300);
+  check(JSON.stringify(await at()) === JSON.stringify(was) && await again.$eval('#fe-cmp-dock', b => b.hidden), `and one button puts it back: ${JSON.stringify(await at())}`);
+  await again.click('#fe-cmp-close');
   check(!!await until(async () => (await corner())?.shown && (await corner()).n === '5'), 'closing it brings the button back, counted again');
   await h.store.edit('bfb-settings-v1', s => ({ ...s, pageComments: false }));
   await alone.reload({ waitUntil: 'load' }); await sleep(700);

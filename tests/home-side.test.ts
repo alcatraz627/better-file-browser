@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { pickNext, sideModel, type SideInput } from '../src/home-side';
+import { paintSide, pickNext, sideModel, type SideInput } from '../src/home-side';
 import type { DpRow } from '../src/notes';
 
 const NOW = 1_800_000_000_000, DAY = 86400_000;
 const page = (slug: string, days: number, project: string, more: Partial<DpRow> = {}): DpRow =>
   ({ slug, path: `/reg/${slug}`, title: slug, items: 3, mtime: (NOW - days * DAY) / 1000, state: 'waiting', seen: true, origin: { project }, ...more });
 const input = (o: Partial<SideInput> = {}): SideInput =>
-  ({ here: '/u/code/app/', project: '/u/code/app', home: '/u', files: [], pages: [], repos: [], waiting: [], chats: [], recents: [], later: {}, ...o });
+  ({ here: '/u/code/app/', project: '/u/code/app', home: '/u', files: [], pages: [], repos: [], waiting: [], agentNotes: [], chats: [], recents: [], later: {}, ...o });
 
 describe('Home in the sidebar', () => {
   it('puts this project’s page next, then one whose agent is still there, then the newest', () => {
@@ -27,6 +27,13 @@ describe('Home in the sidebar', () => {
     expect(m.groups.map(g => [g.project, g.rows.map(r => r.title)])).toEqual([['/u/code/c', ['Directions', 'plan.md']], ['/u/code/b', ['b1', 'b2']]]);
     expect(m.groups[1].rows[0].why).toBe('3 questions · tomorrow');
     expect([m.waitingCount, m.older]).toEqual([4, 2]);
+  });
+  it('puts a note an agent left under Pick up, where nothing waits on you', () => {
+    const i = input({ agentNotes: [{ kind: 'agent', key: 'agent:n.md', title: 'Found a leak', why: 'from claude-1', path: '/u/Notes/n.md', since: NOW, faded: false }], recents: [{ path: '/u/Notes/n.md', ts: NOW }] });
+    const html = paintSide(sideModel(i, false, NOW), i, new Set(), new Set(), false);
+    expect(html).toMatch(/Nothing waits on you/);
+    expect(html).not.toMatch(/data-grp="waiting"/);
+    expect(html.split('/u/Notes/n.md"').length - 1, 'listed once, though it was also opened lately').toBe(1);
   });
   it('leaves out the place on screen and what is already listed, and old chats from elsewhere', () => {
     const f = (p: string, d: number) => ({ path: p, mtime: (NOW - d * DAY) / 1000, project: '/u/code/app' });

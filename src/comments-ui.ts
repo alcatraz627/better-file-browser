@@ -74,6 +74,8 @@ export interface CommentsPanel {
   act(a: CommentAction): boolean;
   /** Whether a thread is being looked at or a comment written, which Esc lets go of. */
   held(): boolean;
+  /** Stop asking the page for a spot; false when it was not asking. */
+  stopPicking(): boolean;
   /** Start a comment on the words selected on the rendered page; false when none are. */
   fromSelection(): boolean;
 }
@@ -104,6 +106,8 @@ export interface CommentsHost {
   signal?: AbortSignal;
   /** Whether the page shows the file as it is (Raw), one row a line, rather than drawn. */
   raw?: () => boolean;
+  /** The page started or stopped asking for a spot, for the button that starts it. */
+  picking?: (on: boolean) => void;
   /** Marks drawn by this page itself rather than a web page, such as pins on a picture (picture-link.ts). */
   local?: (h: LinkHands) => PageLink;
 }
@@ -111,7 +115,7 @@ export interface CommentsHost {
 export function mountComments(o: CommentsHost): CommentsPanel {
   const { signal } = o;
   const hash = () => signal ? '' : spotOf(location.hash);
-  const ui: CommentsState = { filter: 'open', active: '', draft: null, editing: '', dueOpen: '', picking: '', held: null, refused: null, link: null };
+  const ui: CommentsState = { filter: 'open', active: '', draft: null, editing: '', dueOpen: '', picking: '', armed: false, held: null, refused: null, link: null };
   // Unsent text per box ('new' for the composer, 'edit:<id>' for an edit), kept across repaints.
   const typed = new Map<string, string>();
   // Room given to a box with its grip, per box, kept the same way.
@@ -217,7 +221,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
     try { inp?.showPicker(); } catch { /* not allowed here; the field still takes typing */ }
   };
 
-  const { stopPick, putOn, changeWords, stepSpot } = commentPlacing(o, ui, { store, words, writing, spot, placeOf, showPlace, paint, redraw, focusThread });
+  const { stopPick, takeSpot, heardPick, putOn, changeWords, stepSpot } = commentPlacing(o, ui, { store, words, writing, spot, placeOf, showPlace, paint, redraw, focusThread });
 
   const useSelection = () => { const s = words.selected(); if (!s) return; if (ui.picking) void putOn(ui.picking, s.span); else void startDraft(s.span); };
 
@@ -227,7 +231,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
     if (s) ui.held = s.span;
   });
 
-  commentKeys(o, ui, writing, { complete, paint, redraw, focusThread });
+  commentKeys(o, ui, writing, { complete, stopPick, paint, redraw, focusThread });
 
   o.box.addEventListener('submit', e => { e.preventDefault(); void post(); });
   o.box.addEventListener('change', e => {
@@ -314,7 +318,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
   const act = (a: CommentAction): boolean => {
     if (a === 'panel') { o.toggle(); return true; }
     if (a === 'clear') {
-      if (ui.picking) { stopPick(); paint(); return true; }
+      if (stopPick()) { paint(); return true; }
       if (!ui.active && !ui.draft) return false;
       if (ui.draft) cancelDraft(true);
       ui.active = ''; paint(); redraw();
@@ -346,7 +350,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
       void copy(threadLink(ui.active), 'Link to this thread copied', o.box.querySelector<HTMLElement>(`[data-a="link"]`));
       return true;
     }
-    if (a === 'comment' && ui.link) { ui.link.take(); return true; }
+    if (a === 'comment' && ui.link) { takeSpot(); return true; }
     if (a === 'comment') {
       if (words.selected()) { useSelection(); return true; }
       const block = marks.readingBlock();
@@ -378,8 +382,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
     const hands: LinkHands = {
       comment: onPlace,
       open: openFromPage,
-      // The page says it stopped just before it says where; only a stop with nothing after it is a change of mind.
-      picking: on => { if (!on && ui.picking) { const was = ui.picking; setTimeout(() => { if (ui.picking === was) { ui.picking = ''; paint(); } }, 80); } },
+      picking: heardPick,
     };
     ui.link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint(), ...hands }) : o.local!(hands);
   }
@@ -394,5 +397,6 @@ export function mountComments(o: CommentsHost): CommentsPanel {
     show: (id?: string) => { if (id) focusThread(id); else paint(); },
     marks: () => placed().filter(t => t.place.offset !== null).map(t => ({ id: t.id, offset: t.place.offset!, length: t.place.length })),
     held: () => !!ui.active || !!ui.draft || !!ui.picking,
+    stopPicking: () => { const was = stopPick(); if (was) paint(); return was; },
   };
 }

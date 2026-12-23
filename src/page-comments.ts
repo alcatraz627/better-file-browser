@@ -16,7 +16,8 @@ import { fetchFileText } from './file-fetch';
 import { editableFoldersOf, editableRoot } from './file-editor';
 import { askToAllow } from './allow-folder';
 import { mountComments } from './comments-ui';
-import { wrap } from './page-wire';
+import { lightPick } from './comment-placing';
+import { PAGE_MSG, wrap, type ToPage } from './page-wire';
 
 async function start(): Promise<void> {
   await loadKv().catch(() => {});
@@ -31,6 +32,7 @@ async function start(): Promise<void> {
   css.textContent = CSS + UI_CSS + SHELL_CSS;
   document.head.append(css);
   document.body.innerHTML = `<div id="fe" class="fe-cm-page"><header class="bar"><h3 class="sect" data-level="panel">${UI_ICON.comment}Comments</h3><span class="fe-cm-grow"></span>
+      <button type="button" class="btn" data-icon id="fe-cmp-dock" title="Put the panel back" aria-label="Put the panel back" hidden>${UI_ICON.reset}</button>
       <button type="button" class="btn" data-icon id="fe-cmp-add" title="Comment on this page" aria-label="Comment on this page">${UI_ICON.pickText}</button>
       <button type="button" class="btn" data-icon id="fe-cmp-close" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button></header>
     <div id="fe-cm"></div><p id="fe-cmp-say" role="status"></p><div id="fe-toast"></div></div>`;
@@ -48,10 +50,12 @@ async function start(): Promise<void> {
   let text = await fetchFileText(href).catch(() => '');
   const root = () => editableRoot(path, editableFoldersOf(getSettings()), home);
   const close = () => parent.postMessage(wrap({ k: 'bye' }), '*');
+  const add = document.getElementById('fe-cmp-add')!, dock = document.getElementById('fe-cmp-dock')!;
   const comments = mountComments({
+    picking: on => lightPick(add, on, 'Comment on this page'),
     page: document.createElement('div'), box, href, path,
     root, rel: () => path.slice((root() ?? '').length + 1), text: () => text,
-    allow: async () => !!(await askToAllow(path, home, box.querySelector<HTMLElement>('[data-a="allow"]') ?? document.getElementById('fe-cmp-add')!, { title: 'Allow comments here?', note: 'The page itself is never changed.' })),
+    allow: async () => !!(await askToAllow(path, home, box.querySelector<HTMLElement>('[data-a="allow"]') ?? add, { title: 'Allow comments here?', note: 'The page itself is never changed.' })),
     status, toast, changed: () => {}, reveal: () => {}, toggle: close,
     remote: () => parent,
     reread: async () => {
@@ -63,7 +67,14 @@ async function start(): Promise<void> {
       return true;
     },
   });
-  document.getElementById('fe-cmp-add')!.addEventListener('click', () => void comments.act('comment'));
+  add.addEventListener('click', () => void comments.act('comment'));
+  // The page holds the panel's box, so it says when that was moved and is asked to put it back.
+  addEventListener('message', e => {
+    const m = e.data as (ToPage & { type?: string }) | null;
+    if (e.source === parent && m?.type === PAGE_MSG && m.k === 'moved') dock.hidden = !m.on;
+  });
+  dock.addEventListener('click', () => parent.postMessage(wrap({ k: 'dock' }), '*'));
+  parent.postMessage(wrap({ k: 'panel' }), '*');
   document.getElementById('fe-cmp-close')!.addEventListener('click', close);
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || (e.target as Element).closest?.('input, textarea')) return;

@@ -12,8 +12,8 @@ describe('errorText', () => {
     expect(errorText(err, 'Opening it for editing')).toBe('Opening it for editing failed: the file is read-only');
   });
 
-  it('gives the notes host its install step when it is missing', () => {
-    expect(errorText({ code: 'unavailable', message: 'no reply' })).toMatch(/did not answer.*native\/install\.sh/);
+  it('names a silent helper in a few words, without the source\'s own', () => {
+    expect(errorText({ code: 'unavailable', message: 'no reply' }, 'Saving')).not.toMatch(/no reply|Saving|install/);
   });
 
   it('keeps an unknown failure\'s own words behind what was being done', () => {

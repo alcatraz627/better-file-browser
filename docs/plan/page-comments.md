@@ -11,6 +11,8 @@ Everything here is built except PDF, which the owner dropped.
 |---|---|
 | In the folder preview | The comment button in its bar, or ⇧C. Select words and press Comment, or pick a spot |
 | On the page opened on its own | The button in its corner, or Alt+Shift+M. Settings, Web pages turns it off |
+| Moving the panel on a page opened alone | Drag its header, or its lower-left corner to size it. The arrow in the header puts it back. One place is kept for every page |
+| Leaving pick mode | Esc, the same button, or Cancel on the page. The panel stays open |
 | From an agent | `bfb-docs comments show`, `reply` and `picture` |
 
 ## What I measured first
@@ -101,6 +103,7 @@ thread to answer.
 | `src/page-link.ts`, `src/page-wire.ts` | The messages between the page and the panel |
 | `src/preview-comments.ts` | The panel beside the preview |
 | `src/page-bar.ts`, `src/page-comments.ts` | The corner button and the panel over a page opened alone |
+| `src/page-bar-box.ts` | Moving and sizing that panel |
 | `native/page_spots.py` | What an agent is told about a spot, and the picture of it |
 
 A page can read and fake the messages, so they never carry what a comment

@@ -22,7 +22,9 @@ export type ToPage =
   | { k: 'draw'; marks: PageMark[] }
   | { k: 'reveal'; id: string }
   | { k: 'take' } | { k: 'pick' } | { k: 'stop' }
-  | { k: 'scroll'; x: number; y: number };
+  | { k: 'scroll'; x: number; y: number }
+  // Between the panel over a page and the box it sits in (page-bar.ts): it is up, it wants its first place back, and whether it was moved.
+  | { k: 'panel' } | { k: 'dock' } | { k: 'moved'; on: boolean };
 
 export type FromPage =
   | { k: 'ready' }

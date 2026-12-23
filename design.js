@@ -4148,7 +4148,7 @@ svg[data-fi]{--fi:var(--fi-d)}
 .fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 /* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-fe-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
-:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools,#fe-ql-cm-pane>header,.fe-cm-page>header) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
 #fe-bar #fe-bm-btn.on svg{color:var(--gold)}
 /* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
 .fe-seg-b:is(.on,[aria-checked="true"]),.fe-seg-b.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}

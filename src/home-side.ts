@@ -23,6 +23,8 @@ export interface SideInput {
   here: string; project: string | null; home: string;
   files: LateFile[];
   pages: DpRow[]; repos: RepoSummary[]; waiting: WaitItem[];
+  /** Notes agents left this week: something to read, never something that waits. */
+  agentNotes: WaitItem[];
   chats: { subject: string; chat: AskChat }[];
   recents: { path: string; ts: number }[];
   /** Pages put off until a time, by slug. */
@@ -82,7 +84,7 @@ export function sideModel(i: SideInput, allChats = false, now = Date.now()): Sid
     directions,
     groups: list, waitingCount: list.reduce((s, g) => s + g.rows.length, 0),
     older: waitingPages.length - fresh.length + i.pages.filter(p => p.state === 'never').length,
-    recents: i.recents.filter(r => !shown.has(r.path.replace(/\/$/, ''))).slice(0, RECENT),
+    recents: i.recents.filter(r => !shown.has(r.path.replace(/\/$/, '')) && !i.agentNotes.some(n => n.path === r.path)).slice(0, RECENT),
     chats, moreChats: i.chats.length - chats.length,
   };
 }
@@ -134,6 +136,7 @@ export function paintSide(m: SideModel, i: SideInput, folded: Set<string>, opene
     + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : '')
     + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : '');
   const pick = [
+    ...i.agentNotes.map(n => ({ at: n.since, html: row({ attr: `data-doc="${esc(n.path)}"`, icon: fileIcon(n.path), title: n.title, tip: shortPath(n.path, i.home), sub: n.why, at: n.since }) })),
     ...m.recents.map(r => ({ at: r.ts, html: row({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base(r.path), tip: shortPath(r.path, i.home), sub: shortPath(r.path.replace(/\/$/, '').replace(/\/[^/]*$/, '') || '/', i.home), at: r.ts }) })),
     ...m.chats.map(c => ({ at: c.chat.at, html: row({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base(c.subject), tip: shortPath(c.subject, i.home), at: c.chat.at }) })),
   ].sort((a, b) => b.at - a.at).map(x => x.html).join('') + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : '');

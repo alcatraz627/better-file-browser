@@ -196,7 +196,7 @@ function draw(root: HTMLElement, toast: (m: string, ms?: number, a?: { label: st
     else if (b.dataset.a === 'line') void copyWithCheck(b, catchupLine(r));
     else if (b.dataset.a === 'run') {
       chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload: { action: 'resume', cwd: r.project, run: r.run, name: r.name, checkpoint: r.path } }, res => {
-        if (chrome.runtime.lastError || !res?.ok) toast('Could not start it. Is the launcher installed (native/install.sh)?');
+        if (chrome.runtime.lastError || !res?.ok) toast('Launcher not answering');
         else if (res.response?.success === false) toast(`Could not start it: ${res.response.error}`);
         else toast(`${r.name} is starting in Ghostty`);
       });

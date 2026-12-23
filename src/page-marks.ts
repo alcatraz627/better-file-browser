@@ -267,7 +267,8 @@ export function startPageMarks(say: (m: FromPage) => void): PageMarks {
     say({ k: 'picking', on });
   }
   ask.querySelector('button')!.addEventListener('click', () => pick(false));
-  const ours = (e: Event) => e.composedPath().includes(host);
+  // The comments panel over the page is bfb's too, and its header can be pressed while a spot is being picked.
+  const ours = (e: Event) => e.composedPath().some(n => n === host || (n as Element).localName === 'bfb-page-bar');
   addEventListener('pointermove', e => {
     if (!picking || ours(e) || !(e.target instanceof Element)) return;
     const el = wholeOf(e.target), r = el.getBoundingClientRect();

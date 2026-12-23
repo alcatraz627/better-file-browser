@@ -9,6 +9,12 @@ import { placeOp, type commentWriting } from './comment-writing';
 import type { CommentsHost } from './comments-ui';
 import type { DocThread } from './notes';
 
+/** Dress the button that asks for a spot: lit while the page waits for one, when pressing it again stops. */
+export function lightPick(btn: HTMLElement, on: boolean, idle: string): void {
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on ? 'Stop picking (Esc)' : idle;
+}
+
 export interface PlacingParts {
   store: ReturnType<typeof commentStore>; words: ReturnType<typeof selectionTools>; writing: ReturnType<typeof commentWriting>;
   /** Which of several matching places a thread is being shown at. */
@@ -20,9 +26,20 @@ export interface PlacingParts {
 
 export function commentPlacing(o: CommentsHost, ui: CommentsState, d: PlacingParts) {
   const { store, words, writing, spot, placeOf, showPlace, paint, redraw, focusThread } = d, { write } = store;
-  const stopPick = () => {
-    if (!ui.picking) return;
-    ui.picking = ''; ui.link?.stop(); words.stop();
+  const arm = (on: boolean) => { ui.armed = on; o.picking?.(on); };
+  /** Stop asking for a place; false when nothing was asking. */
+  const stopPick = (): boolean => {
+    if (!ui.picking && !ui.armed) return false;
+    ui.picking = ''; arm(false); ui.link?.stop(); words.stop();
+    return true;
+  };
+  /** Start a comment on the page's selection or ask it for a spot; asked again while it waits, stop. */
+  const takeSpot = () => { if (stopPick()) paint(); else ui.link?.take(); };
+  /** The page started or stopped asking. It says it stopped just before it says where, so only a stop with nothing after it is a change of mind. */
+  const heardPick = (on: boolean) => {
+    arm(on);
+    const was = ui.picking;
+    if (!on && was) setTimeout(() => { if (ui.picking === was) { ui.picking = ''; paint(); } }, 80);
   };
   const startPick = (what: string) => {
     ui.picking = what; ui.held = null;
@@ -66,5 +83,5 @@ export function commentPlacing(o: CommentsHost, ui: CommentsState, d: PlacingPar
     spot.set(t.id, (all.indexOf(placeOf(t).offset!) + by + all.length) % all.length);
     paint(); redraw(); showPlace(t);
   };
-  return { stopPick, putOn, changeWords, stepSpot };
+  return { stopPick, takeSpot, heardPick, putOn, changeWords, stepSpot };
 }

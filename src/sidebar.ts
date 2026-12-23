@@ -272,7 +272,7 @@ export function initSidebar(app: App): void {
       if (asked !== listing || !still(root)) return;
       ntHint.textContent = errorText(err, 'Listing the notes');
       ntList.innerHTML = err.code === 'unavailable'
-        ? emptyHtml('failed', 'Notes host not installed', { inline: true, hint: errorText(err) })
+        ? emptyHtml('failed', errorText(err), { inline: true, actions: [{ a: 'retry', label: 'Try again', title: 'On a new Mac, run native/install.sh first' }] })
         : emptyHtml('failed', 'Notes could not be listed', { inline: true, hint: errorText(err), actions: [{ a: 'retry', label: 'Try again', title: 'List the notes again' }] });
     });
   }

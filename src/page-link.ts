@@ -70,7 +70,7 @@ export function linkPage(o: {
   addEventListener('message', e => {
     const m = e.data as (FromPage & { type?: string }) | null;
     if (m?.type !== PAGE_MSG || !e.source || e.source !== o.target()) return;
-    if (m.k === 'ready') { known = false; say({ k: 'hello' }); say({ k: 'draw', marks }); if (back) { say({ k: 'scroll', x: back.x, y: back.y }); back = null; } }
+    if (m.k === 'ready') { known = false; o.picking(false); say({ k: 'hello' }); say({ k: 'draw', marks }); if (back) { say({ k: 'scroll', x: back.x, y: back.y }); back = null; } }
     else if (m.k === 'comment' && m.spot) o.comment({ spot: m.spot, span: spanOfSpot(o.text(), squeezed(), m.spot) });
     else if (m.k === 'open') o.open(String(m.id));
     else if (m.k === 'picking') o.picking(!!m.on);

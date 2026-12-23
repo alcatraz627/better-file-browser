@@ -112,7 +112,7 @@ export function runOpenWith(act: string, path: string, commands: OwnCommand[], t
   const own = pick.startsWith('#') ? commands[Number(pick.slice(1))] : null;
   const payload = own ? { action: 'run_with', path, cmd: own.cmd, terminal: own.terminal } : { action: 'open_with', path, target: pick };
   chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload }, res => {
-    if (chrome.runtime.lastError || !res?.ok) toast('Could not open it. Is the launcher installed (native/install.sh)?');
+    if (chrome.runtime.lastError || !res?.ok) toast('Launcher not answering');
     else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
   });
 }

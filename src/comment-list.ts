@@ -40,6 +40,8 @@ export interface CommentsState {
   dueOpen: string;
   /** What is waiting for new words: 'new' for the draft, else a thread's id. */
   picking: string;
+  /** The page is asking for a spot, for a new comment or for one being moved. */
+  armed: boolean;
   /** A selection seen just before a press in the panel, which may clear it. */
   held: SourceSpan | null;
   /** Why an Accept did not apply, shown under that suggestion's own buttons. */

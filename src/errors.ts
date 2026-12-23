@@ -11,7 +11,7 @@ export interface AppError { code: string; message?: string }
 // notes_bad_op, notes_bad_root) for many causes, so those keep the host's own
 // reason, which it writes for people, behind what was being done.
 const WORDS: Record<string, string> = {
-  unavailable:      'The notes host did not answer. If it is new, run native/install.sh, then reload.',
+  unavailable:      'Notes helper not answering',
   notes_missing:    'That file is not there any more; it may have been moved or deleted.',
   notes_conflict:   'The file changed on disk since it was opened. Reload it, then try again.',
   notes_bad_reply:  'The notes host and this page are different versions. Reload the extension and this page.',

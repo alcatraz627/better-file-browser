@@ -148,9 +148,11 @@ export function commentWriting(o: CommentsHost, ui: CommentsState, d: WritingPar
 }
 
 /** The keys of the panel: ⌘↩ sends what is being written, Esc puts it away, and a thread's card opens with Enter. */
-export function commentKeys(o: CommentsHost, ui: CommentsState, writing: ReturnType<typeof commentWriting>, d: { complete: ReturnType<typeof wireCompletion>; paint(): void; redraw(): void; focusThread(id: string): void }): void {
+export function commentKeys(o: CommentsHost, ui: CommentsState, writing: ReturnType<typeof commentWriting>, d: { complete: ReturnType<typeof wireCompletion>; stopPick(): boolean; paint(): void; redraw(): void; focusThread(id: string): void }): void {
   const { post, reply, saveEdit, cancelDraft, cancelEdit } = writing;
   o.box.addEventListener('keydown', e => {
+    // Picking ends first, whatever is being written.
+    if (e.key === 'Escape' && !e.isComposing && d.stopPick()) { e.preventDefault(); e.stopPropagation(); d.paint(); return; }
     const el = e.target as HTMLElement;
     const ta = el.closest<HTMLTextAreaElement>('textarea[data-for]');
     if (ta) {

@@ -7,7 +7,8 @@ reader: a developer adding or changing anything the reader can resize
 One way to change a size: drag a handle, or focus it and press the arrows.
 A double-click goes back to the first size.
 
-It serves the sidebar edge, the preview's corner and docked edge, the panes
+It serves the sidebar edge, the preview's corner and docked edge, the
+comments panel over a web page, the panes
 inside it, the Gallery's thumbnails, the listing's columns, and every rendered
 table.
 

@@ -7,6 +7,7 @@ import { getExt, isMarkdownExt } from './utils';
 import { IMG_EXTS } from './icons';
 import { UI_ICON } from './control-icons';
 import { mountComments, type CommentsPanel } from './comments-ui';
+import { lightPick } from './comment-placing';
 import { linkPicture } from './picture-link';
 import { askToAllow } from './allow-folder';
 import { editableFoldersOf, editableRoot } from './file-editor';
@@ -34,6 +35,8 @@ export interface PreviewComments {
   hide(): void;
   /** Comment on what is selected on the page, or pick a spot. */
   comment(): void;
+  /** Stop asking for a spot; false when nothing was asking. */
+  stopPicking(): boolean;
 }
 
 export function mountPreviewComments(o: {
@@ -50,7 +53,9 @@ export function mountPreviewComments(o: {
   const paintShown = () => { const is = !!on && shownPref.get(); pane.hidden = !is; btn.classList.toggle('on', is); btn.setAttribute('aria-pressed', String(is)); };
   const setShown = (v: boolean) => { if (v) o.onShow(); shownPref.set(v); paintShown(); };
 
-  const end = () => { on?.ends.abort(); on = null; host.innerHTML = ''; btn.hidden = true; n.textContent = ''; paintShown(); };
+  const pick = pane.querySelector<HTMLElement>('[data-cm-do="pick"]')!;
+  const light = (v: boolean) => lightPick(pick, v, 'Pick a spot to comment on');
+  const end = () => { on?.ends.abort(); on = null; light(false); host.innerHTML = ''; btn.hidden = true; n.textContent = ''; paintShown(); };
   const show = (e: Entry | null, text = '') => {
     end();
     // A web page sits in its own frame; Markdown is drawn straight into the preview's body.
@@ -67,6 +72,7 @@ export function mountPreviewComments(o: {
       allow: async () => !!(await askToAllow(path, home, btn, { title: 'Allow comments here?', note: 'The page itself is never changed.' })),
       status: say, toast: (m, ms, a) => o.toast()?.(m, ms, a),
       changed: () => { if (on?.ends === ends) { const open = panel.open(); n.textContent = open ? String(open) : ''; } },
+      picking: light,
       reveal: () => setShown(true), toggle: () => setShown(!shownPref.get()),
       ...(doc
         ? { edited: () => o.reshow() }
@@ -89,5 +95,5 @@ export function mountPreviewComments(o: {
     if (act === 'hide') setShown(false);
     else if (act === 'pick') on?.panel.act('comment');
   });
-  return { show, toggle: () => { if (on) setShown(!shownPref.get()); }, hide: () => { if (shownPref.get()) setShown(false); }, comment: () => { on?.panel.act('comment'); } };
+  return { show, toggle: () => { if (on) setShown(!shownPref.get()); }, hide: () => { if (shownPref.get()) setShown(false); }, comment: () => { on?.panel.act('comment'); }, stopPicking: () => on?.panel.stopPicking() ?? false };
 }

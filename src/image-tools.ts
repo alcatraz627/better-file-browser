@@ -160,7 +160,7 @@ export function mountImageTools(wrap: HTMLElement, o: {
     else if (a === 'rotate') v = { ...v, rot: (v.rot + 90) % 360 };
     else if (a === 'flip') v = { ...v, flip: !v.flip };
     else if (a === 'copy') { void copy(); return; }
-    else if (a === 'open') { void o.openNative(o.path).then(ok => { if (!ok) o.notify('Open in app needs the native host: run native/install.sh'); }); return; }
+    else if (a === 'open') { void o.openNative(o.path).then(ok => { if (!ok) o.notify('Could not open it'); }); return; }
     draw();
   };
   bar.addEventListener('click', e => {

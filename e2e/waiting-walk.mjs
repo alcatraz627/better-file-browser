@@ -1,4 +1,4 @@
-// Home's waiting list covers a missed reminder, a note an agent left and a capture nobody sorted, with
+// Home's waiting list covers a missed reminder and a capture nobody sorted, never a note an agent left, with
 // older items fading after a week and a missed reminder never fading; the Search lens also finds saves.
 // (Comment threads and decision pages come from the host and gcc: tests/waiting.test.ts and
 // native/test_notes_host.py cover those.)
@@ -39,20 +39,20 @@ try {
   const pg = join(h.dpRegistry, 'pick-a-plan');
   mkdirSync(pg, { recursive: true });
   writeFileSync(join(pg, 'config.json'), JSON.stringify({ title: 'Pick a plan', decisions: [{ id: 'D1', question: 'Which?', options: [{ code: 'a', label: 'A', rec: true }] }] }));
-  await h.store.set('bfb-waiting-seen-v1', { 'agent:agent-old.md': Date.now() - 8 * DAY, 'reminder:rem-missed.md': Date.now() - 30 * DAY });
+  await h.store.set('bfb-waiting-seen-v1', { 'agent:agent-old.md': Date.now() - 8 * DAY, 'capture:capture.md': Date.now() - 8 * DAY, 'reminder:rem-missed.md': Date.now() - 30 * DAY });
   await h.store.set('bfb-saved-v1', [{ path: h.fixture + '/nested/', label: 'Roadmap ideas', tags: ['work'] }, { path: h.fixture + '/readme.md', label: 'Readme file' }]);
   await applyTheme(page);
   await page.goto('file://' + homedir() + '/#home', { waitUntil: 'load' });
   await page.waitForSelector('.fe-hp-card[data-card="waiting"] .fe-hp-wait', { timeout: 15_000 });
   await sleep(500);
   const rows = await page.$$eval('.fe-hp-card[data-card="waiting"] .fe-hp-wait', rs => rs.map(r => ({ kind: r.dataset.kind, faded: r.classList.contains('faded'), t: r.textContent.replace(/\s+/g, ' ').trim() })));
-  check(rows.map(r => r.kind).join() === 'reminder,comment,capture,agent,agent', `the list reads missed reminder, comment, capture, agent notes: ${rows.map(r => r.kind)}`);
+  check(rows.map(r => r.kind).join() === 'reminder,comment,capture', `the list reads missed reminder, comment, capture, and no agent note: ${rows.map(r => r.kind)}`);
   check(rows[0].t.includes('Pay the invoice') && /Missed reminder/.test(rows[0].t) && !rows[0].faded, `a reminder missed 30 days ago is still shown and never fades: ${rows[0].t}`);
-  check(rows[4].faded && rows[4].t.includes('Older agent note') && !rows[3].faded, `an agent note first seen 8 days ago fades and goes last: ${rows.map(r => r.faded)}`);
+  check(rows[2].faded, `a capture first seen 8 days ago fades and goes last: ${rows.map(r => r.faded)}`);
   check(rows[1].t.includes('review-me') && /1 open comment for you/.test(rows[1].t), `the comment row names the document and says how many comments wait: ${rows[1].t}`);
   const decide = await page.$$eval('.fe-hp-card[data-card="decide"] .fe-home-t', ts => ts.map(t => t.textContent));
   check(decide.join() === 'Pick a plan' && !rows.some(r => r.t.includes('Pick a plan')), `the decision is listed once, in Decisions: ${decide}`);
-  check(await page.$eval('.fe-hp-card[data-card="waiting"] .fe-grp-n', e => e.textContent) === '5', 'the card counts the five it lists');
+  check(await page.$eval('.fe-hp-card[data-card="waiting"] .fe-grp-n', e => e.textContent) === '3', 'the card counts the three it lists');
   await shot(page, 'waiting-home');
   const seen = await h.store.json('bfb-waiting-seen-v1', {});
   check(Object.keys(seen).sort().join() === `agent:agent-new.md,agent:agent-old.md,capture:capture.md,comment:${doc},decision:pick-a-plan,reminder:rem-missed.md` && seen['agent:agent-old.md'] < Date.now() - 7 * DAY, 'first-seen times are kept, so fading survives a reload');
@@ -72,9 +72,16 @@ try {
   const left = await page.$$eval('.fe-hp-card[data-card="waiting"] .fe-hp-wait', rs => rs.map(r => r.dataset.kind));
   check(!left.includes('comment') && left.includes('capture'), `once the comment is done its row goes and the rest stay: ${left}`);
 
-  // Search reaches saves.
+  // The sidebar's Home lists this week's agent note under Pick up, and lets the older one go.
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe');
+  await page.click('#fe-rail-home');
+  const pick = await page.waitForSelector('.fe-home-grp[data-grp="pick"]', { timeout: 10_000 }).then(g => g.evaluate(e => e.textContent), () => '');
+  const waits = await page.$eval('.fe-home-grp[data-grp="waiting"]', e => e.textContent).catch(() => '');
+  check(/From the agent/.test(pick) && !/Older agent note/.test(pick) && !/agent/i.test(waits), `an agent's note is under Pick up, not Waiting: ${pick.slice(0, 120)} / ${waits.slice(0, 120)}`);
+  await shot(page, 'waiting-side');
+
+  // Search reaches saves.
   await page.click('#fe-rail-search');
   await page.waitForSelector('#fe-srch-q');
   await page.type('#fe-srch-q', 'roadmap');

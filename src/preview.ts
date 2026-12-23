@@ -54,6 +54,8 @@ let onLook: () => void = () => {};
 export function watchPreview(fn: () => void): void { onLook = fn; }
 /** Show or hide the comments on the web page in the preview. */
 export function togglePreviewComments(): void { pageComments.toggle(); }
+/** Stop asking for a spot to comment on; false when the preview was not. */
+export const stopPreviewPick = (): boolean => pageComments.stopPicking();
 // The file in the panel: a previewed file comes from currentEntry; a note
 // being edited nulls that, so it falls back to the note's own path.
 function previewedPath(): string | null {
@@ -169,7 +171,7 @@ export function initPreview(d: PreviewDeps): void {
   document.getElementById('fe-ql-tab')!.addEventListener('click', keepPreviewedAsTab);
   document.getElementById('fe-ql-app')!.addEventListener('click', () => {
     const p = previewedPath();
-    if (p) void openNative(p).then(ok => { if (!ok) deps.toast?.('Open in app needs the native host: run native/install.sh'); });
+    if (p) void openNative(p).then(ok => { if (!ok) deps.toast?.('Could not open it'); });
   });
   document.getElementById('fe-ql-app-more')!.addEventListener('click', e => {
     const p = previewedPath();

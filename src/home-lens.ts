@@ -154,12 +154,12 @@ function paintPage(d: HomeData, allShown: boolean, folded: Set<string>): string 
   // A rail card lists its latest few, counts them all, and says where the rest are.
   const links = (id: string, o: { icon: string; tone: string; title: string; sub: string }, list: QuickLink[], empty: string, total: number, lens: string, lensName: string) =>
     card(id, { ...o, n: total }, list.length ? `<div class="fe-hp-links">${list.map(linkCard).join('')}</div>${total > list.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="${lens}" data-size="sm" title="See them all in the sidebar">${total - list.length} more in ${lensName}</button>` : ''}` : none(empty), folded);
-  // What waits on the owner besides decisions, down to a note an agent left: missed reminders and comments first.
+  // What waits on the owner besides decisions: missed reminders and comments first. A note an agent left is under Notes.
   const waitRow = (w: WaitItem) =>
-    `<div class="fe-hp-link fe-hp-wait${w.faded ? ' faded' : ''}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? ' (waiting more than a week)' : ''}">${w.kind === 'reminder' ? UI_ICON.clock : w.kind === 'comment' ? UI_ICON.opinion : w.kind === 'agent' ? UI_ICON.ai : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
+    `<div class="fe-hp-link fe-hp-wait${w.faded ? ' faded' : ''}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? ' (waiting more than a week)' : ''}">${w.kind === 'reminder' ? UI_ICON.clock : w.kind === 'comment' ? UI_ICON.opinion : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
   // Decisions have their own card just below, so this one holds everything else, and shows only when there is something.
   const others = d.waiting.filter(w => w.kind !== 'decision');
-  const waitingCard = others.length ? card('waiting', { icon: UI_ICON.opinion, tone: 'var(--nc-red)', title: 'Waiting on you', sub: 'Missed reminders, comments, captures and agent notes', n: others.length }, others.map(waitRow).join(''), folded) : '';
+  const waitingCard = others.length ? card('waiting', { icon: UI_ICON.opinion, tone: 'var(--nc-red)', title: 'Waiting on you', sub: 'Missed reminders, comments and captures', n: others.length }, others.map(waitRow).join(''), folded) : '';
   return `<div class="fe-hp">
     <header class="fe-hp-head">
       <div class="fe-hp-hello"><h1>${esc(greeting())}</h1><span class="fe-hp-date">${esc(today('long'))}</span></div>
@@ -260,7 +260,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
       notes: noteLinks(noteList),
       notesTotal: noteList.length,
       tools, sync, waiting: wait.items,
-      side: late && { here, project: late.project, home: homeDir(here), files: late.files, pages: open, repos, waiting: wait.items, chats, recents: getRecents() },
+      side: late && { here, project: late.project, home: homeDir(here), files: late.files, pages: open, repos, waiting: wait.items, agentNotes: wait.agentNotes, chats, recents: getRecents() },
       ...quick(),
     };
     render();

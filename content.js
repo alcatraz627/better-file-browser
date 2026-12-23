@@ -3925,7 +3925,7 @@ ${v}
 
   // src/errors.ts
   var WORDS = {
-    unavailable: "The notes host did not answer. If it is new, run native/install.sh, then reload.",
+    unavailable: "Notes helper not answering",
     notes_missing: "That file is not there any more; it may have been moved or deleted.",
     notes_conflict: "The file changed on disk since it was opened. Reload it, then try again.",
     notes_bad_reply: "The notes host and this page are different versions. Reload the extension and this page.",
@@ -4874,7 +4874,7 @@ ${v}
         return;
       } else if (a === "open") {
         void o.openNative(o.path).then((ok) => {
-          if (!ok) o.notify("Open in app needs the native host: run native/install.sh");
+          if (!ok) o.notify("Could not open it");
         });
         return;
       }
@@ -14236,7 +14236,7 @@ ${fence}`;
     const own3 = pick.startsWith("#") ? commands[Number(pick.slice(1))] : null;
     const payload = own3 ? { action: "run_with", path, cmd: own3.cmd, terminal: own3.terminal } : { action: "open_with", path, target: pick };
     chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload }, (res) => {
-      if (chrome.runtime.lastError || !res?.ok) toast("Could not open it. Is the launcher installed (native/install.sh)?");
+      if (chrome.runtime.lastError || !res?.ok) toast("Launcher not answering");
       else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
     });
   }
@@ -17016,6 +17016,7 @@ ${fence}`;
       if (m?.type !== PAGE_MSG || !e.source || e.source !== o.target()) return;
       if (m.k === "ready") {
         known3 = false;
+        o.picking(false);
         say2({ k: "hello" });
         say2({ k: "draw", marks });
         if (back) {
@@ -17310,6 +17311,12 @@ ${fence}`;
   function commentKeys(o, ui, writing, d) {
     const { post, reply, saveEdit, cancelDraft, cancelEdit } = writing;
     o.box.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !e.isComposing && d.stopPick()) {
+        e.preventDefault();
+        e.stopPropagation();
+        d.paint();
+        return;
+      }
       const el3 = e.target;
       const ta = el3.closest("textarea[data-for]");
       if (ta) {
@@ -17368,13 +17375,37 @@ ${fence}`;
   }
 
   // src/comment-placing.ts
+  function lightPick(btn2, on, idle) {
+    btn2.setAttribute("aria-pressed", String(on));
+    btn2.title = on ? "Stop picking (Esc)" : idle;
+  }
   function commentPlacing(o, ui, d) {
     const { store: store6, words: words6, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
+    const arm = (on) => {
+      ui.armed = on;
+      o.picking?.(on);
+    };
     const stopPick = () => {
-      if (!ui.picking) return;
+      if (!ui.picking && !ui.armed) return false;
       ui.picking = "";
+      arm(false);
       ui.link?.stop();
       words6.stop();
+      return true;
+    };
+    const takeSpot = () => {
+      if (stopPick()) paint3();
+      else ui.link?.take();
+    };
+    const heardPick = (on) => {
+      arm(on);
+      const was = ui.picking;
+      if (!on && was) setTimeout(() => {
+        if (ui.picking === was) {
+          ui.picking = "";
+          paint3();
+        }
+      }, 80);
     };
     const startPick = (what) => {
       ui.picking = what;
@@ -17430,7 +17461,7 @@ ${fence}`;
       redraw();
       showPlace(t);
     };
-    return { stopPick, putOn, changeWords: changeWords2, stepSpot };
+    return { stopPick, takeSpot, heardPick, putOn, changeWords: changeWords2, stepSpot };
   }
 
   // src/comments-ui.ts
@@ -17463,7 +17494,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   function mountComments(o) {
     const { signal } = o;
     const hash = () => signal ? "" : spotOf(location.hash);
-    const ui = { filter: "open", active: "", draft: null, editing: "", dueOpen: "", picking: "", held: null, refused: null, link: null };
+    const ui = { filter: "open", active: "", draft: null, editing: "", dueOpen: "", picking: "", armed: false, held: null, refused: null, link: null };
     const typed2 = /* @__PURE__ */ new Map();
     const roomy = /* @__PURE__ */ new Map();
     const spot = /* @__PURE__ */ new Map();
@@ -17599,7 +17630,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } catch {
       }
     };
-    const { stopPick, putOn, changeWords: changeWords2, stepSpot } = commentPlacing(o, ui, { store: store6, words: words6, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread });
+    const { stopPick, takeSpot, heardPick, putOn, changeWords: changeWords2, stepSpot } = commentPlacing(o, ui, { store: store6, words: words6, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread });
     const useSelection = () => {
       const s = words6.selected();
       if (!s) return;
@@ -17610,7 +17641,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const s = words6.selected();
       if (s) ui.held = s.span;
     });
-    commentKeys(o, ui, writing, { complete, paint: paint3, redraw, focusThread });
+    commentKeys(o, ui, writing, { complete, stopPick, paint: paint3, redraw, focusThread });
     o.box.addEventListener("submit", (e) => {
       e.preventDefault();
       void post();
@@ -17793,8 +17824,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "clear") {
-        if (ui.picking) {
-          stopPick();
+        if (stopPick()) {
           paint3();
           return true;
         }
@@ -17845,7 +17875,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "comment" && ui.link) {
-        ui.link.take();
+        takeSpot();
         return true;
       }
       if (a === "comment") {
@@ -17887,18 +17917,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const hands = {
         comment: onPlace,
         open: openFromPage,
-        // The page says it stopped just before it says where; only a stop with nothing after it is a change of mind.
-        picking: (on) => {
-          if (!on && ui.picking) {
-            const was = ui.picking;
-            setTimeout(() => {
-              if (ui.picking === was) {
-                ui.picking = "";
-                paint3();
-              }
-            }, 80);
-          }
-        }
+        picking: heardPick
       };
       ui.link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint3(), ...hands }) : o.local(hands);
     }
@@ -17929,7 +17948,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         else paint3();
       },
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
-      held: () => !!ui.active || !!ui.draft || !!ui.picking
+      held: () => !!ui.active || !!ui.draft || !!ui.picking,
+      stopPicking: () => {
+        const was = stopPick();
+        if (was) paint3();
+        return was;
+      }
     };
   }
 
@@ -20059,9 +20083,12 @@ and ${diags.length - 12} more` : "");
       shownPref.set(v);
       paintShown();
     };
+    const pick = pane.querySelector('[data-cm-do="pick"]');
+    const light = (v) => lightPick(pick, v, "Pick a spot to comment on");
     const end = () => {
       on?.ends.abort();
       on = null;
+      light(false);
       host3.innerHTML = "";
       btn2.hidden = true;
       n.textContent = "";
@@ -20097,6 +20124,7 @@ and ${diags.length - 12} more` : "");
             n.textContent = open2 ? String(open2) : "";
           }
         },
+        picking: light,
         reveal: () => setShown(true),
         toggle: () => setShown(!shownPref.get()),
         ...doc ? { edited: () => o.reshow() } : pic2 ? { local: (h) => linkPicture({ sizer: () => o.body.querySelector(".fe-ql-imgsizer"), ...h }) } : {
@@ -20124,7 +20152,7 @@ and ${diags.length - 12} more` : "");
       if (shownPref.get()) setShown(false);
     }, comment: () => {
       on?.panel.act("comment");
-    } };
+    }, stopPicking: () => on?.panel.stopPicking() ?? false };
   }
 
   // src/preview-ask.ts
@@ -21132,6 +21160,7 @@ and ${diags.length - 12} more` : "");
   function togglePreviewComments() {
     pageComments.toggle();
   }
+  var stopPreviewPick = () => pageComments.stopPicking();
   function previewedPath() {
     return currentEntry ? decodeURIComponent(new URL(currentEntry.href, location.href).pathname) : editingPath();
   }
@@ -21243,7 +21272,7 @@ and ${diags.length - 12} more` : "");
     document.getElementById("fe-ql-app").addEventListener("click", () => {
       const p = previewedPath();
       if (p) void openNative(p).then((ok) => {
-        if (!ok) deps.toast?.("Open in app needs the native host: run native/install.sh");
+        if (!ok) deps.toast?.("Could not open it");
       });
     });
     document.getElementById("fe-ql-app-more").addEventListener("click", (e) => {
@@ -28233,7 +28262,7 @@ ${i3.text}`;
       else if (b.dataset.a === "line") void copyWithCheck(b, catchupLine(r));
       else if (b.dataset.a === "run") {
         chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "resume", cwd: r.project, run: r.run, name: r.name, checkpoint: r.path } }, (res) => {
-          if (chrome.runtime.lastError || !res?.ok) toast("Could not start it. Is the launcher installed (native/install.sh)?");
+          if (chrome.runtime.lastError || !res?.ok) toast("Launcher not answering");
           else if (res.response?.success === false) toast(`Could not start it: ${res.response.error}`);
           else toast(`${r.name} is starting in Ghostty`);
         });
@@ -32760,7 +32789,7 @@ svg[data-fi]{--fi:var(--fi-d)}
 .fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 /* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-fe-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
-:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools,#fe-ql-cm-pane>header,.fe-cm-page>header) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
 #fe-bar #fe-bm-btn.on svg{color:var(--gold)}
 /* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
 .fe-seg-b:is(.on,[aria-checked="true"]),.fe-seg-b.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
@@ -41407,7 +41436,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     bind("select-all", () => sel.selectAll(), onListing);
     bind("copy-paths", () => sel.copySelection(), () => onListing() && ls.selSet.size > 0);
     bind("pv-close", () => {
-      if (!closePreviewAsk()) closePreview();
+      if (!stopPreviewPick() && !closePreviewAsk()) closePreview();
     }, () => isPreviewOpen());
     bind("pv-open", () => {
       const en = previewEntry();
@@ -44196,7 +44225,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       }).catch((err) => {
         if (asked !== listing || !still(root2)) return;
         ntHint.textContent = errorText(err, "Listing the notes");
-        ntList.innerHTML = err.code === "unavailable" ? emptyHtml("failed", "Notes host not installed", { inline: true, hint: errorText(err) }) : emptyHtml("failed", "Notes could not be listed", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the notes again" }] });
+        ntList.innerHTML = err.code === "unavailable" ? emptyHtml("failed", errorText(err), { inline: true, actions: [{ a: "retry", label: "Try again", title: "On a new Mac, run native/install.sh first" }] }) : emptyHtml("failed", "Notes could not be listed", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the notes again" }] });
       });
     }
     app2.refreshNotes = refreshNotes;
@@ -51108,25 +51137,27 @@ ${s}` : s || null;
   var forMe2 = (r) => (r.mentions ?? []).some((m) => m === "user" || m === "owner");
   function buildWaiting(i3, seen2, now2 = Date.now()) {
     const keep = {};
-    const items = [];
+    const items = [], agentNotes = [];
     const add2 = (kind, key, title2, why, path, never = false) => {
       const since = seen2[key] ?? now2;
       keep[key] = since;
-      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY5 });
+      const faded = !never && now2 - since >= FADE_DAYS * DAY5;
+      if (kind !== "agent") items.push({ kind, key, title: title2, why, path, since, faded });
+      else if (!faded) agentNotes.push({ kind, key, title: title2, why, path, since, faded });
     };
     for (const n of i3.notes) {
       const path = `${i3.root}/${n.rel}`;
       if (reminderState(n, now2) === "missed") add2("reminder", `reminder:${n.rel}`, noteTitle2(n), `Missed reminder${n.remindOn === "phone" ? " (it rings on the phone)" : ""}`, path, true);
-      else if (n.agent && !n.pinned) add2("agent", `agent:${n.rel}`, noteTitle2(n), `New note from ${n.agent}`, path);
+      else if (n.agent && !n.pinned) add2("agent", `agent:${n.rel}`, noteTitle2(n), `from ${n.agent}`, path);
       else if (isUnclaimedCapture(n)) add2("capture", `capture:${n.rel}`, noteTitle2(n), `Captured from ${n.source}, not sorted yet`, path);
     }
     for (const d of i3.docs) {
       if (d.exists !== false && d.open > 0 && forMe2(d)) add2("comment", `comment:${d.doc}`, d.name, `${d.open} open comment${d.open === 1 ? "" : "s"} for you`, d.doc);
     }
     for (const p of i3.pages) if (p.state === "waiting") add2("decision", `decision:${p.slug}`, p.title ?? p.slug, "Decision page waiting", p.path);
-    const order = ["reminder", "comment", "decision", "capture", "agent"];
+    const order = ["reminder", "comment", "decision", "capture"];
     items.sort((a, b) => Number(a.faded) - Number(b.faded) || order.indexOf(a.kind) - order.indexOf(b.kind) || b.since - a.since);
-    return { items, seen: keep };
+    return { items, agentNotes: agentNotes.sort((a, b) => b.since - a.since), seen: keep };
   }
 
   // src/home-model.ts
@@ -51228,7 +51259,7 @@ ${s}` : s || null;
       groups: list5,
       waitingCount: list5.reduce((s, g) => s + g.rows.length, 0),
       older: waitingPages.length - fresh.length + i3.pages.filter((p) => p.state === "never").length,
-      recents: i3.recents.filter((r) => !shown3.has(r.path.replace(/\/$/, ""))).slice(0, RECENT),
+      recents: i3.recents.filter((r) => !shown3.has(r.path.replace(/\/$/, "")) && !i3.agentNotes.some((n) => n.path === r.path)).slice(0, RECENT),
       chats,
       moreChats: i3.chats.length - chats.length
     };
@@ -51275,6 +51306,7 @@ ${s}` : s || null;
     const here2 = late.join("") + dirs;
     const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : "") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
     const pick = [
+      ...i3.agentNotes.map((n) => ({ at: n.since, html: row3({ attr: `data-doc="${esc(n.path)}"`, icon: fileIcon(n.path), title: n.title, tip: shortPath(n.path, i3.home), sub: n.why, at: n.since }) })),
       ...m.recents.map((r) => ({ at: r.ts, html: row3({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base4(r.path), tip: shortPath(r.path, i3.home), sub: shortPath(r.path.replace(/\/$/, "").replace(/\/[^/]*$/, "") || "/", i3.home), at: r.ts }) })),
       ...m.chats.map((c) => ({ at: c.chat.at, html: row3({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base4(c.subject), tip: shortPath(c.subject, i3.home), at: c.chat.at }) }))
     ].sort((a, b) => b.at - a.at).map((x2) => x2.html).join("") + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : "");
@@ -51375,9 +51407,9 @@ ${s}` : s || null;
     const olderLine = older.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="Pages waiting more than ${FRESH_DAYS} days, in the Decisions lens">${plural5(older.length, "older page")} in Decisions</button>` : "";
     const decide = d.pagesFailed ? none("Decision pages could not be listed") : (fresh.map((r) => pageRow(r, true)).join("") || `<p class="fe-home-none fe-hp-calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></p>`) + olderLine;
     const links = (id, o, list5, empty, total, lens, lensName) => card4(id, { ...o, n: total }, list5.length ? `<div class="fe-hp-links">${list5.map(linkCard).join("")}</div>${total > list5.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="${lens}" data-size="sm" title="See them all in the sidebar">${total - list5.length} more in ${lensName}</button>` : ""}` : none(empty), folded);
-    const waitRow = (w) => `<div class="fe-hp-link fe-hp-wait${w.faded ? " faded" : ""}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? " (waiting more than a week)" : ""}">${w.kind === "reminder" ? UI_ICON.clock : w.kind === "comment" ? UI_ICON.opinion : w.kind === "agent" ? UI_ICON.ai : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
+    const waitRow = (w) => `<div class="fe-hp-link fe-hp-wait${w.faded ? " faded" : ""}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? " (waiting more than a week)" : ""}">${w.kind === "reminder" ? UI_ICON.clock : w.kind === "comment" ? UI_ICON.opinion : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
     const others = d.waiting.filter((w) => w.kind !== "decision");
-    const waitingCard = others.length ? card4("waiting", { icon: UI_ICON.opinion, tone: "var(--nc-red)", title: "Waiting on you", sub: "Missed reminders, comments, captures and agent notes", n: others.length }, others.map(waitRow).join(""), folded) : "";
+    const waitingCard = others.length ? card4("waiting", { icon: UI_ICON.opinion, tone: "var(--nc-red)", title: "Waiting on you", sub: "Missed reminders, comments and captures", n: others.length }, others.map(waitRow).join(""), folded) : "";
     return `<div class="fe-hp">
     <header class="fe-hp-head">
       <div class="fe-hp-hello"><h1>${esc(greeting())}</h1><span class="fe-hp-date">${esc(today("long"))}</span></div>
@@ -51484,7 +51516,7 @@ ${s}` : s || null;
         tools,
         sync,
         waiting: wait.items,
-        side: late && { here: here2, project: late.project, home: homeDir(here2), files: late.files, pages: open2, repos, waiting: wait.items, chats, recents: getRecents() },
+        side: late && { here: here2, project: late.project, home: homeDir(here2), files: late.files, pages: open2, repos, waiting: wait.items, agentNotes: wait.agentNotes, chats, recents: getRecents() },
         ...quick()
       };
       render();
