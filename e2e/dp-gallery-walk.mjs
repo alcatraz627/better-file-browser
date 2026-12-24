@@ -508,7 +508,7 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   const many = join(h.fixture, 'dp-many');
   mkdirSync(many);
   cpSync(join(src, 'listing.png'), join(many, 'a.png'));
-  writeFileSync(join(many, 'config.json'), JSON.stringify({ title: 'Many', storageKey: 'many', decisions: [], sections: Array.from({ length: 14 }, (_, i) => ({ id: `part-${i + 1}`, group: 'Parts', title: `What part ${i + 1} does`, read: 'Words.', images: ['a.png'] })) }));
+  writeFileSync(join(many, 'config.json'), JSON.stringify({ title: 'Many', storageKey: 'many', decisions: [], sections: Array.from({ length: 14 }, (_, i) => ({ id: i === 13 ? 'new' : `part-${i + 1}`, group: 'Parts', title: `What part ${i + 1} does`, read: 'Words.', images: ['a.png'] })) }));
   await page.goto('file://' + many + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe-dp:not([hidden]) .fe-dp-card', { timeout: 8000 });
   await wait(500);
@@ -517,6 +517,8 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   const seenTabs = [];
   for (const k of [...'jjjjjjjjjj', ...'kkkkkkkkkk']) { await page.keyboard.press(k); await wait(120); seenTabs.push(await tabAt()); }
   check(seenTabs[9].id === 'part-11' && seenTabs[19].id === 'part-1' && seenTabs.every(t => t.whole), `the row of cards keeps the open one in sight, there and back: ${JSON.stringify(seenTabs.filter(t => !t.whole).map(t => t.id))}`);
+  const word = await page.$eval('.fe-dv-outline-row[data-target="new"] .fe-dv-outline-lbl', l => ({ text: l.textContent, w: Math.round(l.getBoundingClientRect().width) }));
+  check(word.text === 'What part 14 does' && word.w > 40, `an item whose id is a word shows its title along the top, not the word: ${JSON.stringify(word)}`);
   await page.keyboard.press('o');
 
   // Answers shown on the same screens share one large picture: picking an answer flips it, screen and theme held.

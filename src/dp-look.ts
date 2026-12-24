@@ -101,6 +101,8 @@ export function wireLook(box: HTMLElement, key: string): void {
     el.innerHTML = `${lead?.html ?? ''}<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
       <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
     card = openLayer(el, { kind: 'popover', anchor, place: 'below', align: 'end', label: 'Picture and text size', onClose: () => el.remove() });
+    // The press that closed it on its own button ends here, and must not build it again.
+    if (!card.open) return;
     upgradeControls(el);
     lead?.wire(el);
     const paint = wireLookControls('fe-dp-lk');

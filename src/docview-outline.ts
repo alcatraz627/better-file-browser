@@ -6,6 +6,8 @@ import { esc } from './utils';
 
 /** The longest id the rail shows in its own column. */
 const SHORT_ID = 4;
+/** D1, s3 and B are codes an answer is read by; `new` or `docs` is a word that would stand in for the title. */
+const isCode = (id: string) => id.length <= 2 || (id.length <= SHORT_ID && /\d/.test(id));
 /** An item with less than this left in view, in pixels, has been read past. */
 const TAIL = 120;
 
@@ -18,7 +20,7 @@ export function outlineHtml(items: OutlineItem[], title: string): string {
     const head = it.group && it.group !== group ? `<li class="fe-dv-outline-grp">${esc(it.group)}</li>` : '';
     group = it.group;
     // A short id (D1, s3) is worth its column; a long one would crowd out the label, so it moves to the tooltip.
-    const shortId = !it.quietId && it.id.length <= SHORT_ID;
+    const shortId = !it.quietId && isCode(it.id);
     return `${head}<li><button type="button" class="row fe-dv-outline-row" data-target="${esc(it.id)}" data-state="${esc(it.state ?? '')}" title="${esc(shortId ? it.label : `${it.id}: ${it.label}`)}">
       <i></i>${shortId ? `<span class="fe-dv-outline-id">${esc(it.id)}</span>` : ''}<span class="fe-dv-outline-lbl">${esc(it.label)}</span><span class="fe-dv-outline-val">${esc(it.value ?? '')}</span>
     </button></li>`;

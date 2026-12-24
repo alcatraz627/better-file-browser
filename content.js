@@ -24532,6 +24532,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
       bands.get(name2).push(sectionHtml(x2, base5, notes2));
     }
     for (const [name2, cards2] of bands) out.push(groupHtml("s:" + name2, name2, cards2, cfg, base5));
+    out.push(`<div id="fe-dp-none" hidden>${emptyHtml("filtered", "Nothing changed yet", { actions: [CLEAR] })}</div>`);
     if (notes2) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
@@ -24772,13 +24773,14 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
 
   // src/docview-outline.ts
   var SHORT_ID = 4;
+  var isCode = (id) => id.length <= 2 || id.length <= SHORT_ID && /\d/.test(id);
   var TAIL = 120;
   function outlineHtml(items, title2) {
     let group2;
     const rows2 = items.map((it) => {
       const head = it.group && it.group !== group2 ? `<li class="fe-dv-outline-grp">${esc(it.group)}</li>` : "";
       group2 = it.group;
-      const shortId = !it.quietId && it.id.length <= SHORT_ID;
+      const shortId = !it.quietId && isCode(it.id);
       return `${head}<li><button type="button" class="row fe-dv-outline-row" data-target="${esc(it.id)}" data-state="${esc(it.state ?? "")}" title="${esc(shortId ? it.label : `${it.id}: ${it.label}`)}">
       <i></i>${shortId ? `<span class="fe-dv-outline-id">${esc(it.id)}</span>` : ""}<span class="fe-dv-outline-lbl">${esc(it.label)}</span><span class="fe-dv-outline-val">${esc(it.value ?? "")}</span>
     </button></li>`;
@@ -24933,6 +24935,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
       el3.innerHTML = `${lead?.html ?? ""}<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
       <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
       card5 = openLayer(el3, { kind: "popover", anchor, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
+      if (!card5.open) return;
       upgradeControls(el3);
       lead?.wire(el3);
       const paint3 = wireLookControls("fe-dp-lk");
@@ -25918,10 +25921,14 @@ ${more}` : more;
       const value2 = c.dataset.kind === "decision" ? pick < 0 ? "" : String(pick + 1) : state2.agree[id] === false ? "no" : "";
       updateOutline(rail, id, { state: flag ?? "drafted", value: value2 });
     };
+    const showNone = () => {
+      box3.querySelector("#fe-dp-none").hidden = !box3.classList.contains("flagged-only") || cards2().some((c) => c.dataset.flag);
+    };
     const tally = () => {
       const p = progress(cfg, state2);
       const ids = answered().map((c) => c.dataset.id);
       const n = (f) => ids.filter((id) => flagOf(cfg, state2, id) === f).length;
+      showNone();
       box3.querySelector("#fe-dp-meter").innerHTML = meterHtml([
         { state: "changed", n: n("changed"), label: "changed" },
         { state: "noted", n: n("noted"), label: "noted" },
@@ -26094,6 +26101,7 @@ ${more}` : more;
     const flaggedOnly = (on) => {
       box3.classList.toggle("flagged-only", on);
       box3.querySelector("#fe-dp-flagged").setAttribute("aria-pressed", String(on));
+      showNone();
       if (one()) {
         const l = reachable();
         if (l.length && !l.includes(current5)) focusCard(l[0]);
@@ -26108,6 +26116,7 @@ ${more}` : more;
     };
     box3.querySelector("#fe-dp-notes")?.addEventListener("click", () => allNotes(!notesOn.get()));
     box3.querySelector("#fe-dp-flagged").addEventListener("click", () => flaggedOnly(!box3.classList.contains("flagged-only")));
+    box3.querySelector('#fe-dp-none [data-a="clear"]').addEventListener("click", () => flaggedOnly(false));
     box3.querySelector("#fe-dp-reset").addEventListener("click", async () => {
       if (!await askYesNo({ title: "Clear answers?", note: "Your picks and notes go back to the draft.", yes: "Clear answers", icon: UI_ICON.reset, danger: true })) return;
       state2 = draftedState(cfg);
@@ -29501,7 +29510,8 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-toast{
   position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(6px);
   padding:var(--sp-4) 18px;border-radius:20px;
-  font-size:var(--fs-md);opacity:0;transition:opacity var(--t-fast) ease-in,transform var(--t-fast) ease-in;pointer-events:none;white-space:nowrap;
+  font-size:var(--fs-md);opacity:0;transition:opacity var(--t-fast) ease-in,transform var(--t-fast) ease-in;pointer-events:none;
+  box-sizing:border-box;width:max-content;max-width:min(560px,calc(100vw - var(--sp-8)));text-align:center;text-wrap:balance;overflow-wrap:anywhere;
   z-index:var(--z-toast)
 }
 #fe-toast.show{opacity:1;transform:translateX(-50%) translateY(0);transition:opacity var(--t-base) var(--ease),transform var(--t-base) var(--ease)}
@@ -32585,7 +32595,7 @@ ${CONTROLS_CSS}/* App icons: a grid of 16 tiles. */
 .fe-pal-tabs{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:0}
 .fe-pal-tab{display:inline-flex;align-items:center;gap:var(--sp-2);flex:none;height:var(--ctl-md);padding:0 var(--sp-3);border:0;border-radius:var(--r-full);background:none;color:var(--mt);font:inherit;font-size:var(--fs-sm);cursor:pointer;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .fe-pal-tab svg{width:1.1em;height:1.1em;color:var(--tab-c,var(--mt))}
-.fe-pal-tab i{font-style:normal;color:var(--dm);font-size:var(--fs-xs)}
+.fe-pal-tab i{font-style:normal;font-size:var(--fs-xs)}
 .fe-pal-tab:hover{background:var(--hover);color:var(--tx)}
 .fe-pal-tab.on{background:color-mix(in srgb,var(--tab-c,var(--ac)) 16%,transparent);color:var(--tx)}
 .fe-pal-tab.is-empty{opacity:.65}.fe-pal-tab.is-empty:not(.on)>span{display:none}

@@ -182,10 +182,12 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     const value = c.dataset.kind === 'decision' ? (pick < 0 ? '' : String(pick + 1)) : state.agree[id] === false ? 'no' : '';
     updateOutline(rail, id, { state: flag ?? 'drafted', value });
   };
+  const showNone = () => { box.querySelector<HTMLElement>('#fe-dp-none')!.hidden = !box.classList.contains('flagged-only') || cards().some(c => c.dataset.flag); };
   const tally = () => {
     const p = progress(cfg, state);
     const ids = answered().map(c => c.dataset.id!);
     const n = (f: string | null) => ids.filter(id => flagOf(cfg, state, id) === f).length;
+    showNone();
     box.querySelector('#fe-dp-meter')!.innerHTML = meterHtml([
       { state: 'changed', n: n('changed'), label: 'changed' },
       { state: 'noted', n: n('noted'), label: 'noted' },
@@ -334,6 +336,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   const flaggedOnly = (on: boolean) => {
     box.classList.toggle('flagged-only', on);
     box.querySelector('#fe-dp-flagged')!.setAttribute('aria-pressed', String(on));
+    showNone();
     if (one()) { const l = reachable(); if (l.length && !l.includes(current!)) focusCard(l[0]); }
     paintStep();
   };
@@ -345,6 +348,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   };
   box.querySelector('#fe-dp-notes')?.addEventListener('click', () => allNotes(!notesOn.get()));
   box.querySelector('#fe-dp-flagged')!.addEventListener('click', () => flaggedOnly(!box.classList.contains('flagged-only')));
+  box.querySelector('#fe-dp-none [data-a="clear"]')!.addEventListener('click', () => flaggedOnly(false));
   box.querySelector('#fe-dp-reset')!.addEventListener('click', async () => {
     if (!(await askYesNo({ title: 'Clear answers?', note: 'Your picks and notes go back to the draft.', yes: 'Clear answers', icon: UI_ICON.reset, danger: true }))) return;
     state = draftedState(cfg);

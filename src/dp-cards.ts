@@ -13,6 +13,7 @@ import { gripHtml } from './grow-box';
 import { mediaOf, mediaHtml, type Media, type ImageEntry } from './docview-media';
 import { stageHtml, choiceStageHtml, flips, shotsOf, tonesOf, toneHtml } from './docview-stage';
 import { clampHtml } from './docview-clamp';
+import { emptyHtml, CLEAR } from './empty-state';
 import { choiceParts } from './docview-card';
 import { captureBands, captureHtml } from './dp-capture-cards';
 
@@ -154,6 +155,7 @@ export function bodyHtml(cfg: DpConfig, base: string): string {
     bands.get(name)!.push(sectionHtml(x, base, notes));
   }
   for (const [name, cards] of bands) out.push(groupHtml('s:' + name, name, cards, cfg, base));
+  out.push(`<div id="fe-dp-none" hidden>${emptyHtml('filtered', 'Nothing changed yet', { actions: [CLEAR] })}</div>`);
   if (notes) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}

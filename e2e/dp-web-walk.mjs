@@ -60,7 +60,7 @@ elif a[:2] == ['hear', 'form']:
     print(json.dumps({'ok': True, 'fills': [{'id': 'D2', 'value': 'b'}] if ask['text'] == 'Ship on Friday.' else [], 'left': ''}))
 else: print(json.dumps({'ok': True, 'text': 'Ship on Friday.'}))
 `, { mode: 0o755 });
-let hears = false;
+let hears = false, told = true;
 
 // The stand-in server: gcc's routes, logging every request.
 const seen = [];
@@ -103,7 +103,7 @@ const server = http.createServer((req, res) => {
       const b = JSON.parse(body || '{}');
       if (existsSync(join(page, '.answer.json')) && b.replace !== true) return send(res, 409, { error: 'this page is already answered; send replace:true to overwrite it', answered: true });
       writeFileSync(join(page, '.answer.json'), JSON.stringify({ answer: b.answer, submitted_at: Math.floor(Date.now() / 1000), via: b.via }));
-      setTimeout(() => writeFileSync(join(page, '.notify.json'), JSON.stringify({ state: 'requested', via: ['alias:walker'], reason: '', at: new Date().toISOString() })), 300);
+      setTimeout(() => writeFileSync(join(page, '.notify.json'), JSON.stringify({ state: told ? 'requested' : 'undelivered', via: ['alias:walker'], reason: '', at: new Date().toISOString() })), 300);
       return send(res, 200, { ok: true, slug: SLUG, routed: null });
     }
     send(res, 404, { error: 'not served' });
@@ -121,7 +121,7 @@ try {
   tab.on('console', m => { if (m.type() === 'error' && !/\/\.(answer|notify)\.json$/.test(m.location()?.url ?? '')) errors.push(`${m.text()} ${m.location()?.url ?? ''}`); });
   tab.on('requestfinished', r => { const s = r.response()?.status(); const u = new URL(r.url()); if (u.origin !== ORIGIN && !u.protocol.startsWith('data')) bad.push(`other origin: ${r.url()}`); if (s >= 400 && !/\.(answer|notify)\.json$/.test(u.pathname)) bad.push(`${s} ${u.pathname}`); });
   tab.on('requestfailed', r => bad.push(`failed ${r.url()}`));
-  if (THEME === 'light') await tab.evaluateOnNewDocument(() => localStorage.setItem('bfb-theme', 'light'));
+  if (THEME === 'light') await tab.evaluateOnNewDocument(() => localStorage.setItem('kanban-theme', 'light'));
   tab.on('pageerror', e => console.error('[pageerror]', e.message));
   await tab.goto(`${ORIGIN}/dp/${SLUG}/`, { waitUntil: 'load' });
   await tab.waitForSelector('.fe-dp-title', { timeout: 8000 }).catch(async () => console.error('[no title]', await tab.evaluate(() => document.body.innerHTML.slice(0, 400)), JSON.stringify(seen.slice(-8))));
@@ -239,8 +239,8 @@ try {
   check(memo?.line === 1 && memo.file === 'captures/read/2.m4a' && memo.prompt === 'Two boats.', `at a plain address Record opens the phone's own recorder, and its file fills the line: ${JSON.stringify(memo)}`);
   await phoneBox.close();
   const before = await boxes('127.0.0.1', 'before');
-  const told = await before.evaluate(() => ({ words: document.querySelector('.fe-dp-card .notice').textContent, off: document.querySelector('[data-cap="record"]').disabled, pick: !document.querySelector('.fe-dp-card[data-kind="decision"] input').disabled }));
-  check(told.words === 'Open this page in bfb to add to it.' && told.off && told.pick, `a server with no boxes says where to go, and the decisions still work: ${JSON.stringify(told)}`);
+  const aged = await before.evaluate(() => ({ words: document.querySelector('.fe-dp-card .notice').textContent, off: document.querySelector('[data-cap="record"]').disabled, pick: !document.querySelector('.fe-dp-card[data-kind="decision"] input').disabled }));
+  check(aged.words === 'Open this page in bfb to add to it.' && aged.off && aged.pick, `a server with no boxes says where to go, and the decisions still work: ${JSON.stringify(aged)}`);
   await before.close();
 
   // G1 a way back to every page, and B12 ? shows the page's keys.
@@ -262,6 +262,15 @@ try {
   await tab.keyboard.press('Escape');
   check(byButton, 'B12 the ? button by the title opens the same card');
 
+  // A second press on the button that opened a panel closes it, and a third opens it again.
+  errors.length = 0;
+  for (const id of ['#fe-settings-btn', '#fe-dp-look']) {
+    const shown = [];
+    for (let i = 0; i < 3; i++) { await tab.click(id); await new Promise(r => setTimeout(r, 250)); shown.push(await tab.$$eval('.fe-dp-look.fe-ctx', l => l.length)); }
+    await tab.keyboard.press('Escape');
+    check(shown.join() === '1,0,1' && !errors.length, `${id} opens, closes and opens again with no error: ${JSON.stringify([shown, errors])}`);
+  }
+
   // The bug button's box is laid out as bfb's own: a title over the day, and words that fill its width.
   await tab.click('#fe-bug-btn');
   await tab.waitForSelector('.fe-bug textarea');
@@ -277,6 +286,15 @@ try {
   const phone = await tab.evaluate(() => ['fe-dp-panel', 'fe-dp-copy', 'fe-dp-submit', 'fe-dp-reset'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, left: Math.round(r.left), right: Math.round(r.right) }; }));
   check(phone.every(b => b.left >= 0 && b.right <= 390), `at 390px Answer, Copy, Submit and Reset are all on screen: ${JSON.stringify(phone)}`);
   await tab.screenshot({ path: join(SHOTS, `dp-web-phone${THEME === 'light' ? '-light' : ''}.png`) });
+  // The longest thing it says after sending stays on the phone's screen, whole.
+  told = false;
+  await tab.click('#fe-dp-submit');
+  await tab.waitForSelector('.fe-yesno [data-a="yes"]');
+  await tab.click('.fe-yesno [data-a="yes"]');
+  const saidAt = await tab.waitForFunction(() => { const t = document.querySelector('#fe-toast.show'); if (!t || !/not told/.test(t.textContent)) return null; const r = t.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), cut: t.scrollWidth > t.clientWidth + 1 }; }, { timeout: 20000 }).then(j => j.jsonValue()).catch(() => null);
+  await new Promise(r => setTimeout(r, 300));
+  await tab.screenshot({ path: join(SHOTS, `dp-web-phone-sent${THEME === 'light' ? '-light' : ''}.png`) });
+  check(!!saidAt && saidAt.left >= 8 && saidAt.right <= 382 && !saidAt.cut, `at 390px what it says after sending wraps inside the screen: ${JSON.stringify(saidAt)}`);
   await tab.setViewport({ width: 1400, height: 900 });
 
   // The same parts as bfb's own render, and none of decision.html's, both as first drawn.

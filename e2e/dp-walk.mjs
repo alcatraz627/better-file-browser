@@ -245,6 +245,16 @@ try {
   const resetKept = await page.evaluate(() => document.querySelector('.fe-dp-card[data-id="D1"] input:checked')?.value);
   check(reset.d1 === 'b' && reset.flags === 0 && reset.progress === '5 items · all as drafted' && reset.end === '' && resetKept === 'b', `B19 Reset puts every answer back as drafted and it stays so: ${JSON.stringify(reset)} ${resetKept}`);
 
+  // With nothing changed, the filter says so and offers the way back.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('f');
+  const nothing = () => page.evaluate(() => { const n = document.getElementById('fe-dp-none'); return { shown: n.offsetParent !== null, text: n.querySelector('.empty-t').textContent, cards: [...document.querySelectorAll('.fe-dp-card')].filter(c => c.offsetParent).length }; });
+  const none = await nothing();
+  await shot(page, 'dp-flagged-none');
+  await page.click('#fe-dp-none [data-a="clear"]');
+  const all = await nothing();
+  check(none.shown && none.text === 'Nothing changed yet' && none.cards === 0 && !all.shown && all.cards > 0, `f with nothing changed says so, and its button brings the cards back: ${JSON.stringify([none, all])}`);
+
   // notes:false hides every note surface.
   const quiet = join(h.fixture, 'dp-quiet');
   mkdirSync(quiet);

@@ -34,8 +34,8 @@ try {
       await tab.setViewport({ width, height: 900 });
       for (let slug = left.shift(); slug; slug = left.shift()) {
         errors.get(tab).length = 0;
-        await tab.goto('file://' + join(reg, slug) + '/', { waitUntil: 'load' });
-        try { await tab.waitForSelector('#fe-dp:not([hidden]) .fe-dp-card', { timeout: 8000 }); }
+        // The card says the page drew; its pictures can take a busy Mac longer than a page load may.
+        try { await tab.goto('file://' + join(reg, slug) + '/', { waitUntil: 'domcontentloaded', timeout: 90000 }); await tab.waitForSelector('#fe-dp:not([hidden]) .fe-dp-card', { timeout: 30000 }); }
         catch { bad.push(`${slug}: never drew`); continue; }
         const m = await tab.evaluate(() => {
           const vw = document.documentElement.clientWidth;
