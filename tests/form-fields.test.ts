@@ -28,7 +28,8 @@ describe('reading a form', () => {
   });
   it('never reads a secret, or a field nobody can fill', () => {
     expect(brief(`<label>Password<input type="password"></label><label>Card number<input></label><label>CVV<input></label><input autocomplete="cc-exp" placeholder="Expiry"><label>Code<input autocomplete="one-time-code"></label>
-      <label>PIN<input></label><input type="hidden" name="token"><label>File<input type="file"></label><label>Old<input readonly></label><label>Off<input disabled></label><div aria-hidden="true"><label>Trap<input></label></div><label>PIN code<input name="pin_code"></label>`))
+      <label>PIN<input></label><input type="hidden" name="token"><label>File<input type="file"></label><label>Old<input readonly></label><label>Off<input disabled></label><div aria-hidden="true"><label>Trap<input></label></div><label>PIN code<input name="pin_code"></label>
+      <label>Bank PIN code<input></label><label>PIN code of the card<input></label><label>PIN code<input name="atm_pin"></label><fieldset><legend>Debit card</legend><label>PIN code<input></label></fieldset>`))
       .toEqual([['PIN code', 'text', '']]);
   });
   it('takes the form in use when it asks for more than one thing, and leaves out a site search', () => {

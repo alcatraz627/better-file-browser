@@ -71,7 +71,7 @@ def written(path):
     p = subprocess.run(['/usr/bin/textutil', '-convert', 'html', '-stdout', path], capture_output=True, timeout=WAIT)
     if p.returncode or not p.stdout:
         raise PeekError('notes_bad_path', 'it is damaged, or not what its name says')
-    body = '<style>body{margin:48px auto;max-width:720px}</style>' + p.stdout.decode('utf-8', 'replace')
+    body = '<style>body{margin:48px auto;max-width:720px;padding:0 20px}</style>' + p.stdout.decode('utf-8', 'replace')
     return {'t': 'office', 'kind': 'page', 'names': [], 'at': 0, 'html': Pictures('').page([body])}
 
 
@@ -328,14 +328,15 @@ class Pictures:
         subprocess.run(['/usr/bin/sips', '-s', 'format', 'png', '-Z', str(min(longest * 2, 5000)), file, '--out', file + '.png'], capture_output=True, timeout=WAIT)
 
     def page(self, pages, wide=0):
-        """One page of them all. `wide` is how wide they were drawn: they sit in the middle, larger where there is room."""
+        """One page of them all. `wide` is how wide they were drawn: they sit in the middle, larger where there is room and shrunk to fit where there is not."""
         out = []
         for p in pages:
             p = re.sub(r'<script\b.*?</script\s*>|<!DOCTYPE[^>]*>|<meta\b[^>]*>|\sonload="[^"]*"', '', p, flags=re.S | re.I)
             p = re.sub(r'<link\b[^>]*\bhref="(Attachment[^"]+)"[^>]*>', self.style, p, flags=re.I)
             out.append(re.sub(r'(<img\b[^>]*?\bsrc=")(Attachment[^"]+)"', lambda m: f'{m[1]}{self.data(m[2])}"', p, flags=re.I))
         # A table that starts left of the margin hangs over the page's edge, where Quick Look cuts it off.
-        middle = f'<style>body{{width:{wide}px!important;margin:0 auto!important}}body>div:not(.slide){{overflow:visible!important}}@media(min-width:{wide * 3 // 2}px){{body{{zoom:1.4}}}}@media(max-width:{wide}px){{body{{zoom:.6}}}}</style>' if wide else ''
+        fits = ''.join(f'@media(max-width:{wide * (z + 1) // 10}px){{body{{zoom:.{z}}}}}' for z in range(9, 2, -1))
+        middle = f'<style>body{{width:{wide}px!important;margin:0 auto!important}}body>div:not(.slide){{overflow:visible!important}}@media(min-width:{wide * 3 // 2}px){{body{{zoom:1.4}}}}{fits}</style>' if wide else ''
         # Nothing in the file may load from elsewhere: opening it must not tell anybody.
         rule = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
         return f'<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{rule}"><base target="_blank">{middle}' + '\n'.join(out)

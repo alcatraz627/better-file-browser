@@ -1,10 +1,12 @@
 # Doc views: decision pages and directions docs
 
-Some documents are not meant to be read as plain files. A decision page is a
-set of questions an agent wants the owner to answer. A directions doc is a plan
-the owner reads to pick the next piece of work. bfb gives each of these its own
-view, built as a small plugin on one shared kit, so a new kind of document can
-reuse the same pictures, meters, folding text and side rail.
+bfb draws two kinds of document as something other than a plain file:
+
+- **A decision page** is a set of questions an agent wants the owner to answer.
+- **A directions doc** is a plan the owner reads to pick the next piece of work.
+
+Each view is a small plugin on one shared kit. A new kind of document can reuse
+the same pictures, meters, folding text and side rail.
 
 ```
                  src/docview.ts  (the registry and the contract)
@@ -39,73 +41,81 @@ A view is an object with four fields (`src/docview.ts`):
 
 `src/docviews.ts` registers the views bfb ships and shows them in two places:
 
-- **Folder views.** When a folder opens, the listing stays out of sight until
-  the views that claim it have looked, so the file list never flashes first. If
-  one mounts, a **Files** button in the view and a **Decision page** button in
-  the toolbar switch between the view and the listing, remembered per tab. If a
-  view throws, a toast says the page could not be drawn and the listing comes
-  back.
-- **File views.** After a markdown file renders, each claiming view decorates it
-  in place. A failure leaves the plain markdown.
+**Folder views** replace a folder's listing.
 
-To add a kind of document: write a `DocView`, register it in `docviews.ts`,
-and draw it with the kit modules. Keep anything specific to the new kind in its
-own file.
+- The listing stays out of sight until the views that claim the folder have looked, so the file list never flashes first.
+- A **Files** button in the view and a **Decision page** button in the toolbar switch between the two. The choice is remembered per tab.
+- If a view throws, a toast says the page could not be drawn and the listing comes back.
+
+**File views** decorate a markdown file in place after it renders. A failure
+leaves the plain markdown.
+
+To add a kind of document:
+
+1. Write a `DocView`.
+2. Register it in `docviews.ts`.
+3. Draw it with the kit modules. Anything specific to the new kind goes in its own file.
 
 ## Decision pages
 
-An agent writes a folder holding `config.json` (title, intro, origin,
-decisions with options, sections to review, groups, pictures). Opening that
-folder in bfb shows the page instead of the listing. The format belongs to
-gcc and is described in `~/.claude/features/decision-pages.md`.
+An agent writes a folder holding `config.json`: a title, an intro, where it came
+from, decisions with options, sections to review, groups and pictures. Opening that folder in bfb shows
+the page instead of the listing. gcc owns the format and describes it in
+`~/.claude/features/decision-pages.md`.
 
-### What the owner sees
+### Head and bar
 
-- A head with the title, the topic as a badge, where the page came from (a
-  link to its board or card in gcc's page server, then project, session, goal
-  and how long ago; click a fact to copy it), and the intro, folded after two
-  lines.
-- A sticky bar with a meter of changed, noted and as-drafted items, Notes,
-  Marks, Flagged, Reset, and on the right **Answer**, **Copy** and
-  **Submit**.
-- Decision cards whose options are rows with a number key, the recommended one
-  tagged, and pictures as tiles: up to three in a row, four as two rows of two,
-  never narrower than 220px. A decision with a `group` shows it as a small
-  label in the group's colour. Section cards have an Agree switch, a priority,
-  key-value slots and pictures.
-- A rail on the right listing every item with its current pick. It shows when
-  the pane is 720px wide or more.
-- A question with two or more pictures shows them on a stage (`docview-stage`):
-  one large, the rest as named screens under it. File names say which belong
-  together: `03-column-open-dark-1440.png` is the screen "Column open", dark,
-  at 1440 wide, so name light, dark and width shots that way. The theme picked
-  holds for every stage on the page.
-- **One by one** (`o`) shows one card at a time. A card with a stage puts its
-  words and options beside the picture. Pages where two or more cards have
-  three or more pictures open this way when there is room, until it is
-  switched off. Back, a tab per card, the count and Next run along the top.
-- A picture with a light and a dark shot shows once, and follows the theme. The
-  sun and moon in the card's head switch every such picture in that card.
-- The large view has the question as its title, the whole text of the choice
-  above the picture, the card's note under it, and a list whose edge drags.
-- File and web addresses in a card's text are links.
-- Pictures that grow in place, open large with ← → through their set, or
-  compare two side by side. An `.html` entry is a live mock in a sandboxed
-  frame. An agent can draw labelled boxes ("marks") on a picture; the Marks
-  button hides them all. An entry written as `{src, caption, marks}` shows its
-  caption under the picture, above the key to its marks.
+- **Head:** the title, the topic as a badge, and the intro, folded after two lines.
+- **Where it came from:** a link to its board or card in gcc's page server, then project, session, goal and age. Click a fact to copy it.
+- **Bar, left:** a meter of changed, noted and as-drafted items, then Notes, Marks, Flagged and Reset. The bar stays in view.
+- **Bar, right:** **Answer**, **Copy** and **Submit**.
+- **Rail:** every item with its current pick, at the right, when the pane is 720px wide or more.
 
-- A page can also ask for something of the owner's own (`captures`): a
-  recording, a file, a picture or a few words. These boxes come before the
-  decisions. One button records and stops (`r`); with a list of lines it goes
-  on to the next line after each take. Takes play, redo and delete in place.
-  Files attach by picking, dropping or pasting. The microphone in use is named
-  and can be changed. A box left empty counts as nothing given, never as agreed.
+### Cards
 
-Every pick, agree and note is saved in the browser as it changes and comes back
-on reload. Keys: `j` `k` move, `1`-`9` pick, `a` agree, `n` note, `m` notes on
-every card, `N` notes for Claude, `r` record or stop, `f` flagged only, `p` the answer panel, `c`
-copy, `s` or `⌘↩` submit, `t` dark or light.
+- **Decision:** each option is a row with a number key. The recommended one is tagged.
+- **Section:** an Agree switch, a priority, key-value slots and pictures.
+- **Group:** a decision with a `group` shows it as a small label in the group's colour.
+- **Links:** file and web addresses in a card's text open.
+- **One by one** (`o`) shows one card at a time, with Back, a tab per card, the count and Next along the top. A card with a stage puts its words and options beside the picture. Pages where two or more cards have three or more pictures open this way when there is room, until it is switched off.
+
+### Pictures
+
+- **Tiles:** up to three in a row, four as two rows of two, never narrower than 220px. A tile grows in place.
+- **Stage** (`docview-stage`): two or more pictures show as one large, with the rest as named screens under it.
+- **File names** say which shots belong together. `03-column-open-dark-1440.png` is the screen "Column open", dark, at 1440 wide.
+- **Light and dark:** a picture with both shows once and follows the theme. The sun and moon in the card's head switch that card. The theme picked on a stage holds for every stage on the page.
+- **Large view:** the question is its title, the whole text of the choice is above the picture, and the card's note is under it. ← → step through the set, and the list's edge drags. Two pictures can be compared side by side.
+- **Mocks:** an `.html` entry is live, in a sandboxed frame.
+- **Marks:** an agent can draw labelled boxes on a picture, and the Marks button hides them all. An entry written as `{src, caption, marks}` shows its caption under the picture, above the key to its marks.
+
+### What the owner gives
+
+A page can ask for something of the owner's own (`captures`): a recording, a
+file, a picture or a few words. These boxes come before the decisions.
+
+- One button records and stops (`r`). With a list of lines, it goes on to the next line after each take.
+- Takes play, redo and delete in place.
+- Files attach by picking, dropping or pasting.
+- The microphone in use is named and can be changed.
+- A box left empty counts as nothing given, never as agreed.
+
+### Keys and saving
+
+Every pick, agree and note is saved in the browser as it changes, and comes back
+on reload.
+
+| Key | Does |
+|---|---|
+| `j` `k` | Move |
+| `1` to `9` | Pick |
+| `a`, `n` | Agree, note |
+| `m`, `N` | Notes on every card, notes for Claude |
+| `r` | Record or stop |
+| `f` | Flagged only |
+| `p`, `c` | The answer panel, copy |
+| `s` or `⌘↩` | Submit |
+| `t` | Dark or light |
 
 ### Recordings and files
 
@@ -152,52 +162,55 @@ comes back.
  records how in .notify.json
 ```
 
-- **The panel** (`p`) shows the answer exactly as gcc composes it, updated a
-  moment after each change. Copy puts that text on the clipboard; the Copy
-  button shows how many items you changed.
-- **Submit** sends that same text. The toast says whether the agent was woken
-  or the message waits for it. The page then turns answered: a banner with when
-  it was sent, each pick by label (a pick moved off the recommendation is
-  tinted), each note or disagreement, and the full text folded. Submit becomes
-  **Replace answer**, which asks before it overwrites.
-- **Reopening an answered page** fills the form from the sent answer (gcc
-  parses it back), unless you have edited the page since sending.
-- **When something fails**, the page says which:
-  - answered somewhere else already: the banner appears and Replace is offered;
-  - gcc's server is down: nothing was written, the composed answer is on your
-    clipboard to paste, and Submit stays for a retry;
-  - gcc cannot compose at all: Submit is off with the reason, and Copy gives a
-    picks line (`D1a D2b`) with the notes under a "not composed" heading;
-  - the agent was not told: the answer is saved, and the banner keeps an amber
-    edge.
-- A page outside gcc's registry (such as `docs/dp-examples/`) can be answered
-  and copied but not sent.
+**The panel** (`p`) shows the answer exactly as gcc composes it, updated a moment
+after each change. Copy puts that text on the clipboard. Its button shows how
+many items you changed.
+
+**Submit** sends that same text. The toast says whether the agent was woken or
+the message waits for it. The page then turns answered:
+
+- a banner with when it was sent, and each pick by label. A pick moved off the recommendation is tinted.
+- each note or disagreement, and the full text folded
+- Submit becomes **Replace answer**, which asks before it overwrites
+
+**Reopening an answered page** fills the form from the sent answer, which gcc
+parses back, unless you have edited the page since sending.
+
+**When something fails**, the page says which:
+
+| What failed | What you see |
+|---|---|
+| It was answered somewhere else | The banner, with Replace offered |
+| gcc's server is down | Nothing was written. The answer is on your clipboard to paste, and Submit stays for a retry |
+| gcc cannot compose | Submit is off with the reason. Copy gives a picks line (`D1a D2b`), with the notes under a "not composed" heading |
+| The agent was not told | The answer is saved, and the banner keeps an amber edge |
+
+A page outside gcc's registry, such as `docs/dp-examples/`, can be answered and
+copied but not sent.
 
 ### The Decisions lens
 
-The sidebar's Decisions lens lists every page in gcc's registry in bands:
-waiting on you, never answered, archived. Under the waiting pages, **Goals
-waiting on you** lists what agents left for the owner on each live goal in
-`~/.claude/goals/by-id/` in the last five days, newest first. A click on one opens its steps. These
-rows are read only. `~/#decisions` opens Home with this lens showing, so other
-tools can link to it. A waiting page you have not opened
-has a dot. Each waiting page says whether the agent that asked is live, idle or
-gone, from one `decision-page.sh reach` call; a live agent's page sorts first.
-The list refreshes every 10 seconds while the lens is open. Opening a page
-tells gcc it was seen.
+The sidebar's Decisions lens lists every page in gcc's registry in bands: waiting
+on you, never answered, archived. `~/#decisions` opens Home with it showing, so
+other tools can link to it.
+
+- **A dot** marks a waiting page you have not opened. Opening one tells gcc it was seen.
+- **Live, idle or gone** says where the agent that asked stands, from one `decision-page.sh reach` call. A live agent's page sorts first.
+- **Goals waiting on you** sits under the waiting pages. It lists what agents left for the owner on each live goal in `~/.claude/goals/by-id/` in the last five days, newest first. A click opens a goal's steps. These rows are read only.
+- **The list refreshes** every 10 seconds while the lens is open.
 
 ### Outside the extension
 
 `src/dp-web.ts` builds the same page as a standalone bundle,
 `assets/dp-web/dp-web.js`, with a one-line shell beside it. gcc's page server
 serves them at `/dp-assets/dp-web.js` and `/dp/<slug>/`, so a page opens over
-http on another device on the tailnet. It uses the same cards, panel and keys,
-and reads files and posts answers by same-origin URLs. bfb's title row sits
-over it: **All decisions** (back to `/dp/`, which answers on both of gcc's
-listeners), the page's link, the theme, its keys (**?**) and its settings. On
-this Mac it also files feedback, through gcc's `POST /api/bfb-feedback`.
-At phone width the bar wraps so Copy and Submit stay on screen. Opening the file in the app and copying a picture need the
-extension, so the web build hides those two buttons.
+http on another device on the tailnet.
+
+- It has the same cards, panel and keys. It reads files and posts answers by same-origin URLs.
+- bfb's title row sits over it: **All decisions**, the page's link, the theme, its keys (**?**) and its settings. All decisions goes to `/dp/`, which answers on both of gcc's listeners.
+- On this Mac it also files feedback, through gcc's `POST /api/bfb-feedback`.
+- At phone width the bar wraps, so Copy and Submit stay on screen.
+- Opening the file in the app and copying a picture need the extension, so those two buttons are hidden.
 
 ## Directions docs
 

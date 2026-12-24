@@ -18,7 +18,8 @@ const SETTLE_MS = 120;
 const HOLD_MS = 1500;
 const TOUCH = ['pointerdown', 'keydown', 'beforeinput'];
 const KIND: Record<string, Kind> = { '': 'text', text: 'text', search: 'text', email: 'email', url: 'url', tel: 'tel', number: 'number', range: 'number', date: 'date', month: 'month', time: 'time', 'datetime-local': 'datetime' };
-// A postal PIN code is an address, not a secret.
+// A postal PIN code is an address, not a secret. Beside a bank, a card or an ATM it is one.
+const BANK_PIN = /\b(?:bank|card|atm)\b.*\bpin\b|\bpin\b.*\b(?:bank|card|atm)\b/i;
 const SECRET = /passw|passcode|\bpin\b(?!\s*-?\s*code)|\bcvv?\b|\bcvc\b|card.?(number|no\b)|security.?code|one.?time|\botp\b|\bssn\b|aadhaar|\bcc-|verification.?code/i;
 const BOX = 'input[type=checkbox],[role=checkbox],[role=switch]', RADIO = 'input[type=radio],[role=radio]';
 const FIELD = `input,textarea,select,${BOX},${RADIO}`;
@@ -79,8 +80,10 @@ const groupLabel = (e: Element): string => {
   return box ? byIds(box, 'aria-labelledby') || tidy(box.getAttribute('aria-label')) || legendOf(e) || wordsBefore(box) : '';
 };
 
-const isSecret = (e: HTMLElement, label: string): boolean =>
-  /password|^cc-|one-time-code/.test(e.getAttribute('autocomplete') ?? '') || SECRET.test(`${label} ${human(e.getAttribute('name') ?? '')} ${human(e.id)}`);
+const isSecret = (e: HTMLElement, label: string): boolean => {
+  const about = `${groupLabel(e)} ${label} ${human(e.getAttribute('name') ?? '')} ${human(e.id)}`;
+  return /password|^cc-|one-time-code/.test(e.getAttribute('autocomplete') ?? '') || SECRET.test(about) || BANK_PIN.test(about);
+};
 
 const isOn = (e: HTMLElement): boolean => e instanceof HTMLInputElement ? e.checked : e.getAttribute('aria-checked') === 'true';
 /** Ticked and unticked by a click, which is what every page listens for. */

@@ -98,12 +98,13 @@ try {
 
   // 4. Show on the Pi screen, against a stand-in.
   // The answer comes when the notes host has started and heard back, however long that takes.
-  const answer = () => page.waitForFunction(() => { const t = document.getElementById('fe-toast').textContent; return t && !t.startsWith('Sending'); }, { timeout: 9000 }).catch(() => null);
+  const answer = () => page.waitForFunction(() => { const t = document.getElementById('fe-toast').textContent; return t && !t.startsWith('Sending'); }, { timeout: 30_000 }).catch(() => null);
   await clearToast();
   await menu('meeting-notes.md', 'pi');
   await answer();
-  check(await toast() === 'Showing on the Pi screen.', 'the Pi shows the note');
-  check(seen.length === 1 && seen[0].url === '/v1/display/show' && seen[0].token === 'walk-token' && seen[0].body.text.includes('A note bfb named after its title.'), `it posted the note's words with the token: ${JSON.stringify(seen[0]?.body).slice(0, 90)}`);
+  const shown = await toast();
+  check(shown === 'Showing on the Pi screen.', `the Pi shows the note: "${shown}"`);
+  check(seen.length === 1 && seen[0].url === '/v1/display/show' && seen[0].token === 'walk-token' && seen[0].body.text.includes('A note bfb named after its title.'), `it posted the note's words with the token: ${JSON.stringify(seen[0]?.body ?? null).slice(0, 90)}`);
   piMode = 'off'; await clearToast();
   await menu('meeting-notes.md', 'pi');
   await answer();

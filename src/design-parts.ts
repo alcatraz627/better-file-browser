@@ -24,7 +24,7 @@ export const DESIGN_CSS = `
 .ds-card{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-5) var(--sp-6)}
 .ds-card + .ds-card{margin-top:var(--sp-4)}
 .ds-from{margin-top:var(--sp-3);font-size:var(--type-micro);color:var(--dm)}
-.ds-from code{font-family:var(--mono)}
+.ds-from code{font-family:var(--mono);overflow-wrap:anywhere}
 .ds-row{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) 0}
 .ds-row + .ds-row{border-top:1px solid var(--bd)}
 .ds-lbl{min-width:150px;color:var(--mt);font-size:var(--type-small)}
@@ -126,7 +126,7 @@ function foundations(): DesignPart[] {
     { id: 'motion', title: 'Motion', where: 'docs/system/motion.md, src/motion-scale.ts', intro: 'A few durations and one ease; reduced motion sets them all to nothing. Hover a row to see its speed.', body:
       tokens('t').map(t => row(t, `<span class="ds-mo" style="transition:transform var(${t}) var(--ease)"></span>${value(t)}`)).join('') },
     { id: 'icons', title: 'Icons', where: 'src/control-icons.ts', intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body:
-      `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:260px" title="Find an icon">`
+      `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:min(260px,100%)" title="Find an icon">`
       + `<div class="ds-icons">${icons.map(([name, svg]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name}" data-name="${esc(name.toLowerCase())}" title="Copy UI_ICON.${name}">${svg}<span class="ds-ico-n">${esc(name)}</span></button>`).join('')}</div>` },
   ];
 }

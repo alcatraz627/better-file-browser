@@ -11,6 +11,7 @@ import { launch, store } from './harness.mjs';
 
 const LIVE = join(homedir(), '.claude/assets/decision-pages');
 const WIDTHS = [390, 768, 1400];
+const TABS = 4;
 const wanted = process.argv.slice(2).filter(a => !a.startsWith('--'));
 let failed = 0;
 const h = await launch();
@@ -20,16 +21,19 @@ try {
   const asks = s => { try { const c = JSON.parse(readFileSync(join(LIVE, s, 'config.json'), 'utf8')); return (c.decisions?.length ?? 0) + (c.sections?.length ?? 0) > 0; } catch { return false; } };
   const slugs = readdirSync(LIVE).filter(s => !s.startsWith('.') && existsSync(join(LIVE, s, 'config.json')) && asks(s) && (!wanted.length || wanted.includes(s)));
   for (const s of slugs) cpSync(join(LIVE, s), join(reg, s), { recursive: true, filter: f => !/\/captures(\/|$)/.test(f) });   // a person's recordings are never copied
-  const tab = await h.open(h.fixture);
-  const errors = [];
-  tab.on('pageerror', e => errors.push(String(e.message ?? e)));
+  // Every page is opened six times, so several windows share them.
+  const tabs = [await h.open(h.fixture)];
+  while (tabs.length < TABS) tabs.push(await h.browser.newPage({ type: 'window' }));   // a tab behind another holds its animations still
+  const errors = new Map(tabs.map(t => [t, []]));
+  for (const t of tabs) t.on('pageerror', e => errors.get(t).push(String(e.message ?? e)));
   for (const theme of ['dark', 'light']) {
     await store.set('bfb-theme', theme);
     for (const width of WIDTHS) {
+      const bad = [], left = [...slugs];
+      await Promise.all(tabs.map(async tab => {
       await tab.setViewport({ width, height: 900 });
-      const bad = [];
-      for (const slug of slugs) {
-        errors.length = 0;
+      for (let slug = left.shift(); slug; slug = left.shift()) {
+        errors.get(tab).length = 0;
         await tab.goto('file://' + join(reg, slug) + '/', { waitUntil: 'load' });
         try { await tab.waitForSelector('#fe-dp:not([hidden]) .fe-dp-card', { timeout: 8000 }); }
         catch { bad.push(`${slug}: never drew`); continue; }
@@ -50,9 +54,10 @@ try {
         if (m.over.length) why.push(`past the edge: ${m.over.join(', ')}`);
         // A tile may only be under 220px when the whole column is too narrow for one that size.
         if (m.minTile !== null && m.minTile < 220 && m.col >= 260) why.push(`a tile is ${m.minTile}px in a ${m.col}px column`);
-        if (errors.length) why.push(`page error: ${errors[0]}`);
+        if (errors.get(tab).length) why.push(`page error: ${errors.get(tab)[0]}`);
         if (why.length) bad.push(`${slug}: ${why.join('; ')}`);
       }
+      }));
       for (const b of bad) console.log(`  ${theme} ${width}  ${b}`);
       console.log(`${bad.length ? 'FAIL' : 'PASS'} ${theme} at ${width}px: ${slugs.length - bad.length} of ${slugs.length} pages fit`);
       if (bad.length) failed++;

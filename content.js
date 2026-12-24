@@ -32576,7 +32576,7 @@ ${CONTROLS_CSS}/* App icons: a grid of 16 tiles. */
 
 /* The command palette. */
 .fe-pal-wrap{position:fixed;inset:0;z-index:var(--z-tip);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;animation:fe-fade var(--t-fast) var(--ease);background:var(--veil)}
-.fe-pal{max-height:min(560px,72vh);display:flex;flex-direction:column;overflow:hidden;background:var(--sky-own);border:0;border-radius:var(--r-sheet);box-shadow:var(--pop-sh);width:min(760px,calc(100vw - 32px));animation:fe-up var(--t-base) var(--ease)}
+.fe-pal{--dm:var(--mt);max-height:min(560px,72vh);display:flex;flex-direction:column;overflow:hidden;background:var(--sky-own);border:0;border-radius:var(--r-sheet);box-shadow:var(--pop-sh);width:min(760px,calc(100vw - 32px));animation:fe-up var(--t-base) var(--ease)}
 .fe-pal-q{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);color:var(--dm);border:0}
 .fe-pal-q input{flex:1;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.25);font-weight:550}
 .fe-pal-list{flex:1;overflow-y:auto;padding:var(--sp-3)}
@@ -48155,7 +48155,7 @@ ${rows2.join("\n")}`, name: name2 };
 .ds-card{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-5) var(--sp-6)}
 .ds-card + .ds-card{margin-top:var(--sp-4)}
 .ds-from{margin-top:var(--sp-3);font-size:var(--type-micro);color:var(--dm)}
-.ds-from code{font-family:var(--mono)}
+.ds-from code{font-family:var(--mono);overflow-wrap:anywhere}
 .ds-row{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) 0}
 .ds-row + .ds-row{border-top:1px solid var(--bd)}
 .ds-lbl{min-width:150px;color:var(--mt);font-size:var(--type-small)}
@@ -48246,7 +48246,7 @@ ${rows2.join("\n")}`, name: name2 };
       ].join("") },
       { id: "layers", title: "Layer levels", where: "src/layer.ts", intro: "Each floating kind has a base level; a layer opened from another sits one step above it.", body: tokens("z").map((t) => row2(t, value(t))).join("") },
       { id: "motion", title: "Motion", where: "docs/system/motion.md, src/motion-scale.ts", intro: "A few durations and one ease; reduced motion sets them all to nothing. Hover a row to see its speed.", body: tokens("t").map((t) => row2(t, `<span class="ds-mo" style="transition:transform var(${t}) var(--ease)"></span>${value(t)}`)).join("") },
-      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:260px" title="Find an icon"><div class="ds-icons">${icons.map(([name2, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name2}" data-name="${esc(name2.toLowerCase())}" title="Copy UI_ICON.${name2}">${svg2}<span class="ds-ico-n">${esc(name2)}</span></button>`).join("")}</div>` }
+      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:min(260px,100%)" title="Find an icon"><div class="ds-icons">${icons.map(([name2, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name2}" data-name="${esc(name2.toLowerCase())}" title="Copy UI_ICON.${name2}">${svg2}<span class="ds-ico-n">${esc(name2)}</span></button>`).join("")}</div>` }
     ];
   }
   function controls() {
@@ -49817,6 +49817,7 @@ ${rows2.join("\n")}`, name: name2 };
   var HOLD_MS = 1500;
   var TOUCH = ["pointerdown", "keydown", "beforeinput"];
   var KIND2 = { "": "text", text: "text", search: "text", email: "email", url: "url", tel: "tel", number: "number", range: "number", date: "date", month: "month", time: "time", "datetime-local": "datetime" };
+  var BANK_PIN = /\b(?:bank|card|atm)\b.*\bpin\b|\bpin\b.*\b(?:bank|card|atm)\b/i;
   var SECRET = /passw|passcode|\bpin\b(?!\s*-?\s*code)|\bcvv?\b|\bcvc\b|card.?(number|no\b)|security.?code|one.?time|\botp\b|\bssn\b|aadhaar|\bcc-|verification.?code/i;
   var BOX = "input[type=checkbox],[role=checkbox],[role=switch]";
   var RADIO = "input[type=radio],[role=radio]";
@@ -49868,7 +49869,10 @@ ${rows2.join("\n")}`, name: name2 };
     const box3 = groupBox(e);
     return box3 ? byIds(box3, "aria-labelledby") || tidy2(box3.getAttribute("aria-label")) || legendOf(e) || wordsBefore(box3) : "";
   };
-  var isSecret = (e, label) => /password|^cc-|one-time-code/.test(e.getAttribute("autocomplete") ?? "") || SECRET.test(`${label} ${human(e.getAttribute("name") ?? "")} ${human(e.id)}`);
+  var isSecret = (e, label) => {
+    const about = `${groupLabel(e)} ${label} ${human(e.getAttribute("name") ?? "")} ${human(e.id)}`;
+    return /password|^cc-|one-time-code/.test(e.getAttribute("autocomplete") ?? "") || SECRET.test(about) || BANK_PIN.test(about);
+  };
   var isOn = (e) => e instanceof HTMLInputElement ? e.checked : e.getAttribute("aria-checked") === "true";
   var turn = (e, on) => {
     if (isOn(e) === on) return;

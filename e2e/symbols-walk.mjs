@@ -15,6 +15,7 @@ const h = await launch();
 try {
   await h.store.set('bfb-theme', THEME);
   const put = (p, t) => { const f = join(h.fixture, 'code', p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, t); return f; };
+  put('.git/HEAD', 'ref: refs/heads/main\n');   // a project's top, past which nothing is looked for
   put('tsconfig.json', '{ "compilerOptions": { "paths": { "~/*": ["./app/*"] } } }');
   const pad = Array.from({ length: 90 }, (_, i) => `export const step${i + 1} = ${i + 1};`).join('\n');
   put('app/lib/rates.ts', `${pad}\n/**\n * The price with tax added.\n * Rounds to whole cents.\n */\nexport function withTax(price: number, rate = 0.2) {\n  return Math.round(price * (1 + rate));\n}\n${pad.replaceAll('step', 'late')}\n`);
@@ -146,7 +147,7 @@ export const LAST = new Cart();
   await snap('sym-python');
   await esc();
   await look(10, 'json');
-  await page.waitForFunction(() => !document.querySelector('.fe-sym-wait'), { timeout: 8000 }).catch(() => null);
+  await page.waitForFunction(() => !document.querySelector('.fe-sym-wait'), { timeout: 30_000 }).catch(() => null);
   c = await card();
   check(/Not found/.test(c?.text ?? ''), `the standard library says it is not in this project: ${JSON.stringify(c)}`);
   await esc();

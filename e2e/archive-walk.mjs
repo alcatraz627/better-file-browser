@@ -73,6 +73,10 @@ try {
   check(await until(async () => (await doc()).text.includes('Turn the compost.')), 'a Word file opens as its page');
   check((await doc()).off < 12, 'in the middle of the window', (await doc()).off);
   await shot(page, 'office-word');
+  await page.setViewport({ width: 340, height: 860 }); await sleep(400);
+  const narrow = await page.$eval('.fe-of-main iframe', f => ({ page: f.contentDocument.documentElement.scrollWidth, frame: f.clientWidth, zoom: f.contentDocument.body.currentCSSZoom }));
+  check(narrow.page <= narrow.frame && narrow.zoom > .3, 'and in a narrow one it shrinks until all of it fits', narrow);
+  await page.setViewport({ width: 1300, height: 860 }); await sleep(300);
   await page.click('.fe-of-how [data-v="parts"]');
   check(await until(async () => (await names()).includes('document.xml')), 'its parts are behind the switch');
   await page.click('.fe-of-how [data-v="read"]');

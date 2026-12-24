@@ -3867,7 +3867,7 @@ ${CONTROLS_CSS}/* App icons: a grid of 16 tiles. */
 
 /* The command palette. */
 .fe-pal-wrap{position:fixed;inset:0;z-index:var(--z-tip);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;animation:fe-fade var(--t-fast) var(--ease);background:var(--veil)}
-.fe-pal{max-height:min(560px,72vh);display:flex;flex-direction:column;overflow:hidden;background:var(--sky-own);border:0;border-radius:var(--r-sheet);box-shadow:var(--pop-sh);width:min(760px,calc(100vw - 32px));animation:fe-up var(--t-base) var(--ease)}
+.fe-pal{--dm:var(--mt);max-height:min(560px,72vh);display:flex;flex-direction:column;overflow:hidden;background:var(--sky-own);border:0;border-radius:var(--r-sheet);box-shadow:var(--pop-sh);width:min(760px,calc(100vw - 32px));animation:fe-up var(--t-base) var(--ease)}
 .fe-pal-q{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);color:var(--dm);border:0}
 .fe-pal-q input{flex:1;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.25);font-weight:550}
 .fe-pal-list{flex:1;overflow-y:auto;padding:var(--sp-3)}
@@ -6010,7 +6010,7 @@ th.sorted{color:var(--tx)}
 .ds-card{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-5) var(--sp-6)}
 .ds-card + .ds-card{margin-top:var(--sp-4)}
 .ds-from{margin-top:var(--sp-3);font-size:var(--type-micro);color:var(--dm)}
-.ds-from code{font-family:var(--mono)}
+.ds-from code{font-family:var(--mono);overflow-wrap:anywhere}
 .ds-row{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) 0}
 .ds-row + .ds-row{border-top:1px solid var(--bd)}
 .ds-lbl{min-width:150px;color:var(--mt);font-size:var(--type-small)}
@@ -6101,7 +6101,7 @@ th.sorted{color:var(--tx)}
       ].join("") },
       { id: "layers", title: "Layer levels", where: "src/layer.ts", intro: "Each floating kind has a base level; a layer opened from another sits one step above it.", body: tokens("z").map((t) => row(t, value(t))).join("") },
       { id: "motion", title: "Motion", where: "docs/system/motion.md, src/motion-scale.ts", intro: "A few durations and one ease; reduced motion sets them all to nothing. Hover a row to see its speed.", body: tokens("t").map((t) => row(t, `<span class="ds-mo" style="transition:transform var(${t}) var(--ease)"></span>${value(t)}`)).join("") },
-      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:260px" title="Find an icon"><div class="ds-icons">${icons.map(([name, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name}" data-name="${esc(name.toLowerCase())}" title="Copy UI_ICON.${name}">${svg2}<span class="ds-ico-n">${esc(name)}</span></button>`).join("")}</div>` }
+      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:min(260px,100%)" title="Find an icon"><div class="ds-icons">${icons.map(([name, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name}" data-name="${esc(name.toLowerCase())}" title="Copy UI_ICON.${name}">${svg2}<span class="ds-ico-n">${esc(name)}</span></button>`).join("")}</div>` }
     ];
   }
   function controls() {
@@ -6221,7 +6221,7 @@ th.sorted{color:var(--tx)}
   // src/design-page.ts
   var PAGE_CSS = `
 html,body{height:auto;overflow:auto;margin:0}
-#fe{display:block;height:auto;min-height:100vh;background:var(--sky);color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+#fe{container:ds/inline-size;display:block;height:auto;min-height:100vh;background:var(--sky);color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 .ds-page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-8);max-width:1240px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-9)}
 .ds-nav{position:sticky;top:var(--sp-8);align-self:start;display:flex;flex-direction:column;gap:var(--sp-1);max-height:calc(100vh - var(--sp-9));overflow:auto}
 .ds-nav-g{font-size:var(--type-micro);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm);margin:var(--sp-5) 0 var(--sp-2) var(--sp-3)}
@@ -6233,6 +6233,12 @@ html,body{height:auto;overflow:auto;margin:0}
 .ds-head{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-7)}
 .ds-head h1{font-size:var(--type-title);font-weight:600;margin:0 auto 0 0}
 .ds-head p{flex-basis:100%;margin:0;color:var(--mt)}
+/* On a phone the list of sections goes above them, as rows that wrap. */
+@container ds (max-width:720px){
+  .ds-page{grid-template-columns:minmax(0,1fr);padding:var(--sp-6) var(--sp-5) var(--sp-9)}
+  .ds-nav{position:static;flex-flow:row wrap;max-height:none}
+  .ds-nav-g{flex-basis:100%}
+}
 `;
   var style = document.createElement("style");
   style.textContent = CSS2 + UI_CSS + SHELL_CSS + DESIGN_CSS + PAGE_CSS;

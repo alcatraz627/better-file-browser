@@ -11,7 +11,7 @@ import { DESIGN_CSS, mountDesign } from './design-parts';
 
 const PAGE_CSS = `
 html,body{height:auto;overflow:auto;margin:0}
-#fe{display:block;height:auto;min-height:100vh;background:var(--sky);color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+#fe{container:ds/inline-size;display:block;height:auto;min-height:100vh;background:var(--sky);color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 .ds-page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-8);max-width:1240px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-9)}
 .ds-nav{position:sticky;top:var(--sp-8);align-self:start;display:flex;flex-direction:column;gap:var(--sp-1);max-height:calc(100vh - var(--sp-9));overflow:auto}
 .ds-nav-g{font-size:var(--type-micro);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm);margin:var(--sp-5) 0 var(--sp-2) var(--sp-3)}
@@ -23,6 +23,12 @@ html,body{height:auto;overflow:auto;margin:0}
 .ds-head{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-7)}
 .ds-head h1{font-size:var(--type-title);font-weight:600;margin:0 auto 0 0}
 .ds-head p{flex-basis:100%;margin:0;color:var(--mt)}
+/* On a phone the list of sections goes above them, as rows that wrap. */
+@container ds (max-width:720px){
+  .ds-page{grid-template-columns:minmax(0,1fr);padding:var(--sp-6) var(--sp-5) var(--sp-9)}
+  .ds-nav{position:static;flex-flow:row wrap;max-height:none}
+  .ds-nav-g{flex-basis:100%}
+}
 `;
 
 const style = document.createElement('style');
