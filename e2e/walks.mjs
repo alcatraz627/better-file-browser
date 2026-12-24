@@ -4,6 +4,7 @@
 //   node e2e/walks.mjs dp-web ask-edits     these walks
 //   node e2e/walks.mjs 'dp-*' voice         every walk a pattern names
 //   node e2e/walks.mjs --rest               every walk no row of tests/suites.json names
+// With --list it only says which walks it would run.
 import { execSync, spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ROOT } from './harness.mjs';
@@ -18,9 +19,10 @@ function rest() {
   return all.filter(n => !taken.has(n));
 }
 
-const asked = process.argv.slice(2);
-const names = asked.includes('--rest') ? rest() : asked.flatMap(p => { const m = matching(p); if (!m.length) { console.error(`no walk is called ${p}`); process.exit(2); } return m; });
-if (process.argv.includes('--list')) { console.log(names.join('\n')); process.exit(0); }
+const asked = process.argv.slice(2), flags = asked.filter(a => a.startsWith('--')), patterns = asked.filter(a => !a.startsWith('--'));
+const names = flags.includes('--rest') ? rest() : patterns.flatMap(p => { const m = matching(p); if (!m.length) { console.error(`no walk is called ${p}`); process.exit(2); } return m; });
+if (!names.length) { console.error('name a walk, a pattern, or --rest'); process.exit(2); }
+if (flags.includes('--list')) { console.log(names.join('\n')); process.exit(0); }
 if (!process.env.BFB_BUILT) execSync('npm run -s build', { cwd: ROOT, stdio: 'inherit' });
 
 const run = name => new Promise(done => {
