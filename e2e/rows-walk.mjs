@@ -1,7 +1,8 @@
 // Every list shows one selected look and one hover look: the selected,
 // current or active row takes the accent wash with body text; hover and the
 // keyboard cursor take the hover wash. Measured on the sidebar, palette,
-// dropdown, context menu, contents rail and the listing's tree and table.
+// dropdown, context menu, contents rail and the listing's tree and table. A click
+// on a folder in the tree opens it in place, and a double click goes there.
 // One theme per run; BFB_THEME=light for the other.
 //   node e2e/rows-walk.mjs   → e2e/shots/rows-*.png
 import { writeFileSync } from 'node:fs';
@@ -52,6 +53,17 @@ try {
   await page.mouse.move(5, 880); await sleep(150);
   await selected('tree selected', '.fe-tree-row.selected');
   const treeName = await page.$eval('.fe-tree-row.selected .fe-nm', e => getComputedStyle(e).color).catch(() => null);
+  // A click on a folder in the tree opens and closes it in place; a double click goes there.
+  const folder = '.fe-tree-row:has(a[href$="/nested/"]) .fe-nm', here = page.url();
+  const inside = () => page.evaluate(() => [...document.querySelectorAll('.fe-tree-row a')].some(a => a.href.endsWith('/nested/inner.txt') && a.checkVisibility()));
+  const turned = [await inside()];
+  for (let i = 0; i < 2; i++) { await page.click(folder); await sleep(700); turned.push(await inside()); }
+  const stayed = page.url() === here;
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 5000 }).catch(() => null), page.click(folder, { count: 2 })]);
+  const went = page.url();
+  check(turned.join() === 'false,true,false' && stayed, `a click on a folder in the tree opens and closes it in place: ${JSON.stringify([turned, stayed])}`);
+  check(went.endsWith('/nested/'), `a double click on it goes there: ${went.split('/').slice(-2).join('/')}`);
+  await page.goto(here, { waitUntil: 'load' }); await sleep(400);
   // Back to the table, from a fresh page so nothing open swallows the click. A reload keeps an open preview, so it closes first.
   await page.keyboard.press('Escape'); await sleep(200);
   await page.reload({ waitUntil: 'load' }); await sleep(400);

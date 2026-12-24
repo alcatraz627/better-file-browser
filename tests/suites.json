@@ -1,6 +1,6 @@
 {
  "note": "bfb's checks. Run with ~/.claude/scripts/suites/suites.py; guide: ~/.claude/conventions/testing-guide.md . Browser walks run one at a time. Never plant a break in the guard that keeps the home folder out of the Trash (native/file_trash.py): its test asks for the real one.",
- "copy_setup": "ln -s \"$(git worktree list --porcelain | sed -n '1s/^worktree //p')/node_modules\" node_modules",
+ "copy_setup": "cp -Rc \"$(git worktree list --porcelain | sed -n '1s/^worktree //p')/node_modules\" node_modules",
  "suites": [
   {
    "name": "types",
@@ -392,14 +392,14 @@
   },
   {
    "name": "a website cannot read the Mac's files through bfb",
-   "file": "src/background.js",
+   "file": "background.js",
    "find": "if (OWN_PAGES_ONLY.has(msg.type) && !ownPage(_sender)) {",
    "replace": "if (false) {",
    "suite": "promises"
   },
   {
    "name": "a website cannot open bfb's search or models",
-   "file": "src/background.js",
+   "file": "background.js",
    "find": "if (!ownPage(port.sender)) {",
    "replace": "if (false) {",
    "suite": "promises"
@@ -589,8 +589,8 @@
   {
    "name": "colours come from the shared tokens",
    "file": "src/styles-ui.ts",
-   "find": ".fe-pal{--dm:var(--mt);",
-   "replace": ".fe-pal{--dm:#8a8a8a;",
+   "find": ".fe-pal-tab i{font-style:normal;",
+   "replace": ".fe-pal-tab i{color:#8a8a8a;font-style:normal;",
    "suite": "parts"
   },
   {

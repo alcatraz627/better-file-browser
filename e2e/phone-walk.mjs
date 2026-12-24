@@ -135,6 +135,8 @@ try {
   const th = stored.find(t => t.comments?.[0]?.text?.includes('Read on the phone'));
   check(!!th && th.anchor.exact.includes('markdown') && th.comments[0].author.kind === 'human', `the comment is written beside the doc as the owner's: ${JSON.stringify(th && { q: th.anchor.exact, a: th.comments[0].author })}`);
   await page.waitForSelector('#fe-cm .fe-cm-th.on');
+  await sleep(1500);
+  check(!existsSync(sent), 'naming an agent in a comment sends it nothing');
   await page.screenshot({ path: join(SHOTS, 'phone-comment.png') });
 
   // Send: pick the agent, and the thread reaches it with how to answer.

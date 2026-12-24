@@ -117,6 +117,25 @@ describe('layers', () => {
     expect(m.open).toBe(false);
   });
 
+  it('a second right click on the menu closes it and leaves the click to Chrome, once', () => {
+    const seen: boolean[] = [], right = () => {
+      // The press closes the menu, so the click that follows lands on what was under it.
+      const under = document.getElementById('other')!;
+      (topmost()?.el ?? under).dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { button: 2 }));
+      const e = new Event('contextmenu', { bubbles: true, cancelable: true });
+      let ours = false; const own = () => { ours = true; };
+      document.addEventListener('contextmenu', own);
+      under.dispatchEvent(e);
+      document.removeEventListener('contextmenu', own);
+      seen.push(ours);
+    };
+    const menu = openLayer(mk(), { kind: 'popover', place: 'point', point: { x: 1, y: 1 }, role: 'menu' });
+    right();
+    expect(menu.open).toBe(false);
+    right();
+    expect(seen).toEqual([false, true]);
+  });
+
   it('a press that starts and ends on the backdrop closes a modal layer; a drag that ends there does not', () => {
     const el = mk('<div class="bd"></div><input>');
     const bd = el.querySelector<HTMLElement>('.bd')!, input = el.querySelector('input')!;

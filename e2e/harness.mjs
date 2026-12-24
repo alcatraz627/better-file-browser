@@ -335,6 +335,7 @@ const dpRegistry = profile => join(profile, 'decision-pages');
 // Where the host and a walk's own bfb-docs calls keep comment state for one run.
 const docsHome = profile => join(profile, 'bfb-docs-state');
 export const SHOTS = join(ROOT, 'e2e', 'shots');
+mkdirSync(SHOTS, { recursive: true });   // git ignores it, so a fresh copy has none
 
 export function findChrome() {
   if (process.env.BFB_CHROME) return process.env.BFB_CHROME;
@@ -412,7 +413,6 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
   keepDisplayAwake();
   // BFB_BUILT=1 when the bundles are fresh already, so several walks can run side by side without rebuilding under each other.
   if (!process.env.BFB_BUILT) execSync('npm run -s build', { cwd: ROOT, stdio: 'inherit' });
-  mkdirSync(SHOTS, { recursive: true });
   const profile = join(tmpdir(), `bfb-profile-${process.pid}`);
   rmSync(profile, { recursive: true, force: true });
   const notesDir = makeNotesDir();
