@@ -1,0 +1,660 @@
+{
+ "note": "bfb's checks. Run with ~/.claude/scripts/suites/suites.py; guide: ~/.claude/conventions/testing-guide.md . Browser walks run one at a time. Never plant a break in the guard that keeps the home folder out of the Trash (native/file_trash.py): its test asks for the real one.",
+ "copy_setup": "ln -s \"$(git worktree list --porcelain | sed -n '1s/^worktree //p')/node_modules\" node_modules",
+ "suites": [
+  {
+   "name": "types",
+   "run": "npx tsc --noEmit && echo 1 project checked",
+   "set": "core",
+   "count": "(\\d+) project checked",
+   "proves": "the source type-checks"
+  },
+  {
+   "name": "promises",
+   "run": "npx vitest run tests/form-fields.test.ts tests/background-callers.test.ts tests/renderers.test.ts tests/ask-edits.test.ts tests/waiting.test.ts tests/saved-sync.test.ts tests/live-sky.test.ts tests/reset.test.ts tests/layer.test.ts tests/ui-words.test.ts",
+   "set": "core",
+   "count": "Tests\\s+(\\d+) passed",
+   "proves": "who may read files, what is never filled in or written unasked, and what a reset keeps"
+  },
+  {
+   "name": "built",
+   "run": "npx vitest run tests/bundles.test.ts",
+   "set": "core",
+   "count": "Tests\\s+(\\d+) passed",
+   "proves": "every built file matches its source, so Chrome never loads an old one"
+  },
+  {
+   "name": "unit",
+   "run": "npx vitest run --exclude tests/form-fields.test.ts --exclude tests/background-callers.test.ts --exclude tests/renderers.test.ts --exclude tests/ask-edits.test.ts --exclude tests/waiting.test.ts --exclude tests/saved-sync.test.ts --exclude tests/live-sky.test.ts --exclude tests/reset.test.ts --exclude tests/layer.test.ts --exclude tests/ui-words.test.ts --exclude tests/bundles.test.ts",
+   "set": "core",
+   "count": "Tests\\s+(\\d+) passed",
+   "proves": "each module does what its callers expect"
+  },
+  {
+   "name": "parts",
+   "run": "node e2e/check-system.mjs && echo 1 pass",
+   "set": "core",
+   "count": "(\\d+) pass",
+   "proves": "shared parts and colours are used and not copied, and no long function grows"
+  },
+  {
+   "name": "mac: notes",
+   "run": "set -o pipefail; python3 native/test_notes_host.py | tee /dev/stderr | grep -c '^ok'",
+   "set": "core",
+   "when": [
+    "native/**"
+   ],
+   "count": "(?m)^(\\d+)$",
+   "proves": "notes, files, Trash and recordings on disk: nothing is overwritten or lost"
+  },
+  {
+   "name": "mac: phone server",
+   "run": "set -o pipefail; python3 native/test_web_server.py | tee /dev/stderr | grep -c '^ok'",
+   "set": "core",
+   "when": [
+    "native/web_server.py",
+    "native/protocol.json"
+   ],
+   "count": "(?m)^(\\d+)$",
+   "proves": "the phone writes only where the Mac allows, and no other site can ask"
+  },
+  {
+   "name": "loads",
+   "run": "node e2e/smoke.mjs && echo 1 pass",
+   "set": "core",
+   "alone": true,
+   "count": "(\\d+) pass",
+   "proves": "the extension loads in Chrome, and browsing, preview, tabs, Saved and notes work"
+  },
+  {
+   "name": "mac: comments",
+   "run": "set -o pipefail; python3 native/test_bfb_docs.py | tee /dev/stderr | grep -c '^ok'",
+   "set": "comments",
+   "when": [
+    "native/docs_store.py",
+    "native/bfb_docs.py",
+    "native/comments.py",
+    "native/page_spots.py"
+   ],
+   "count": "(?m)^(\\d+)$",
+   "proves": "comments hold on to their words, and two writers never lose one"
+  },
+  {
+   "name": "mac: chat",
+   "run": "for t in test_ai_config test_ask_jobs test_llm_host; do python3 native/$t.py || exit 1; done; echo 3 files pass",
+   "set": "ask",
+   "when": [
+    "native/ai_config.py",
+    "native/ask_jobs.py",
+    "native/llm_host.py"
+   ],
+   "count": "(\\d+) files pass",
+   "proves": "which model answers, that a local one stays on this Mac, and that an answer outlives its page"
+  },
+  {
+   "name": "mac: terminal",
+   "run": "python3 native/test_zbfb.py && echo 1 pass",
+   "set": "ask",
+   "when": [
+    "native/zbfb*",
+    "native/terminal_asks.py"
+   ],
+   "count": "(\\d+) pass",
+   "proves": "zbfb does what the page does, and keeps to Only on this Mac"
+  },
+  {
+   "name": "mac: small",
+   "run": "for t in test_launcher test_notefmt; do python3 native/$t.py || exit 1; done; echo 2 files pass",
+   "set": "notes",
+   "when": [
+    "native/ghostty_launcher.py",
+    "native/notefmt.py"
+   ],
+   "count": "(\\d+) files pass",
+   "proves": "commands start as typed, and a note reads the same here and in the page"
+  },
+  {
+   "name": "page: decision, served",
+   "run": "node e2e/walks.mjs dp-web",
+   "set": "decisions",
+   "when": [
+    "src/dp-*.ts",
+    "src/docview*.ts",
+    "src/css/decision-pages.ts",
+    "src/toast.ts",
+    "src/css/listing.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "a decision page at its web address, on a desktop and a phone, from the first pick to a sent answer"
+  },
+  {
+   "name": "page: decision, answers",
+   "run": "node e2e/walks.mjs dp-answer",
+   "set": "decisions",
+   "when": [
+    "src/dp-*.ts",
+    "src/docview*.ts",
+    "src/css/decision-pages.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "what is sent is what is shown, once, and only when asked"
+  },
+  {
+   "name": "page: decision, cards",
+   "run": "node e2e/walks.mjs dp",
+   "set": "decisions",
+   "when": [
+    "src/dp-*.ts",
+    "src/docview*.ts",
+    "src/css/decision-pages.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "picks, notes, keys and the filter on a decision page"
+  },
+  {
+   "name": "page: decision, pictures",
+   "run": "node e2e/walks.mjs dp-gallery dp-captures dp-lens",
+   "set": "decisions",
+   "when": [
+    "src/dp-*.ts",
+    "src/docview*.ts",
+    "src/css/decision-pages.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "pictures, recordings and the list of decision pages"
+  },
+  {
+   "name": "page: chat edits",
+   "run": "node e2e/walks.mjs ask-edits",
+   "set": "ask",
+   "when": [
+    "src/ask-edit*.ts",
+    "src/ask-rules.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "nothing the chat offers is written before Save, or outside what was allowed"
+  },
+  {
+   "name": "page: chat",
+   "run": "node e2e/walks.mjs ask ask-chat ask-dock ask-durable ask-files ask-gpt ask-quote ask-rows ask-turns 'ai-*'",
+   "set": "ask",
+   "when": [
+    "src/ask*.ts",
+    "src/llm*.ts",
+    "native/llm_host.py"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "a chat from its first question to its history, docked and large"
+  },
+  {
+   "name": "page: comments on pages",
+   "run": "node e2e/walks.mjs page-comments",
+   "set": "comments",
+   "when": [
+    "src/page-*.ts",
+    "src/preview-comments.ts",
+    "src/comment-*.ts",
+    "src/comments-*.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "comments on a web page: pick, write, move the panel, and Esc in the right order"
+  },
+  {
+   "name": "page: comments",
+   "run": "node e2e/walks.mjs 'comment-*' 'comments*' suggest narrow-card companion long-thread",
+   "set": "comments",
+   "when": [
+    "src/comment*.ts",
+    "src/doc-comments.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "a comment from its selection to done, at every width"
+  },
+  {
+   "name": "page: archives and Office",
+   "run": "node e2e/walks.mjs archive",
+   "set": "files",
+   "when": [
+    "native/office.py",
+    "native/file_peek.py",
+    "src/archive*.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "what is inside a zip, and an Office file as pages that fit a narrow window"
+  },
+  {
+   "name": "page: folder views",
+   "run": "node e2e/walks.mjs rows folder-views file-actions listing-search big-folder columns",
+   "set": "files",
+   "when": [
+    "src/listing*.ts",
+    "src/tree*.ts",
+    "src/folder-views.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "a folder in every view, by click, key and right click"
+  },
+  {
+   "name": "page: files",
+   "run": "node e2e/walks.mjs edit big-edit rich-edit tab-editor 'editor-*' formats renderers gallery image-toolbar export preview-bar copy refs peek symbols frontmatter long-file table-resize open-with",
+   "set": "files",
+   "when": [
+    "src/file-*.ts",
+    "src/preview*.ts",
+    "src/formats.ts",
+    "src/renderers.ts",
+    "src/markdown.ts",
+    "src/export*.ts",
+    "src/image-*.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "each kind of file opens, edits, saves and exports"
+  },
+  {
+   "name": "page: notes and Home",
+   "run": "node e2e/walks.mjs 'note-*' 'notes-*' notefmt 'home*' newtab-home saved-folder sync-state waiting 'directions*' journeys feedback",
+   "set": "notes",
+   "when": [
+    "src/note*.ts",
+    "src/saved*.ts",
+    "src/home*.ts",
+    "src/waiting.ts",
+    "src/directions*.ts",
+    "src/feedback*.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "notes, Saved, Home and the owner's lists"
+  },
+  {
+   "name": "page: keys and looks",
+   "run": "node e2e/walks.mjs 'keys*' 'palette*' motion controls bars tabs-menus front-tabs nav 'settings*' help panels empty zoom",
+   "set": "looks",
+   "when": [
+    "src/css/**",
+    "src/styles*.ts",
+    "src/key*.ts",
+    "src/commands.ts",
+    "src/settings*.ts",
+    "src/motion.ts",
+    "src/layer.ts",
+    "src/tabs*.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "every key and menu does its job, in every palette"
+  },
+  {
+   "name": "page: speaking",
+   "run": "node e2e/walks.mjs voice speak site-say",
+   "set": "web",
+   "when": [
+    "src/ears.ts",
+    "src/voice*.ts",
+    "src/form-fields.ts",
+    "src/site-say*.ts",
+    "native/hear.py"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "words fill in what they name and are never sent or kept"
+  },
+  {
+   "name": "page: websites",
+   "run": "node e2e/walks.mjs site-tools site-metro",
+   "set": "web",
+   "when": [
+    "src/site*.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "bfb's tools on other people's pages"
+  },
+  {
+   "name": "page: phone",
+   "run": "node e2e/walks.mjs 'phone*'",
+   "set": "web",
+   "when": [
+    "src/phone*.ts",
+    "native/web_server.py"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "bfb on a phone, and a thread reaches an agent only by Send"
+  },
+  {
+   "name": "every other walk",
+   "run": "node e2e/walks.mjs --rest",
+   "set": "full",
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 10800,
+   "proves": "every walk no other row names, so a new one is never left out"
+  },
+  {
+   "name": "light",
+   "run": "BFB_THEME=light node e2e/smoke.mjs && BFB_THEME=light node e2e/walks.mjs dp-web ask-chat page-comments keys edit",
+   "set": "full",
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 3600,
+   "proves": "the main paths in the light theme"
+  }
+ ],
+ "breaks": [
+  {
+   "name": "a bank PIN is never filled in by voice",
+   "file": "src/form-fields.ts",
+   "find": " || BANK_PIN.test(about)",
+   "replace": "",
+   "suite": "promises"
+  },
+  {
+   "name": "a password is never read or filled in",
+   "file": "src/form-fields.ts",
+   "find": "/password|^cc-|one-time-code/.test(e.getAttribute('autocomplete') ?? '') || SECRET.test(about) || ",
+   "replace": "",
+   "suite": "promises"
+  },
+  {
+   "name": "filling in a form never submits it",
+   "file": "src/form-fields.ts",
+   "find": "  addEventListener('submit', submit, true);\n",
+   "replace": "",
+   "suite": "promises"
+  },
+  {
+   "name": "a website cannot read the Mac's files through bfb",
+   "file": "src/background.js",
+   "find": "if (OWN_PAGES_ONLY.has(msg.type) && !ownPage(_sender)) {",
+   "replace": "if (false) {",
+   "suite": "promises"
+  },
+  {
+   "name": "a website cannot open bfb's search or models",
+   "file": "src/background.js",
+   "find": "if (!ownPage(port.sender)) {",
+   "replace": "if (false) {",
+   "suite": "promises"
+  },
+  {
+   "name": "a link in a document cannot run a script",
+   "file": "src/markdown.ts",
+   "find": "(javascript|data|vbscript)",
+   "replace": "(data|vbscript)",
+   "suite": "promises"
+  },
+  {
+   "name": "HTML in a document keeps no event handlers",
+   "file": "src/markdown.ts",
+   "find": "      if (!HTML_ATTRS.has(a.name)) continue;\n",
+   "replace": "",
+   "suite": "promises"
+  },
+  {
+   "name": "a recording is not kept",
+   "file": "native/hear.py",
+   "find": "done = run(ask if keep else [*ask, '--no-save'], WAIT)",
+   "replace": "done = run(ask, WAIT)",
+   "suite": "mac: notes"
+  },
+  {
+   "name": "what is said for a form is not kept",
+   "file": "native/hear.py",
+   "find": "['hear', 'form', '--fields', '-', '--no-save', ",
+   "replace": "['hear', 'form', '--fields', '-', ",
+   "suite": "mac: notes"
+  },
+  {
+   "name": "a local model never searches the web",
+   "file": "native/llm_host.py",
+   "find": "'--stream-json', '--no-web', ",
+   "replace": "'--stream-json', ",
+   "suite": "mac: chat"
+  },
+  {
+   "name": "Only on this Mac holds in the terminal too",
+   "file": "native/zbfb_tools.py",
+   "find": "if remote(model) and shut:",
+   "replace": "if False:",
+   "suite": "mac: terminal"
+  },
+  {
+   "name": "another site cannot use the phone server",
+   "file": "native/web_server.py",
+   "find": "if origin not in (self.headers.get('Host', ''), *OWN_ADDRESSES) or self.headers.get('X-Bfb-Web') != '1':",
+   "replace": "if False:",
+   "suite": "mac: phone server"
+  },
+  {
+   "name": "the phone writes only where the Mac allows",
+   "file": "native/web_server.py",
+   "find": "    if spec.get('writes'):\n",
+   "replace": "    if False:\n",
+   "suite": "mac: phone server"
+  },
+  {
+   "name": "a file's own scripts are kept apart from bfb on the phone",
+   "file": "native/web_server.py",
+   "find": "None if ext == '.pdf' else DOCUMENT",
+   "replace": "None",
+   "suite": "mac: phone server"
+  },
+  {
+   "name": "the phone server answers only localhost and the tailnet",
+   "file": "native/web_server.py",
+   "find": "if HOST_OK.match(self.headers.get('Host', '')):",
+   "replace": "if True:",
+   "suite": "page: phone"
+  },
+  {
+   "name": "a mention alone never reaches an agent",
+   "file": "src/comment-writing.ts",
+   "find": "if (id) { if (ui.filter === 'done') ui.filter = 'open'; focusThread(id); } else paint();",
+   "replace": "if (id) { focusThread(id); if (text.includes('@')) setTimeout(() => { o.box.querySelector<HTMLElement>('.fe-cm-th.on [data-a=\"send-agent\"]')?.click(); setTimeout(() => document.querySelector<HTMLElement>('.fe-cm-send [data-to]')?.click(), 400); }, 100); } else paint();",
+   "suite": "page: phone"
+  },
+  {
+   "name": "a file changed meanwhile is not written over",
+   "file": "native/notes_host.py",
+   "find": "    if expect_mtime is None or mtime_ms(full) != need_number(expect_mtime, 'expectMtime'):\n",
+   "replace": "    if False:\n",
+   "suite": "mac: notes"
+  },
+  {
+   "name": "a note changed meanwhile is not written over",
+   "file": "native/notes_host.py",
+   "find": "        if mtime_ms(full) != need_number(expect_mtime, 'expectMtime'):\n",
+   "replace": "        if False:\n",
+   "suite": "mac: notes"
+  },
+  {
+   "name": "a restored note never replaces one with its name",
+   "file": "native/notes_host.py",
+   "find": "    while os.path.exists(dst):\n        n += 1\n        dst = f'{stem} ({n}){ext}'\n    os.makedirs(os.path.dirname(dst), exist_ok=True)\n    os.replace(src, dst)\n",
+   "replace": "    os.makedirs(os.path.dirname(dst), exist_ok=True)\n    os.replace(src, dst)\n",
+   "suite": "mac: notes"
+  },
+  {
+   "name": "a file in the Trash is not written over",
+   "file": "native/file_trash.py",
+   "find": "if os.path.lexists(dst) or os.path.lexists(dst + COMPANION):",
+   "replace": "if False:",
+   "suite": "mac: notes"
+  },
+  {
+   "name": "a place saved while the folder is written stays saved",
+   "file": "src/saved-sync.ts",
+   "find": "  if (savedUnsent()) return;\n",
+   "replace": "",
+   "suite": "promises"
+  },
+  {
+   "name": "a reset keeps icon rules",
+   "file": "src/storage.ts",
+   "find": "RECENTS_KEY, ICON_RULES_KEY, 'bfb-saved-folded-v1'",
+   "replace": "RECENTS_KEY, 'bfb-saved-folded-v1'",
+   "suite": "promises"
+  },
+  {
+   "name": "a reset keeps the Open-with and terminal commands",
+   "file": "src/storage.ts",
+   "find": "'openWithCmds', 'openWith', 'fileMenu', 'terminalApp', 'terminalCmd', ",
+   "replace": "'openWith', 'fileMenu', ",
+   "suite": "promises"
+  },
+  {
+   "name": "the chat never writes a hidden file unasked",
+   "file": "src/ask-rules.ts",
+   "find": " && !path.slice(top.length).split('/').some(s => s.startsWith('.'))",
+   "replace": "",
+   "suite": "promises"
+  },
+  {
+   "name": "a permission for an hour ends",
+   "file": "src/ask-rules.ts",
+   "find": "typeof r.until !== 'number' || r.until > now",
+   "replace": "true",
+   "suite": "promises"
+  },
+  {
+   "name": "a rewrite made from the start of a long file is refused",
+   "file": "src/ask-edits.ts",
+   "find": "if (cut && p.text !== undefined && now !== null) return",
+   "replace": "if (false) return",
+   "suite": "promises"
+  },
+  {
+   "name": "nothing the chat offers is written before Save",
+   "file": "src/ask-edit-card.ts",
+   "find": "    if (rule) { await load(e); if (!dropsMuch(e.p, e.now)) await save(e, 'once', rule); }\n",
+   "replace": "    if (e.path && !e.host.state(e.i)) { await load(e); await save(e, 'once', rule); }\n",
+   "suite": "page: chat edits"
+  },
+  {
+   "name": "Chrome never loads a build older than its source",
+   "file": "src/toast.ts",
+   "find": "ms = 2400",
+   "replace": "ms = 2500",
+   "suite": "built"
+  },
+  {
+   "name": "notes from agents are not listed as waiting",
+   "file": "src/waiting.ts",
+   "find": "if (kind !== 'agent') items.push(",
+   "replace": "if (true) items.push(",
+   "suite": "promises"
+  },
+  {
+   "name": "Random never wears one look two days running",
+   "file": "src/random-look.ts",
+   "find": "(day * stride)",
+   "replace": "(Math.floor(day / 2) * stride)",
+   "suite": "promises"
+  },
+  {
+   "name": "a tooltip is one short line",
+   "file": "src/dp-page.ts",
+   "find": "title=\"Only cards you changed or noted\"",
+   "replace": "title=\"Press this button to show only the cards on this page that you have changed or written a note on so far\"",
+   "suite": "promises"
+  },
+  {
+   "name": "colours come from the shared tokens",
+   "file": "src/styles-ui.ts",
+   "find": ".fe-pal{--dm:var(--mt);",
+   "replace": ".fe-pal{--dm:#8a8a8a;",
+   "suite": "parts"
+  },
+  {
+   "name": "a second right click gives Chrome's own menu",
+   "file": "src/layer.ts",
+   "find": "{ top.close('replaced'); chromesTurn = true; }",
+   "replace": "{ top.close('replaced'); }",
+   "suite": "promises"
+  },
+  {
+   "name": "a click on a folder in Tree view opens it in place",
+   "file": "src/listing-input.ts",
+   "find": "if (e.detail < 2) { sel.setSel(i); listing.tree.toggle(en); } return;",
+   "replace": "if (e.detail < 2) { sel.setSel(i); } return;",
+   "suite": "page: folder views"
+  },
+  {
+   "name": "Esc stops picking before it closes the comments",
+   "file": "src/comment-writing.ts",
+   "find": "if (e.key === 'Escape' && !e.isComposing && d.stopPick())",
+   "replace": "if (false)",
+   "suite": "page: comments on pages"
+  },
+  {
+   "name": "an Office file fits a narrow window",
+   "file": "native/office.py",
+   "find": "body{{zoom:.{z}}}",
+   "replace": "body{{zoom:1}}",
+   "suite": "page: archives and Office"
+  },
+  {
+   "name": "a sent answer is replaced only after a yes",
+   "file": "src/dp-answer.ts",
+   "find": "if (replace && !(await askYesNo(",
+   "replace": "if (false && !(await askYesNo(",
+   "suite": "page: decision, answers"
+  },
+  {
+   "name": "the message after sending wraps on a phone",
+   "file": "src/css/listing.ts",
+   "find": "text-wrap:balance;overflow-wrap:anywhere;",
+   "replace": "white-space:nowrap;max-width:none;",
+   "suite": "page: decision, served"
+  },
+  {
+   "name": "Settings on a decision page opens and closes cleanly",
+   "file": "src/dp-look.ts",
+   "find": "    if (!card.open) return;\n",
+   "replace": "",
+   "suite": "page: decision, served"
+  },
+  {
+   "name": "the filter says when nothing has changed",
+   "file": "src/dp-page.ts",
+   "find": "|| cards().some(c => c.dataset.flag);",
+   "replace": "|| true;",
+   "suite": "page: decision, cards"
+  },
+  {
+   "name": "an item is named by its title, not a word for the machine",
+   "file": "src/docview-outline.ts",
+   "find": "id.length <= 2 || (id.length <= SHORT_ID && /\\d/.test(id))",
+   "replace": "id.length <= SHORT_ID",
+   "suite": "page: decision, pictures"
+  }
+ ]
+}
