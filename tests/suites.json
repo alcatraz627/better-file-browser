@@ -25,7 +25,7 @@
   },
   {
    "name": "unit",
-   "run": "npx vitest run --exclude tests/form-fields.test.ts --exclude tests/background-callers.test.ts --exclude tests/renderers.test.ts --exclude tests/ask-edits.test.ts --exclude tests/waiting.test.ts --exclude tests/saved-sync.test.ts --exclude tests/live-sky.test.ts --exclude tests/reset.test.ts --exclude tests/layer.test.ts --exclude tests/ui-words.test.ts --exclude tests/bundles.test.ts",
+   "run": "npx vitest run",
    "set": "core",
    "count": "Tests\\s+(\\d+) passed",
    "proves": "each module does what its callers expect"
