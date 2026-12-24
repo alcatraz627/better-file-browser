@@ -5,7 +5,7 @@
 // Chrome for Testing is required: branded Chrome ignores --load-extension.
 // Install once with `npx @puppeteer/browsers install chrome@stable`.
 import puppeteer from 'puppeteer-core';
-import { execSync, spawn } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -54,10 +54,17 @@ if not os.path.isfile(os.path.join(page, 'config.json')):
 if verb == 'compose' and os.path.exists(${JSON.stringify(join(profile, 'dp-broken'))}):
     sys.stderr.write('decision-page compose: bun is not installed\\n'); sys.exit(1)
 if verb in ('compose', 'parse'):
-    # gcc's own composer and parser, over the scratch page's config.
-    import subprocess
-    r = subprocess.run([${JSON.stringify(BUN)}, ${JSON.stringify(join(profile, 'fake_dp_core.ts'))}, verb, os.path.join(page, 'config.json')], input=payload, capture_output=True, text=True)
-    sys.stdout.write(r.stdout); sys.stderr.write(r.stderr); sys.exit(r.returncode)
+    # A walk that only looks at pages has every answer ready, so nothing is started for each page.
+    ready = ${JSON.stringify(join(profile, 'dp-ready'))}
+    if os.path.isdir(ready):
+        mine = os.path.join(ready, slug + '.json')
+        print('as drafted' if verb == 'compose' else open(mine).read() if os.path.exists(mine) else '{}'); sys.exit(0)
+    # gcc's own composer takes this process's place, so ending one ends both. A page
+    # that leaves can still abandon it, and the alarm, which outlives the exec, ends it then.
+    import signal, tempfile
+    f = tempfile.TemporaryFile(dir=${JSON.stringify(profile)}); f.write(payload.encode()); f.seek(0)
+    os.dup2(f.fileno(), 0); signal.alarm(20)
+    os.execv(${JSON.stringify(BUN)}, [${JSON.stringify(BUN)}, ${JSON.stringify(COMPOSER)}, verb, os.path.join(page, 'config.json')])
 if verb == 'submit':
     if os.path.exists(${JSON.stringify(join(profile, 'dp-down'))}):
         sys.stderr.write('decision-page submit: the page server on http://127.0.0.1:5106 is not answering; nothing was written\\n'); sys.exit(4)
@@ -125,14 +132,6 @@ if as_ == 'osascript':
 `, { mode: 0o755 });
   mkdirSync(join(profile, 'disk-bin'), { recursive: true });
   for (const n of ['mount', 'smbutil', 'tailscale', 'osascript']) symlinkSync(join(profile, 'fake_disks.py'), join(profile, 'disk-bin', n));
-  writeFileSync(join(profile, 'fake_dp_core.ts'), `import { compose, parse } from ${JSON.stringify(join(homedir(), '.claude', 'scripts', 'decision-page', 'dp-core.ts'))};
-import { readFileSync } from 'node:fs';
-const [verb, cfgPath] = process.argv.slice(2);
-const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
-const input = (await Bun.stdin.text()).trim();
-if (verb === 'compose') process.stdout.write(compose(cfg, input ? JSON.parse(input) : null) + '\\n');
-else console.log(JSON.stringify(parse(input, cfg)));
-`);
   writeFileSync(hostPath, `#!/usr/bin/env python3
 import importlib.util, os
 os.environ['BFB_DP_REGISTRY'] = ${JSON.stringify(dpRegistry(profile))}
@@ -330,6 +329,7 @@ runpy.run_path(${JSON.stringify(join(ROOT, 'native', 'llm_host.py'))}, run_name=
 export const ROOT = resolve(new URL('..', import.meta.url).pathname);
 // gcc's composer runs under bun; the stand-in for its command needs the full path.
 export const BUN = ['/opt/homebrew/bin/bun', '/usr/local/bin/bun', join(homedir(), '.bun', 'bin', 'bun')].find(p => existsSync(p)) ?? 'bun';
+export const COMPOSER = join(ROOT, 'e2e', 'dp-composer.ts');
 // gcc's decision-page registry for one run; the live one is never touched.
 const dpRegistry = profile => join(profile, 'decision-pages');
 // Where the host and a walk's own bfb-docs calls keep comment state for one run.
@@ -482,6 +482,8 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
 
   async function close() {
     await browser.close();
+    // Nothing a walk started may outlive it.
+    try { execFileSync('pkill', ['-f', profile + '/']); } catch { /* nothing was left */ }
     rmSync(profile, { recursive: true, force: true });
     rmSync(fixture, { recursive: true, force: true });
     rmSync(notesDir, { recursive: true, force: true });
@@ -489,7 +491,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
 
   // The AI stand-ins, the settings and the waiting answers, for running the real zbfb beside the browser.
   const askEnv = { BFB_LM_BIN: join(profile, 'fake_lm.py'), BFB_SEE_BIN: join(profile, 'fake_see.py'), BFB_CODEX_BIN: join(profile, 'fake_codex.py'), BFB_CODEX_HOME: join(profile, 'codex-home'), BFB_AI_CONFIG: join(profile, 'ai.json'), BFB_TERMINAL_ASKS: join(profile, 'terminal-asks.json') };
-  return { askEnv, browser, fixture, trashDir: join(profile, 'macos-trash'), notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), hears: join(profile, 'hears'), hearsError: join(profile, 'hears-error'), hearsIntent: join(profile, 'hears-intent'), hearsForm: join(profile, 'hears-form'), hearForm: join(profile, 'hear-form.json'), hearCalls: join(profile, 'hear-calls.jsonl'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { askEnv, browser, fixture, trashDir: join(profile, 'macos-trash'), notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), hears: join(profile, 'hears'), hearsError: join(profile, 'hears-error'), hearsIntent: join(profile, 'hears-intent'), hearsForm: join(profile, 'hears-form'), hearForm: join(profile, 'hear-form.json'), hearCalls: join(profile, 'hear-calls.jsonl'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpReady: join(profile, 'dp-ready'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().

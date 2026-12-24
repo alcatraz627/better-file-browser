@@ -4,14 +4,15 @@
 // opened in place. Prints one line per failure and a PASS/FAIL per width.
 //
 //   node e2e/dp-widths-walk.mjs [slug ...]
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { launch, store } from './harness.mjs';
+import { launch, store, BUN, COMPOSER } from './harness.mjs';
 
 const LIVE = join(homedir(), '.claude/assets/decision-pages');
 const WIDTHS = [390, 768, 1400];
-const TABS = 4;
+const TABS = 2;
 const wanted = process.argv.slice(2).filter(a => !a.startsWith('--'));
 let failed = 0;
 const h = await launch();
@@ -21,6 +22,9 @@ try {
   const asks = s => { try { const c = JSON.parse(readFileSync(join(LIVE, s, 'config.json'), 'utf8')); return (c.decisions?.length ?? 0) + (c.sections?.length ?? 0) > 0; } catch { return false; } };
   const slugs = readdirSync(LIVE).filter(s => !s.startsWith('.') && existsSync(join(LIVE, s, 'config.json')) && asks(s) && (!wanted.length || wanted.includes(s)));
   for (const s of slugs) cpSync(join(LIVE, s), join(reg, s), { recursive: true, filter: f => !/\/captures(\/|$)/.test(f) });   // a person's recordings are never copied
+  // Helpers a page started and left behind. They once piled up by the hundred and stalled the Mac, so a pile stops the run.
+  const running = () => spawnSync('pgrep', ['-f', `${reg}/|${reg.replace(/[^/]+$/, 'fake_')}`], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean).length;
+  execFileSync(BUN, [COMPOSER, 'ready', reg, h.dpReady], { timeout: 60000 });
   // Every page is opened six times, so several windows share them.
   const tabs = [await h.open(h.fixture)];
   while (tabs.length < TABS) tabs.push(await h.browser.newPage({ type: 'window' }));   // a tab behind another holds its animations still
@@ -61,8 +65,13 @@ try {
       for (const b of bad) console.log(`  ${theme} ${width}  ${b}`);
       console.log(`${bad.length ? 'FAIL' : 'PASS'} ${theme} at ${width}px: ${slugs.length - bad.length} of ${slugs.length} pages fit`);
       if (bad.length) failed++;
+      if (running() > 20) throw new Error(`${running()} helpers are still running, so the walk stops here`);
     }
   }
+  await new Promise(r => setTimeout(r, 1000));
+  const left = running();
+  console.log(`${left ? 'FAIL' : 'PASS'} opening them left ${left} helpers running`);
+  if (left) failed++;
 } finally {
   await h.close();
   if (failed) process.exitCode = 1;

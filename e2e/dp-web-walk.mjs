@@ -14,7 +14,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { join, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import puppeteer from 'puppeteer-core';
-import { launch, findChrome, BUN, SHOTS, THEME } from './harness.mjs';
+import { launch, findChrome, BUN, COMPOSER, SHOTS, THEME } from './harness.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const results = [];
@@ -41,14 +41,6 @@ for (const slug of ['boxes', 'before']) {
 const svg = c => `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${c}"/></svg>`;
 writeFileSync(join(page, 'grid.svg'), svg('#2a9d8f'));
 writeFileSync(join(page, 'list.svg'), svg('#e9c46a'));
-const core = join(scratch, 'core.ts');
-writeFileSync(core, `import { compose, parse } from ${JSON.stringify(join(homedir(), '.claude/scripts/decision-page/dp-core.ts'))};
-const [verb, cfgPath] = process.argv.slice(2);
-const cfg = JSON.parse(await Bun.file(cfgPath).text());
-const input = await Bun.stdin.text();
-console.log(JSON.stringify(verb === 'compose' ? { answer: compose(cfg, JSON.parse(input).state ?? null) } : { state: parse(JSON.parse(input).answer, cfg) }));
-`);
-
 // Speech for the served page: the real native/hear.py over a stand-in lm that hears one line and fills one card.
 const fakeLm = join(scratch, 'lm');
 writeFileSync(fakeLm, `#!/usr/bin/env python3
@@ -96,8 +88,9 @@ const server = http.createServer((req, res) => {
     if (req.method === 'POST' && route && route[2] === SLUG) {
       const verb = route[1];
       if (verb === 'compose' || verb === 'parse') {
-        const r = spawnSync(BUN, [core, verb, join(page, 'config.json')], { input: body, encoding: 'utf8' });
-        return r.status === 0 ? send(res, 200, r.stdout) : send(res, 500, { error: r.stderr });
+        const asked = JSON.parse(body);
+        const r = spawnSync(BUN, [COMPOSER, verb, join(page, 'config.json')], { input: verb === 'compose' ? JSON.stringify(asked.state ?? null) : asked.answer, encoding: 'utf8', timeout: 20000 });
+        return r.status === 0 ? send(res, 200, verb === 'compose' ? { answer: r.stdout.trimEnd() } : { state: JSON.parse(r.stdout) }) : send(res, 500, { error: r.stderr });
       }
       if (verb === 'seen') { if (!existsSync(join(page, '.seen.json'))) writeFileSync(join(page, '.seen.json'), JSON.stringify({ seen_at: Date.now() / 1000 })); return send(res, 200, { ok: true }); }
       const b = JSON.parse(body || '{}');
@@ -121,7 +114,7 @@ try {
   tab.on('console', m => { if (m.type() === 'error' && !/\/\.(answer|notify)\.json$/.test(m.location()?.url ?? '')) errors.push(`${m.text()} ${m.location()?.url ?? ''}`); });
   tab.on('requestfinished', r => { const s = r.response()?.status(); const u = new URL(r.url()); if (u.origin !== ORIGIN && !u.protocol.startsWith('data')) bad.push(`other origin: ${r.url()}`); if (s >= 400 && !/\.(answer|notify)\.json$/.test(u.pathname)) bad.push(`${s} ${u.pathname}`); });
   tab.on('requestfailed', r => bad.push(`failed ${r.url()}`));
-  if (THEME === 'light') await tab.evaluateOnNewDocument(() => localStorage.setItem('kanban-theme', 'light'));
+  await tab.evaluateOnNewDocument(t => localStorage.setItem('kanban-theme', t), THEME);   // never the Mac's own, which changes with the hour
   tab.on('pageerror', e => console.error('[pageerror]', e.message));
   await tab.goto(`${ORIGIN}/dp/${SLUG}/`, { waitUntil: 'load' });
   await tab.waitForSelector('.fe-dp-title', { timeout: 8000 }).catch(async () => console.error('[no title]', await tab.evaluate(() => document.body.innerHTML.slice(0, 400)), JSON.stringify(seen.slice(-8))));
