@@ -17,6 +17,11 @@ Run `note standing` before any other work, every session. It prints `/Users/alca
 | Shared parts are used, not copied | `node e2e/check-system.mjs` |
 | One feature in a real browser | `node e2e/<feature>-walk.mjs` (`BFB_THEME=light` for light, `BFB_HEADED=1` to watch) |
 | A native host | `python3 native/test_<host>.py` |
+| Several walks, by name or pattern | `node e2e/walks.mjs dp-web 'ask-*'` |
+| What this change calls for | `python3 ~/.claude/scripts/suites/suites.py changed` |
+| Is each promise to the owner watched | `python3 ~/.claude/scripts/suites/suites.py breaks` (slow; run it in the background) |
+
+`tests/suites.json` lists every check and what a green run proves. Its `breaks` are promises to the owner: each one is broken in a copy, and its check has to fail. A new promise gets a row there. A new walk belongs to a row by its name; one no row names still runs before a release.
 
 Walks need Chrome for Testing once: `npx @puppeteer/browsers install chrome@stable`. Branded Chrome ignores the flag that loads an extension.
 

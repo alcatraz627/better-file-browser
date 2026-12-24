@@ -1,5 +1,5 @@
 {
- "note": "bfb's checks. Run with ~/.claude/scripts/suites/suites.py; guide: ~/.claude/conventions/testing-guide.md . Browser walks run one at a time. Never plant a break in the guard that keeps the home folder out of the Trash (native/file_trash.py): its test asks for the real one.",
+ "note": "bfb's checks. Run with ~/.claude/scripts/suites/suites.py; guide: ~/.claude/conventions/testing-guide.md . Browser walks run one at a time. Keep the break of `built` first, since a walk leaves the copy's built files changed. Never plant a break in the guard that keeps the home folder out of the Trash (native/file_trash.py): its test asks for the real one.",
  "copy_setup": "cp -Rc \"$(git worktree list --porcelain | sed -n '1s/^worktree //p')/node_modules\" node_modules",
  "suites": [
   {
@@ -370,6 +370,13 @@
  ],
  "breaks": [
   {
+   "name": "Chrome never loads a build older than its source",
+   "file": "src/toast.ts",
+   "find": "ms = 2400",
+   "replace": "ms = 2500",
+   "suite": "built"
+  },
+  {
    "name": "a bank PIN is never filled in by voice",
    "file": "src/form-fields.ts",
    "find": " || BANK_PIN.test(about)",
@@ -557,13 +564,6 @@
    "find": "    if (rule) { await load(e); if (!dropsMuch(e.p, e.now)) await save(e, 'once', rule); }\n",
    "replace": "    if (e.path && !e.host.state(e.i)) { await load(e); await save(e, 'once', rule); }\n",
    "suite": "page: chat edits"
-  },
-  {
-   "name": "Chrome never loads a build older than its source",
-   "file": "src/toast.ts",
-   "find": "ms = 2400",
-   "replace": "ms = 2500",
-   "suite": "built"
   },
   {
    "name": "notes from agents are not listed as waiting",
