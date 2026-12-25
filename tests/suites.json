@@ -53,10 +53,11 @@
    "set": "core",
    "when": [
     "native/web_server.py",
+    "native/own_device.py",
     "native/protocol.json"
    ],
    "count": "(?m)^(\\d+)$",
-   "proves": "the phone writes only where the Mac allows, and no other site can ask"
+   "proves": "the phone writes only where the Mac allows, only your own devices act on the Mac, and no other site can ask"
   },
   {
    "name": "loads",
@@ -465,6 +466,20 @@
    "file": "native/web_server.py",
    "find": "    if spec.get('writes'):\n",
    "replace": "    if False:\n",
+   "suite": "mac: phone server"
+  },
+  {
+   "name": "only the owner's own devices act on the Mac from the tailnet",
+   "file": "native/own_device.py",
+   "find": "return bool(me) and (",
+   "replace": "return bool(me) or (",
+   "suite": "mac: phone server"
+  },
+  {
+   "name": "a command from the tailnet is one the owner wrote in Settings",
+   "file": "native/web_server.py",
+   "find": "not in mac_commands():",
+   "replace": "is None:",
    "suite": "mac: phone server"
   },
   {

@@ -34,6 +34,8 @@ export const DESIGN_CSS = `
 .ds-sw i{border-radius:var(--r-sm);border:1px solid var(--bd)}
 .ds-sw span{font:500 var(--type-micro) var(--mono)}
 .ds-sw small{font:var(--type-micro) var(--mono);color:var(--dm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Where there is no room beside the label, the swatches take the row under it. */
+@container dlg (max-width:480px){.ds-lbl:has(+ .ds-sws){flex-basis:100%}}
 .ds-copy{cursor:copy}
 [data-copied] small,[data-copied] .ds-ico-n{color:var(--tone-ok)}
 .ds-bar{height:var(--sp-5);background:var(--ac);border-radius:var(--r-xs)}

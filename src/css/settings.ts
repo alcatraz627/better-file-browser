@@ -20,6 +20,7 @@ export const SETTINGS_CSS = `/* Review fixes: Settings follows the page order (p
 
 
 .fe-set-group{display:flex;flex-direction:column;gap:var(--sp-4)}
+.fe-set-group[hidden]{display:none}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3);gap:var(--sp-3)}
 .fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}

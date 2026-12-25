@@ -3,7 +3,7 @@
 import { resizable } from './resize';
 import type { App } from './app';
 import { el } from './el';
-import { esc, fileHref } from './utils';
+import { copyToClipboard, esc, fileHref } from './utils';
 import { getIcon } from './icons';
 import { TERMINAL_CMDS, saveSettings, homeDir, getRecents } from './storage';
 import { absPath, resolvePath, readable } from './goto';
@@ -17,6 +17,7 @@ import { emptyHtml } from './empty-state';
 import { go } from './nav';
 import { openWithMenu, ownCommands } from './open-with';
 import { copyWithCheck } from './copy-done';
+import { onPhone } from './phone';
 
 /// Interface size: the tab's own Chrome zoom, set through the extension's
 /// worker. A CSS zoom on the page scaled every menu's screen coordinates a
@@ -45,8 +46,7 @@ export function initChrome(app: App): void {
   }
   function fallbackCopy(path: string): void {
     const cmd = getTermCmd(path);
-    navigator.clipboard.writeText(cmd).catch(() => {});
-    toast(`Copied: ${cmd}`);
+    void copyToClipboard(cmd).then(ok => toast(ok ? `Copied: ${cmd}` : 'Copy failed'));
   }
   app.openInTerminal = (path: string) => {
     const term = settings.terminalApp || 'ghostty';
@@ -58,7 +58,11 @@ export function initChrome(app: App): void {
       // worker relays, and a missing host falls back to the clipboard.
       chrome.runtime.sendMessage(
         { type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload: { action: 'open_terminal', path, app: term } },
-        res => { if (chrome.runtime.lastError || !res?.ok) fallbackCopy(path); },
+        res => {
+          if (chrome.runtime.lastError || !res?.ok) fallbackCopy(path);
+          else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
+          else if (onPhone()) toast('Opened on the Mac');
+        },
       );
       return;
     }

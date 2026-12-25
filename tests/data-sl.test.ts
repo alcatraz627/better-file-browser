@@ -20,6 +20,11 @@ describe('source lines on rendered blocks', () => {
   it('front matter shifts the numbering correctly', () => {
     expect(lines(renderMarkdown('---\ntitle: x\n---\n# H\n\nbody'))).toEqual(['h1:4-4', 'p:6-6']);
   });
+  it('a comment ends where it closes, so the heading right after it is one', () => {
+    expect(lines(renderMarkdown('<!-- sessions: a -->\n# Title\n\nbody'))).toEqual(['h1:2-2', 'p:4-4']);
+    expect(lines(renderMarkdown('<!-- one\n\n# not a heading\n-->\n## Real'))).toEqual(['h2:5-5']);
+    expect(lines(renderMarkdown('<!-- never closed\n\n# Title'))).toEqual(['h1:3-3']);
+  });
   it('nested blocks are not marked', () => {
     const html = renderMarkdown('- item\n  - nested\n\n> a\n> > b');
     expect(lines(html)).toEqual(['ul:1-2', 'blockquote:4-5']);

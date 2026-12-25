@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ASK_FILES_MAX } from '../src/llm';
 import { kvSet } from '../src/kv';
 import { notes } from '../src/notes';
-import { phoneNeeds, pushSeed } from '../src/phone';
+import { phoneNeeds, pushSeed, recheckPhone } from '../src/phone';
 import { seedKeepsOwn } from '../src/saved-keys';
 
 describe('the copy of the settings the phone starts from', () => {
@@ -37,6 +37,20 @@ describe('the copy of the settings the phone starts from', () => {
     expect(seed).toHaveBeenCalledTimes(1);
     expect(Object.keys(seed.mock.calls[0][0])).toContain('bfb-saved-v1');
     expect(Object.keys(seed.mock.calls[0][0]).every(phoneNeeds)).toBe(true);
+  });
+
+  it('is made again when the switch was remembered as off but the server is running', async () => {
+    const server = (up: boolean) => vi.spyOn(notes, 'phone').mockResolvedValue({ on: false, server: up, served: false, url: '', why: 'Tailscale is starting' });
+    kvSet('bfb-phone-on', '0');
+    const off = server(false);
+    await recheckPhone(); await vi.advanceTimersByTimeAsync(3000);
+    expect(seed).not.toHaveBeenCalled();
+    await recheckPhone();
+    expect(off).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    server(true);
+    await recheckPhone(); await vi.advanceTimersByTimeAsync(3000);
+    expect(seed).toHaveBeenCalledTimes(1);
   });
 });
 

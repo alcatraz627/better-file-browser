@@ -21,12 +21,13 @@ const PHONE_CSS = `
 @media (max-width:760px){
   html.bfb-web,html.bfb-web body{overscroll-behavior:none}
   .bfb-web #fe-body{padding:2px 2px calc(${BAR} + env(safe-area-inset-bottom))}
-  .bfb-web #fe-side-rz,.bfb-web #fe-term-btn,.bfb-web :is(#fe-path-btn,#fe-open-with),.bfb-web #fe-bar > .bar-sep,.bfb-web #fe-side-toggle{display:none!important}
+  .bfb-web #fe-side-rz,.bfb-web #fe-term-btn,.bfb-web #fe-path-btn,.bfb-web #fe-bar > .bar-sep,.bfb-web #fe-side-toggle{display:none!important}
   .bfb-web #fe-main{border-radius:10px}
   /* No tabs lie above the page here, so the pane starts at its top; a file page's own bar is its foot. */
   .bfb-web #fe-main::before{inset:0}
   .bfb-web #fe.fe-file-page{--foot-h:0px}
-  .bfb-web #fe-bar{gap:2px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
+  /* Narrower buttons, so the folder's name keeps its room beside them. */
+  .bfb-web #fe-bar{--tap-w:31px;gap:2px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
 
   /* The lens rail, moved out of the sidebar, is the bottom bar. */
   html.bfb-web #fe > #fe-rail{position:fixed;left:0;right:0;bottom:0;z-index:460;height:calc(${BAR} + env(safe-area-inset-bottom));
@@ -59,12 +60,14 @@ const PHONE_CSS = `
     border-radius:14px;padding:4px 4px 6px;animation:bfb-sheet-in var(--t-base) var(--ease);transform-origin:bottom center}
   html.bfb-web #fe [data-sheet]::before{content:'';display:block;width:36px;height:4px;margin:2px auto 4px;border-radius:2px;background:var(--bd2)}
   html.bfb-web #fe [data-sheet]::backdrop{background:rgb(0 0 0 / .35)}
-  .bfb-web .fe-ctx-key,.bfb-web .fe-ctx-item[data-act="term"],.bfb-web .fe-ctx-item[data-act^="ow:"]{display:none}
-  .bfb-web .fe-ctx-sep:has(+ .fe-ctx-sep),.bfb-web .fe-ctx-item[data-act="term"] + .fe-ctx-sep{display:none}
+  .bfb-web .fe-ctx-key{display:none}
 
   /* The folder's controls fit one row that scrolls sideways; the count is
      already in the status bar and the detail slider is a mouse control. */
   .bfb-web #fe-bc{justify-content:flex-start}
+  /* The name of the folder you are in is what the short path is for; "…" and the Parent row lead up. */
+  .bfb-web #fe-bc > .fe-cg:not(:has(.cur)):nth-child(1 of .fe-cg){display:none}
+  .bfb-web #fe-bc > .fe-cg:has(.cur){max-width:calc(100% - 28px);flex-shrink:0}
   .bfb-web #fe-count,.bfb-web #fe-density-wrap,.bfb-web #fe-tb-right > .bar-sep{display:none}
   .bfb-web #fe-toolbar{padding:4px 6px;min-height:0}
   .bfb-web #fe-tb-right{flex:1;min-width:0;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none}
@@ -107,7 +110,7 @@ const PHONE_CSS = `
   .bfb-web #bfb-fp-more{display:inline-flex;flex:none}
 
   /* A decision page's answer bar stays at the bottom with Submit in reach. */
-  .bfb-web #fe-dp{--dp-pad-y:12px;padding:12px 10px 72px}
+  .bfb-web #fe-dp{--dp-pad-y:12px;padding:12px 10px calc(25vh + 72px)}
   .bfb-web .fe-dp-bar{position:fixed;left:4px;right:4px;bottom:calc(${BAR} + env(safe-area-inset-bottom) + 4px);top:auto;z-index:400;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 4px 4px 10px}
   .bfb-web .fe-dp-bar > *{flex-shrink:0}
   .bfb-web #fe-dp-reset,.bfb-web #fe-dp-panel,.bfb-web #fe-dp-copy > span{display:none}
@@ -166,18 +169,33 @@ const PHONE_CSS = `
   /* The bar has room for the match count and arrows or the two pane buttons, not both. */
   .bfb-web #fe-ff:has(#fe-ff-q:placeholder-shown) :is(#fe-ff-n,#fe-ff-prev,#fe-ff-next){display:none}
   .bfb-web #fe-ff:not(:has(#fe-ff-q:placeholder-shown)) ~ .fe-fp-panes{display:none}
+  /* Settings, Help and the preview take the screen; there is no side to dock to and no size to pick. */
+  html.bfb-web #fe .fe-dlg-box,html.bfb-web #fe #fe-ql-dialog{--scr-w:calc(100vw - 12px);--scr-h:calc(100dvh - 12px);min-width:var(--scr-w);max-width:var(--scr-w);min-height:var(--scr-h);max-height:var(--scr-h)}
+  /* The preview's bar: the name and Close first, its tools on a row of their own. */
+  .bfb-web #fe-qlook #fe-ql-hdr{--tap-w:32px;flex-wrap:wrap;gap:0;padding:var(--sp-2)}
+  html.bfb-web #fe #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-size,.bar-sep,#fe-ql-meta),html.bfb-web #fe #fe-ql-app-group > .bar-sep{display:none}
+  .bfb-web #fe-ql-hdr > #fe-ql-name{flex:1 1 0;min-width:0;max-width:none;padding-left:var(--sp-3)}
+  .bfb-web #fe-ql-hdr > #fe-ql-close{order:1}
+  .bfb-web #fe-ql-hdr::before{content:'';order:2;flex:0 0 100%}
+  .bfb-web #fe-ql-hdr > :not(#fe-ql-icon,#fe-ql-name,#fe-ql-close){order:3}
+  html.bfb-web #fe .fe-dlg-acts > :is(.fe-dlg-place,[id$="-size"]){display:none}
   .bfb-web .fe-dv-view-box{inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;border-radius:0!important}
 }
 @keyframes bfb-sheet-in{from{transform:translateY(24px);opacity:.6}}
 @media (pointer:coarse){
-  .bfb-web .btn[data-icon]{min-width:36px;min-height:36px}
+  /* A toolbar with much to hold names a narrower tap size of its own. */
+  .bfb-web .btn[data-icon]{min-width:var(--tap-w,36px);min-height:var(--tap-h,36px)}
   .bfb-web .row.fe-si,.bfb-web .fe-ctx-item,.bfb-web .fe-dd-item{min-height:44px}
   .bfb-web .fe-ctx-item{gap:12px;padding-inline:10px}
   .bfb-web #fe-tbody tr td{padding-top:7px;padding-bottom:7px}
   .bfb-web .fe-cm-tools .btn{min-height:34px}
+  /* The eye sits on a thumbnail, which it must not cover. */
+  .bfb-web .fe-shot{--tap-w:26px;--tap-h:26px}
   .bfb-web textarea,.bfb-web input[type="text"],.bfb-web input[type="search"]{font-size:16px}
 }`;
 
+// The Mac's file chooser opens on the Mac's screen, and the interface size is Chrome's own zoom, set by the extension.
+const NOT_HERE = '.bfb-web #fe-open-pick,.bfb-web .fe-set:has(#fe-st-uiscale){display:none}';
 const DESKTOP_ONLY = '.bfb-web #bfb-pages-btn,.bfb-web #bfb-select-btn,.bfb-web #bfb-select-bar,.bfb-web #bfb-inbox-switch,.bfb-web #bfb-inbox-n,.bfb-web #bfb-fp-more,.bfb-web .bfb-reorder-btn{display:none}';
 
 const NARROW = '(max-width:760px)';
@@ -421,7 +439,7 @@ function whenBuilt(then: () => void): void {
 whenBuilt(() => {
   const style = document.createElement('style');
   style.id = 'bfb-phone-css';
-  style.textContent = DESKTOP_ONLY + PHONE_CSS;
+  style.textContent = DESKTOP_ONLY + NOT_HERE + PHONE_CSS;
   document.head.append(style);
   // The dimmed page sits right before the sidebar, in the same stacking
   // context, so the lens sheet stays above it and takes its own taps.

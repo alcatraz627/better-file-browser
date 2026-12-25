@@ -129,6 +129,15 @@ try {
   check(first.h1 === 'Web walk page' && first.title === 'Web walk page' && first.cards === 3 && first.tiles === 2 && first.tileW.every(w => w >= 380) && first.intro === 'any' && first.files === 'none',
     `the http page draws the decision page with bfb's cards, pictures and markdown, and no Files button: ${JSON.stringify(first)}`);
   check(existsSync(join(page, '.seen.json')), 'opening it tells the server it was seen');
+  // A phone's own bars cover the foot of the window, so the last card can always be scrolled clear of it.
+  const room = await tab.evaluate(() => {
+    const b = document.getElementById('fe-dp'), was = b.scrollTop;
+    b.scrollTop = b.scrollHeight;
+    const left = b.getBoundingClientRect().bottom - Math.max(...[...b.querySelectorAll('.fe-dp-col > *')].map(e => e.getBoundingClientRect().bottom));
+    b.scrollTop = was;
+    return +(left / innerHeight).toFixed(2);
+  });
+  check(room >= .24, `a quarter of the window stays free under the last card: ${room}`);
   check(!bad.length, `it loads with no 404 and asks only its own origin: ${JSON.stringify(bad)}`);
   check(!errors.length, `no errors in the console: ${JSON.stringify(errors)}`);
   await tab.screenshot({ path: join(SHOTS, `dp-web${THEME === 'light' ? '-light' : ''}.png`) });

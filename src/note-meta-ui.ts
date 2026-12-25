@@ -2,7 +2,7 @@
 // above the editor, and the small menu that sets colour, pin and tags.
 import { NOTE_COLORS, nextRing, reminderState, type NoteColor, type NoteProps, type PropChange } from './notes';
 import { UI_ICON, dotIcon } from './control-icons';
-import { esc, midHtml } from './utils';
+import { copyToClipboard, esc, midHtml } from './utils';
 import { openLayer, type Layer } from './layer';
 import { checkHtml, segHtml, upgradeControls, type ValuedEl } from './controls';
 import { openSite } from './nav';
@@ -242,7 +242,7 @@ export function mountMetaBar(host: HTMLElement, o: NoteDetails): () => void {
     else if (b.dataset.m === 'expires') openExpiryMenu(b, p, async c => { const r = await o.apply(c); draw(); return r; });
     else if (b.dataset.m === 'expires-clear') { await o.apply({ expires: null }); draw(); }
     else if (b.dataset.m === 'url-open') openSite(p.url!);
-    else if (b.dataset.m === 'url-copy') { void navigator.clipboard?.writeText(p.url!).catch(() => undefined); b.title = 'Copied'; }
+    else if (b.dataset.m === 'url-copy') { void copyToClipboard(p.url!); b.title = 'Copied'; }
     else if (b.dataset.m === 'untag') { await o.apply({ tags: p.tags.filter(t => t !== b.dataset.tag) }); draw(); }
     else {
       openPropsMenu(b, p, async c => { const r = await o.apply(c); draw(); return r; });

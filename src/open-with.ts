@@ -7,12 +7,13 @@
 // window of bfb's own instead of running `cat` in a terminal.
 // Older settings kept them as text, one per line as `Name: command` with `&` for
 // the background; that text is still read until the rows are first saved.
-import { esc } from './utils';
+import { copyToClipboard, esc } from './utils';
 import { safeColor } from './icons';
 import type { Settings } from './types';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
 import { openPeek } from './peek-window';
+import { onPhone } from './phone';
 
 export interface OwnCommand { name: string; cmd: string; terminal: boolean; filesOnly?: boolean; color?: string }
 export const APPS = [
@@ -114,6 +115,8 @@ export function runOpenWith(act: string, path: string, commands: OwnCommand[], t
   chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload }, res => {
     if (chrome.runtime.lastError || !res?.ok) toast('Launcher not answering');
     else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
+    // Nothing moves on this screen when the app is on another one.
+    else if (onPhone()) toast('Opened on the Mac');
   });
 }
 
@@ -127,12 +130,14 @@ export function openSplitHtml(main: string, more: string): string {
 export function openWithMenu(anchor: HTMLElement, path: string, isDir: boolean, commands: OwnCommand[], toast: (m: string) => void): void {
   const menu = document.createElement('div');
   menu.className = 'fe-ctx fe-export-menu';
-  menu.innerHTML = openWithItems(commands, isDir);
+  // On a phone the top bar has room for one button, so this menu carries the Mac's path too.
+  menu.innerHTML = (onPhone() ? `<div class="row fe-ctx-item" data-act="cp">${UI_ICON.copyPath}<span>Copy path</span></div><div class="fe-ctx-sep"></div>` : '') + openWithItems(commands, isDir);
   const layer = openLayer(menu, { kind: 'popover', anchor, align: 'end', role: 'menu', group: 'menu', label: 'Open with' });
   menu.addEventListener('click', e => {
     const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
     if (!act) return;
     layer.close('pick');
+    if (act === 'cp') { void copyToClipboard(path).then(ok => toast(ok ? 'Copied the path' : 'Copy failed')); return; }
     runOpenWith(act, path, commands, toast);
   });
 }

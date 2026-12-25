@@ -1689,7 +1689,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     archiveFile: { args: { path: "string", name: "string" }, reply: "archiveFile", fields: { size: "number", cut: "boolean", base64: "string" } },
     office: { args: { path: "string", sheet: "number?" }, reply: "office", fields: { kind: "string", names: "array", at: "number" } },
     fileHead: { args: { path: "string" }, reply: "fileHead", fields: { size: "number", base64: "string" } },
-    keepFile: { args: { name: "string", base64: "string" }, reply: "keptFile", fields: { path: "string" }, desk: true },
+    keepFile: { args: { name: "string", base64: "string" }, reply: "keptFile", fields: { path: "string" }, own: true },
     unmapped: { args: { path: "string" }, reply: "unmapped", fields: { kept: "boolean" }, desk: true },
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
@@ -1698,7 +1698,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     docIcons: { args: { path: "string" }, reply: "docIcons", fields: { icons: "object" } },
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
-    netDisk: { args: { action: "string?", device: "string?", address: "string?", share: "string?", shares: "array?" }, reply: "netDisk", fields: { disks: "array" }, desk: true },
+    netDisk: { args: { action: "string?", device: "string?", address: "string?", share: "string?", shares: "array?" }, reply: "netDisk", fields: { disks: "array" }, own: true },
     terminalAsks: { args: { filed: "array?", localOnly: "boolean?" }, reply: "terminalAsks", fields: { list: "array" }, desk: true },
     dpPages: { args: {}, reply: "dpPages", fields: { pages: "array", goals: "array?" } },
     prStates: { args: { urls: "array" }, reply: "prStates", fields: { prs: "object" } },
@@ -3551,8 +3551,8 @@ ${v}
     <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title2)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
   </div>`;
   }
-  function checkHtml(id, label, title2, checked = false) {
-    return `<label class="fe-check" title="${esc(title2)}"><input type="checkbox" id="${id}" title="${esc(title2)}"${checked ? " checked" : ""}><span>${esc(label)}</span></label>`;
+  function checkHtml(id, label, title2, checked2 = false) {
+    return `<label class="fe-check" title="${esc(title2)}"><input type="checkbox" id="${id}" title="${esc(title2)}"${checked2 ? " checked" : ""}><span>${esc(label)}</span></label>`;
   }
   function switchHtml(o) {
     return `<input type="checkbox" role="switch" class="fe-switch${o.small ? " sm" : ""}${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? " checked" : ""}${o.attrs ? " " + o.attrs : ""}>`;
@@ -3939,6 +3939,7 @@ ${v}
     notes_conflict: "The file changed on disk since it was opened. Reload it, then try again.",
     notes_bad_reply: "The notes host and this page are different versions. Reload the extension and this page.",
     "no_captures": "Open this page in bfb to add to it.",
+    "phone_refused": "Only your own devices can do this. This one is not signed in to Tailscale as you.",
     "phone_folder": "Allow this folder on the Mac first: Settings, Editing.",
     "read-failed": "The file could not be read.",
     "write-failed": "The change could not be saved.",
@@ -11506,8 +11507,11 @@ ${end.comment}` : end.comment;
       if (/^\s*<[a-zA-Z!/]/.test(line2)) {
         flush();
         const buf = [];
-        while (i3 < lines.length && !/^\s*$/.test(lines[i3])) buf.push(lines[i3++]);
-        out.push(`<div class="fe-md-html">${sanitizeHtml(buf.join("\n"), baseUrl)}</div>`);
+        const closed = /^\s*<!--/.test(line2) ? lines.findIndex((l, k) => k >= i3 && (k > i3 ? l : l.slice(l.indexOf("<!--") + 4)).includes("-->")) : -1;
+        if (closed >= 0) while (i3 <= closed) buf.push(lines[i3++]);
+        else while (i3 < lines.length && !/^\s*$/.test(lines[i3])) buf.push(lines[i3++]);
+        const safe = sanitizeHtml(buf.join("\n"), baseUrl);
+        if (safe.trim()) out.push(`<div class="fe-md-html">${safe}</div>`);
         mark(from, outAt);
         continue;
       }
@@ -14164,6 +14168,173 @@ ${fence}`;
     return true;
   }
 
+  // src/address.ts
+  function filePathOf(href) {
+    const m = /^file:\/\/(\/[^?#]*)(.*)$/i.exec(href.trim());
+    if (!m) return null;
+    try {
+      return decodeURI(m[1]) + m[2];
+    } catch {
+      return m[1] + m[2];
+    }
+  }
+  function fileHrefOf(path) {
+    const at2 = path.indexOf("#");
+    const base5 = at2 < 0 ? path : path.slice(0, at2);
+    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at2 < 0 ? "" : path.slice(at2));
+  }
+  function pathOnPhoneBase(href, phoneBase) {
+    if (!phoneBase || !href.startsWith(phoneBase.replace(/\/$/, "") + "/")) return null;
+    try {
+      return decodeURI(href.slice(phoneBase.replace(/\/$/, "").length));
+    } catch {
+      return null;
+    }
+  }
+  function routeLink(href, ctx2) {
+    if (ctx2.onPhone) {
+      const p2 = filePathOf(href);
+      if (p2 === null) return { to: null };
+      const at2 = p2.indexOf("#");
+      return { to: ctx2.origin + (at2 < 0 ? p2 : p2.slice(0, at2)).split("/").map(encodeURIComponent).join("/") + (at2 < 0 ? "" : p2.slice(at2)) };
+    }
+    const p = pathOnPhoneBase(href, ctx2.phoneBase);
+    return p === null ? { to: null } : { to: fileHrefOf(p) };
+  }
+  function copyTarget(path, ctx2) {
+    if (ctx2.phoneLink) return { text: ctx2.phoneLink, say: ctx2.onPhone ? "Link copied" : "Link copied. It opens on this Mac and on your phone." };
+    return { text: "file://" + encodeURI(path).replace(/[?#]/g, encodeURIComponent), say: "Link copied. Phone access is off, so it opens only on this Mac. Turn it on in Settings, Data." };
+  }
+
+  // src/phone.ts
+  var URL_KEY = "bfb-phone-url";
+  var ON_KEY = "bfb-phone-on";
+  var phoneOn = flagPref(ON_KEY, false);
+  var phoneUrl = textPref(URL_KEY);
+  var phoneIsOn = () => phoneOn.get();
+  var onPhone = () => /^https?:$/.test(location.protocol);
+  function phoneLink(path) {
+    const base5 = onPhone() ? location.origin : phoneIsOn() ? phoneUrl.get() : "";
+    return base5 ? base5 + path.split("/").map(encodeURIComponent).join("/") : "";
+  }
+  async function copyLink(path, toast) {
+    const { text: text2, say: say2 } = copyTarget(path, { onPhone: onPhone(), phoneLink: phoneLink(path) });
+    toast(await copyToClipboard(text2) ? say2 : "Copy failed");
+  }
+  function initAddressRouting() {
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      const a = e.target.closest("a[href]");
+      const href = a?.getAttribute("href") ?? "";
+      if (!a || !/^(file|https?):\/\//i.test(href)) return;
+      const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? "" : phoneIsOn() ? phoneUrl.get() : "" });
+      if (!r.to || r.to === href) return;
+      e.preventDefault();
+      if (a.target === "_blank" || e.metaKey || e.ctrlKey) openSite(r.to);
+      else go(r.to, "here", { exact: true });
+    }, true);
+  }
+  var copyPhoneLink = copyLink;
+  var phoneNeeds = (k) => k.startsWith("bfb-") && !/^bfb-(strip-v2:|lights|marks)/.test(k) && k !== "bfb-kv-migrated";
+  var seedT = 0;
+  var extras = () => ({});
+  function pushSeed() {
+    if (onPhone() || !phoneIsOn()) return;
+    clearTimeout(seedT);
+    seedT = window.setTimeout(() => {
+      if (!phoneIsOn()) return;
+      void chrome.storage.local.get(null).then((all2) => {
+        if (!phoneIsOn()) return void 0;
+        const kv = {};
+        for (const [k, v] of Object.entries(all2)) if (phoneNeeds(k)) kv[k] = v;
+        for (const k of kvKeys()) {
+          const v = kvGet(k);
+          if (v != null && phoneNeeds(k)) kv[k] = v;
+        }
+        return notes.phoneSeed({ ...kv, ...extras() });
+      }).catch(() => {
+      });
+    }, 1500);
+  }
+  var checked = numberPref("bfb-phone-checked-v1", 0);
+  var RECHECK_MS = 10 * 6e4;
+  async function recheckPhone() {
+    if (phoneIsOn() || Date.now() - checked.get() < RECHECK_MS) return;
+    checked.set(Date.now());
+    const s = await notes.phone("status").catch(() => null);
+    if (!s?.server) return;
+    if (s.url) phoneUrl.set(s.url);
+    phoneOn.set(true);
+    pushSeed();
+  }
+  function initPhoneSeed(more = () => ({})) {
+    if (onPhone()) return;
+    extras = more;
+    pushSeed();
+    setTimeout(() => void recheckPhone(), 3e3);
+    onKvChange(pushSeed);
+  }
+  function initPhoneButtons(currentPath, toast) {
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (t.closest("#fe-phone-btn")) {
+        e.preventDefault();
+        void copyPhoneLink(currentPath, toast);
+        return;
+      }
+      const row4 = t.closest(".fe-phone-row-btn");
+      if (row4?.dataset.path) {
+        e.preventDefault();
+        e.stopPropagation();
+        void copyPhoneLink(row4.dataset.path.split("#")[0], toast);
+      }
+    }, true);
+  }
+  function initPhoneSettings(toast) {
+    const sw2 = document.getElementById("fe-st-phone");
+    const out = document.getElementById("fe-st-phone-url");
+    const hint = document.getElementById("fe-st-phone-hint");
+    const copy = document.getElementById("fe-st-phone-copy");
+    if (!sw2 || !out || !hint) return () => {
+    };
+    if (onPhone()) {
+      sw2.closest(".fe-set-group")?.setAttribute("hidden", "");
+      return () => {
+      };
+    }
+    const show = (s, err) => {
+      sw2.disabled = false;
+      sw2.checked = s ? s.on : phoneIsOn();
+      if (s) phoneOn.set(s.on || s.server);
+      if (s?.url) phoneUrl.set(s.url);
+      out.innerHTML = s?.on && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="Open bfb as the phone sees it">${esc(s.url.replace(/^https?:\/\//, ""))}</a>` : "<span>Off</span>";
+      if (copy) copy.disabled = !(s?.on && s.url);
+      out.closest(".fe-set")?.toggleAttribute("hidden", !(s?.on && s.url));
+      hint.textContent = err ? errorText(err, "Phone access") : s?.why ? s.why : s?.on ? "Open the link on any device signed in to your tailnet. Nobody else can reach it." : s?.server && !s.served ? "The server is running but not on the tailnet yet; switch on again." : "";
+      if (s?.on || s?.server) pushSeed();
+    };
+    const refresh = () => {
+      void notes.phone("status").then((s) => show(s), (e) => show(null, e));
+    };
+    sw2.addEventListener("change", () => {
+      const want2 = sw2.checked;
+      sw2.disabled = true;
+      hint.textContent = want2 ? "Starting the phone server\u2026" : "Turning it off\u2026";
+      void notes.phone(want2 ? "on" : "off").then((s) => {
+        show(s);
+        toast(s.on ? "bfb is on your tailnet" : "Phone access is off");
+      }, (e) => {
+        show(null, e);
+        toast(errorText(e, "Phone access"));
+      });
+    });
+    copy?.addEventListener("click", () => {
+      const u = phoneUrl.get();
+      if (u) void copyToClipboard(u).then((ok) => toast(ok ? "Link copied" : "Copy failed"));
+    });
+    return refresh;
+  }
+
   // src/open-with.ts
   var APPS = [
     { id: "zed", label: "Open in Zed" },
@@ -14247,6 +14418,7 @@ ${fence}`;
     chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload }, (res) => {
       if (chrome.runtime.lastError || !res?.ok) toast("Launcher not answering");
       else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
+      else if (onPhone()) toast("Opened on the Mac");
     });
   }
   function openSplitHtml(main, more) {
@@ -14255,12 +14427,16 @@ ${fence}`;
   function openWithMenu(anchor, path, isDir, commands, toast) {
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
-    menu2.innerHTML = openWithItems(commands, isDir);
+    menu2.innerHTML = (onPhone() ? `<div class="row fe-ctx-item" data-act="cp">${UI_ICON.copyPath}<span>Copy path</span></div><div class="fe-ctx-sep"></div>` : "") + openWithItems(commands, isDir);
     const layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
     menu2.addEventListener("click", (e) => {
       const act3 = e.target.closest("[data-act]")?.dataset.act;
       if (!act3) return;
       layer4.close("pick");
+      if (act3 === "cp") {
+        void copyToClipboard(path).then((ok) => toast(ok ? "Copied the path" : "Copy failed"));
+        return;
+      }
       runOpenWith(act3, path, commands, toast);
     });
   }
@@ -15292,7 +15468,7 @@ ${fence}`;
         draw3();
       } else if (b.dataset.m === "url-open") openSite(p.url);
       else if (b.dataset.m === "url-copy") {
-        void navigator.clipboard?.writeText(p.url).catch(() => void 0);
+        void copyToClipboard(p.url);
         b.title = "Copied";
       } else if (b.dataset.m === "untag") {
         await o.apply({ tags: p.tags.filter((t) => t !== b.dataset.tag) });
@@ -17084,7 +17260,7 @@ ${fence}`;
   function commentList(o, ui, d) {
     const { store: store6, typed: typed2, roomy, said: said2, placeOf: placeOf3 } = d;
     const visible3 = () => store6.threads.filter((t) => ui.filter === "all" ? true : ui.filter === "done" ? t.status === "done" : ui.filter === "me" ? forOwner(t) : t.status !== "done");
-    const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : ui.link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
+    const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : ui.link ? "Select words on the page,<br>or pick a spot" : document.documentElement.classList.contains("bfb-web") ? "Select some text,<br>then tap Comment" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!ui.draft : id.startsWith("edit:") ? ui.editing === id.slice(5) : true;
     const paint3 = () => {
       const ae = document.activeElement;
@@ -18065,157 +18241,6 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         layer4 = null;
       }
     };
-  }
-
-  // src/address.ts
-  function filePathOf(href) {
-    const m = /^file:\/\/(\/[^?#]*)(.*)$/i.exec(href.trim());
-    if (!m) return null;
-    try {
-      return decodeURI(m[1]) + m[2];
-    } catch {
-      return m[1] + m[2];
-    }
-  }
-  function fileHrefOf(path) {
-    const at2 = path.indexOf("#");
-    const base5 = at2 < 0 ? path : path.slice(0, at2);
-    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at2 < 0 ? "" : path.slice(at2));
-  }
-  function pathOnPhoneBase(href, phoneBase) {
-    if (!phoneBase || !href.startsWith(phoneBase.replace(/\/$/, "") + "/")) return null;
-    try {
-      return decodeURI(href.slice(phoneBase.replace(/\/$/, "").length));
-    } catch {
-      return null;
-    }
-  }
-  function routeLink(href, ctx2) {
-    if (ctx2.onPhone) {
-      const p2 = filePathOf(href);
-      if (p2 === null) return { to: null };
-      const at2 = p2.indexOf("#");
-      return { to: ctx2.origin + (at2 < 0 ? p2 : p2.slice(0, at2)).split("/").map(encodeURIComponent).join("/") + (at2 < 0 ? "" : p2.slice(at2)) };
-    }
-    const p = pathOnPhoneBase(href, ctx2.phoneBase);
-    return p === null ? { to: null } : { to: fileHrefOf(p) };
-  }
-  function copyTarget(path, ctx2) {
-    if (ctx2.phoneLink) return { text: ctx2.phoneLink, say: ctx2.onPhone ? "Link copied" : "Link copied. It opens on this Mac and on your phone." };
-    return { text: "file://" + encodeURI(path).replace(/[?#]/g, encodeURIComponent), say: "Link copied. Phone access is off, so it opens only on this Mac. Turn it on in Settings, Data." };
-  }
-
-  // src/phone.ts
-  var URL_KEY = "bfb-phone-url";
-  var ON_KEY = "bfb-phone-on";
-  var phoneIsOn = () => kvGet(ON_KEY) === "1";
-  var onPhone = () => /^https?:$/.test(location.protocol);
-  function phoneLink(path) {
-    const base5 = onPhone() ? location.origin : phoneIsOn() ? kvGet(URL_KEY) || "" : "";
-    return base5 ? base5 + path.split("/").map(encodeURIComponent).join("/") : "";
-  }
-  async function copyLink(path, toast) {
-    const { text: text2, say: say2 } = copyTarget(path, { onPhone: onPhone(), phoneLink: phoneLink(path) });
-    toast(await copyToClipboard(text2) ? say2 : "Copy failed");
-  }
-  function initAddressRouting() {
-    document.addEventListener("click", (e) => {
-      if (e.defaultPrevented || e.button !== 0) return;
-      const a = e.target.closest("a[href]");
-      const href = a?.getAttribute("href") ?? "";
-      if (!a || !/^(file|https?):\/\//i.test(href)) return;
-      const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? "" : phoneIsOn() ? kvGet(URL_KEY) || "" : "" });
-      if (!r.to || r.to === href) return;
-      e.preventDefault();
-      if (a.target === "_blank" || e.metaKey || e.ctrlKey) openSite(r.to);
-      else go(r.to, "here", { exact: true });
-    }, true);
-  }
-  var copyPhoneLink = copyLink;
-  var phoneNeeds = (k) => k.startsWith("bfb-") && !/^bfb-(strip-v2:|lights|marks)/.test(k) && k !== "bfb-kv-migrated";
-  var seedT = 0;
-  function pushSeed() {
-    if (onPhone() || !phoneIsOn()) return;
-    clearTimeout(seedT);
-    seedT = window.setTimeout(() => {
-      if (!phoneIsOn()) return;
-      void chrome.storage.local.get(null).then((all2) => {
-        if (!phoneIsOn()) return void 0;
-        const kv = {};
-        for (const [k, v] of Object.entries(all2)) if (phoneNeeds(k)) kv[k] = v;
-        for (const k of kvKeys()) {
-          const v = kvGet(k);
-          if (v != null && phoneNeeds(k)) kv[k] = v;
-        }
-        return notes.phoneSeed(kv);
-      }).catch(() => {
-      });
-    }, 1500);
-  }
-  function initPhoneSeed() {
-    if (onPhone()) return;
-    pushSeed();
-    onKvChange(pushSeed);
-  }
-  function initPhoneButtons(currentPath, toast) {
-    document.addEventListener("click", (e) => {
-      const t = e.target;
-      if (t.closest("#fe-phone-btn")) {
-        e.preventDefault();
-        void copyPhoneLink(currentPath, toast);
-        return;
-      }
-      const row4 = t.closest(".fe-phone-row-btn");
-      if (row4?.dataset.path) {
-        e.preventDefault();
-        e.stopPropagation();
-        void copyPhoneLink(row4.dataset.path.split("#")[0], toast);
-      }
-    }, true);
-  }
-  function initPhoneSettings(toast) {
-    const sw2 = document.getElementById("fe-st-phone");
-    const out = document.getElementById("fe-st-phone-url");
-    const hint = document.getElementById("fe-st-phone-hint");
-    const copy = document.getElementById("fe-st-phone-copy");
-    if (!sw2 || !out || !hint) return () => {
-    };
-    if (onPhone()) {
-      sw2.closest(".fe-set-group")?.setAttribute("hidden", "");
-      return () => {
-      };
-    }
-    const show = (s, err) => {
-      sw2.disabled = false;
-      sw2.checked = !!s?.on;
-      kvSet(ON_KEY, s?.on ? "1" : "0");
-      if (s?.url) kvSet(URL_KEY, s.url);
-      out.innerHTML = s?.on && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="Open bfb as the phone sees it">${esc(s.url.replace(/^https?:\/\//, ""))}</a>` : "<span>Off</span>";
-      if (copy) copy.disabled = !(s?.on && s.url);
-      out.closest(".fe-set")?.toggleAttribute("hidden", !(s?.on && s.url));
-      hint.textContent = err ? errorText(err, "Phone access") : s?.why ? s.why : s?.on ? "Open the link on any device signed in to your tailnet. Nobody else can reach it." : s?.server && !s.served ? "The server is running but not on the tailnet yet; switch on again." : "";
-      if (s?.on) pushSeed();
-    };
-    const refresh = () => {
-      void notes.phone("status").then((s) => show(s), (e) => show(null, e));
-    };
-    sw2.addEventListener("change", () => {
-      const want2 = sw2.checked;
-      sw2.disabled = true;
-      hint.textContent = want2 ? "Starting the phone server\u2026" : "Turning it off\u2026";
-      void notes.phone(want2 ? "on" : "off").then((s) => {
-        show(s);
-        toast(s.on ? "bfb is on your tailnet" : "Phone access is off");
-      }, (e) => {
-        show(null, e);
-        toast(errorText(e, "Phone access"));
-      });
-    });
-    copy?.addEventListener("click", () => {
-      const u = kvGet(URL_KEY);
-      if (u) void copyToClipboard(u).then((ok) => toast(ok ? "Link copied" : "Copy failed"));
-    });
-    return refresh;
   }
 
   // src/editor.ts
@@ -31423,6 +31448,7 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 
 
 .fe-set-group{display:flex;flex-direction:column;gap:var(--sp-4)}
+.fe-set-group[hidden]{display:none}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3);gap:var(--sp-3)}
 .fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
@@ -31544,7 +31570,7 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
   // src/css/decision-pages.ts
   var DECISION_PAGES_CSS = `/* A decision page takes the listing's place; Files brings the listing back. While the
    config is read, the listing stays out of sight so it never flashes first. */
-#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9)}
+#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9) 25vh}
 #fe-dp[hidden]{display:none}
 /* One column of cards; from 720 wide a rail of every item sits beside it and stays in view, wider from 1100. */
 .fe-dp-layout{max-width:920px;margin:0 auto}
@@ -32086,6 +32112,14 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
   /* The icons share the width equally, so a ninth tab still fits a narrow sidebar. */
   .fe-dlg-tab{flex:1 1 0;min-width:0;padding:var(--sp-2) 0;justify-content:center}
   .fe-dlg-tab b,.fe-dlg-tab i{display:none}
+  /* A command's own line goes under its name, so the row keeps all its parts in sight. */
+  .fe-set-c :is(.fe-ow-head,.fe-ow-row){grid-template-columns:34px minmax(0,1fr) 58px 50px 28px;column-gap:var(--sp-3)}
+  .fe-set-c .fe-ow-head span:nth-child(3){display:none}
+  .fe-set-c .fe-ow-row>.fe-ow-cmd{grid-column:2 / -1;grid-row:2}
+  .fe-set-c .fe-ow-row>.fe-ow-st{grid-row:3}
+  .fe-set-c #fe-st-defview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fe-dlg-pane .fe-keys-bar{flex-wrap:wrap}
+  .fe-dlg-pane .fe-keys-bar>input{flex:1 0 100%}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
@@ -33398,9 +33432,7 @@ th.sorted{color:var(--tx)}
     }
     function fallbackCopy(path) {
       const cmd = getTermCmd(path);
-      navigator.clipboard.writeText(cmd).catch(() => {
-      });
-      toast(`Copied: ${cmd}`);
+      void copyToClipboard(cmd).then((ok) => toast(ok ? `Copied: ${cmd}` : "Copy failed"));
     }
     app2.openInTerminal = (path) => {
       const term = settings.terminalApp || "ghostty";
@@ -33409,6 +33441,8 @@ th.sorted{color:var(--tx)}
           { type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "open_terminal", path, app: term } },
           (res) => {
             if (chrome.runtime.lastError || !res?.ok) fallbackCopy(path);
+            else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
+            else if (onPhone()) toast("Opened on the Mac");
           }
         );
         return;
@@ -41121,10 +41155,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
 
   // src/listing-menu.ts
-  var manyMenuHtml = (n) => [
+  var manyMenuHtml = (n, trash) => [
     `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${n} paths</span>${keyCap("copy-paths", "fe-ctx-key", "span")}</div>`,
     `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${n} names</span></div>`,
-    `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap("list-trash", "fe-ctx-key", "span")}</div>`
+    trash ? `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap("list-trash", "fe-ctx-key", "span")}</div>` : ""
   ].join("");
   function listingMenu(app2, listing, o) {
     const { fe, toast, rawPath } = app2, { ls, sel } = listing;
@@ -41168,7 +41202,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (!multi) sel.setSel(idx);
       about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
       const inTreeView = fe.dataset.view === "tree" && !multi;
-      ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? manyMenuHtml(ls.selSet.size) : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
+      ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? manyMenuHtml(ls.selSet.size, about.some(canTrash)) : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
       ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
       if (byKey) ctxMenu.querySelector(".fe-ctx-item")?.classList.add("kb");
     }
@@ -43282,7 +43316,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
-        ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`],
+        `<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`,
         `<div class="fe-ctx-sep"></div>`,
         `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to Trash</span>${keyCap("side-remove", "fe-ctx-key", "span")}</div>`
       ].join("");
@@ -46097,7 +46131,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
     const cloud = el("fe-ask-cloud"), cloudTo = cloud.querySelector(".fe-ask-cloud-to");
     const chipDot = box3.querySelector(".fe-ask-model .dot");
     recheck.addEventListener("click", () => void checkModel());
-    let checked = false, answered = false, localReady = false, cold = false;
+    let checked2 = false, answered = false, localReady = false, cold = false;
     let chosen = app2.settings.aiModel ?? "";
     const model = () => pick.value || chosen;
     const isCloud = () => isRemote(model());
@@ -46123,10 +46157,10 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       cloud.hidden = !isCloud();
       cloudTo.textContent = model().startsWith("gpt:") ? "OpenAI" : "Google";
       cloud.title = `Sends ${now2.isFolder() ? "the listing" : now2.about?.image ? "the image" : "the text"}${now2.attached.length ? " and attached files" : ""} to ${cloudTo.textContent}`;
-      statusRow.hidden = !checked || localReady || isCloud();
+      statusRow.hidden = !checked2 || localReady || isCloud();
     };
     async function checkModel() {
-      checked = true;
+      checked2 = true;
       state2.textContent = "Checking the local model\u2026";
       recheck.hidden = true;
       const [a, models] = await Promise.all([llmAvailability(), llmModels()]);
@@ -46156,7 +46190,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       syncUsable();
     });
     onAiChange(() => {
-      if (checked) void checkModel();
+      if (checked2) void checkModel();
     });
     const showStop = (on) => {
       go2.classList.toggle("stop", on);
@@ -46181,7 +46215,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       paintGo,
       /** Look for the model, once. */
       first() {
-        if (!checked) void checkModel();
+        if (!checked2) void checkModel();
       },
       /** Look again, after a question failed. */
       recheck: () => void checkModel(),
@@ -48178,6 +48212,8 @@ ${rows2.join("\n")}`, name: name2 };
 .ds-sw i{border-radius:var(--r-sm);border:1px solid var(--bd)}
 .ds-sw span{font:500 var(--type-micro) var(--mono)}
 .ds-sw small{font:var(--type-micro) var(--mono);color:var(--dm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Where there is no room beside the label, the swatches take the row under it. */
+@container dlg (max-width:480px){.ds-lbl:has(+ .ds-sws){flex-basis:100%}}
 .ds-copy{cursor:copy}
 [data-copied] small,[data-copied] .ds-ico-n{color:var(--tone-ok)}
 .ds-bar{height:var(--sp-5);background:var(--ac);border-radius:var(--r-xs)}
@@ -52441,7 +52477,7 @@ ${s}` : s || null;
     if (!homeMode) void mountFolderView(app2);
     initGallery(app2, listing);
     initSettingsUi(app2, listing);
-    initPhoneSeed();
+    initPhoneSeed(() => ({ "bfb-launch-v1": ownCommands(app2.settings).map((c) => ({ cmd: c.cmd, terminal: c.terminal })) }));
     initFeedback(app2);
     initVoice(app2);
     initPeek({ notify: app2.toast, openTab: (p) => app2.strip.go(p), makeRoom: () => {

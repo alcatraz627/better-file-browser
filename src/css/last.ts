@@ -42,6 +42,14 @@ export const LAST_CSS = `/* Parts that start hidden and are shown by clearing th
   /* The icons share the width equally, so a ninth tab still fits a narrow sidebar. */
   .fe-dlg-tab{flex:1 1 0;min-width:0;padding:var(--sp-2) 0;justify-content:center}
   .fe-dlg-tab b,.fe-dlg-tab i{display:none}
+  /* A command's own line goes under its name, so the row keeps all its parts in sight. */
+  .fe-set-c :is(.fe-ow-head,.fe-ow-row){grid-template-columns:34px minmax(0,1fr) 58px 50px 28px;column-gap:var(--sp-3)}
+  .fe-set-c .fe-ow-head span:nth-child(3){display:none}
+  .fe-set-c .fe-ow-row>.fe-ow-cmd{grid-column:2 / -1;grid-row:2}
+  .fe-set-c .fe-ow-row>.fe-ow-st{grid-row:3}
+  .fe-set-c #fe-st-defview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fe-dlg-pane .fe-keys-bar{flex-wrap:wrap}
+  .fe-dlg-pane .fe-keys-bar>input{flex:1 0 100%}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}

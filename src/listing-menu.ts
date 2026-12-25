@@ -19,10 +19,10 @@ import type { Entry } from './types';
 import { copyToClipboard, esc, fileHref, fullPath } from './utils';
 
 /** The menu for several rows picked at once. */
-const manyMenuHtml = (n: number) => [
+const manyMenuHtml = (n: number, trash: boolean) => [
   `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${n} paths</span>${keyCap('copy-paths', 'fe-ctx-key', 'span')}</div>`,
   `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${n} names</span></div>`,
-  `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap('list-trash', 'fe-ctx-key', 'span')}</div>`,
+  trash ? `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap('list-trash', 'fe-ctx-key', 'span')}</div>` : '',
 ].join('');
 
 export interface ListingMenuHost {
@@ -83,7 +83,7 @@ export function listingMenu(app: App, listing: Listing, o: ListingMenuHost) {
     about = multi ? [...ls.selSet].sort((a, b) => a - b).map(i => ls.visible[i]) : [en];
     const inTreeView = fe.dataset.view === 'tree' && !multi;
     ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : '') + (multi
-      ? manyMenuHtml(ls.selSet.size)
+      ? manyMenuHtml(ls.selSet.size, about.some(canTrash))
       : fileMenuHtml(app.settings, id => menuRow(id, en)));
     ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point, origin, role: 'menu', group: 'menu' });
     if (byKey) ctxMenu.querySelector('.fe-ctx-item')?.classList.add('kb');

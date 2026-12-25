@@ -397,8 +397,12 @@ export function renderMarkdown(src: string, baseUrl = '', inner = false, nested 
     if (/^\s*<[a-zA-Z!/]/.test(line)) {
       flush();
       const buf: string[] = [];
-      while (i < lines.length && !/^\s*$/.test(lines[i])) buf.push(lines[i++]);
-      out.push(`<div class="fe-md-html">${sanitizeHtml(buf.join('\n'), baseUrl)}</div>`);
+      // A comment ends where it is closed, blank lines or not, so a heading on the next line is still a heading.
+      const closed = /^\s*<!--/.test(line) ? lines.findIndex((l, k) => k >= i && (k > i ? l : l.slice(l.indexOf('<!--') + 4)).includes('-->')) : -1;
+      if (closed >= 0) while (i <= closed) buf.push(lines[i++]);
+      else while (i < lines.length && !/^\s*$/.test(lines[i])) buf.push(lines[i++]);
+      const safe = sanitizeHtml(buf.join('\n'), baseUrl);
+      if (safe.trim()) out.push(`<div class="fe-md-html">${safe}</div>`);
       mark(from, outAt);
       continue;
     }

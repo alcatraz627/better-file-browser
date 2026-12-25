@@ -17,13 +17,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const fixture = makeFixture(), notesDir = makeNotesDir();
 const tmp = mkdtempSync(join(tmpdir(), 'bfb-phone-'));
-const seed = join(tmp, 'seed.json'), sent = join(tmp, 'sent.txt'), ipc = join(tmp, 'claude-ipc');
-writeFileSync(seed, JSON.stringify({ kv: { 'bfb-settings-v1': JSON.stringify({ editableFolders: [fixture], notesRoot: notesDir }), 'bfb-saved-v1': JSON.stringify([{ path: fixture + '/nested/', label: 'Saved on the Mac' }]) } }));
+const seed = join(tmp, 'seed.json'), launched = join(tmp, 'launched.jsonl'), launcher = join(tmp, 'launcher.py'), scale = join(tmp, 'tailscale'), sent = join(tmp, 'sent.txt'), ipc = join(tmp, 'claude-ipc');
+writeFileSync(seed, JSON.stringify({ kv: { 'bfb-launch-v1': [{ cmd: 'bash', terminal: true }, { cmd: 'code --add', terminal: false }], 'bfb-settings-v1': JSON.stringify({ editableFolders: [fixture], notesRoot: notesDir }), 'bfb-saved-v1': JSON.stringify([{ path: fixture + '/nested/', label: 'Saved on the Mac' }]) } }));
 // A claude-ipc that lists one live agent and writes down what it is asked to send.
 writeFileSync(ipc, `#!/bin/sh\nif [ "$1" = peers ]; then echo '{"peers":[{"alias":"bfb","status":"live","cwd":"/tmp"}]}'; exit 0; fi\nprintf '%s\\n' "$@" > '${sent}'\n`);
 chmodSync(ipc, 0o755);
+// The launcher writes down what it is asked and opens nothing. Tailscale says every address is the owner's own.
+writeFileSync(launcher, `import json, struct, sys\nn = struct.unpack('<I', sys.stdin.buffer.read(4))[0]\nopen(${JSON.stringify(launched)}, 'ab').write(sys.stdin.buffer.read(n) + b'\\n')\nout = json.dumps({'success': True}).encode()\nsys.stdout.buffer.write(struct.pack('<I', len(out)) + out)\n`);
+writeFileSync(scale, `#!/bin/sh\nif [ "$1" = status ]; then echo '{"Self":{"UserID":1}}'; else echo '{"UserProfile":{"ID":1}}'; fi\n`);
+chmodSync(scale, 0o755);
 
-const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc } });
+const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TAILSCALE_BIN: scale } });
 const port = await new Promise((res, rej) => {
   server.stdout.on('data', d => { const m = /127\.0\.0\.1:(\d+)/.exec(String(d)); if (m) res(m[1]); });
   server.on('exit', c => rej(new Error(`server exited ${c}`)));
@@ -36,6 +40,7 @@ try {
   page.setDefaultTimeout(10_000);
   await page.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': '100.64.0.1' });   // as csync's relay names the phone
   const errors = [];
   page.on('pageerror', e => errors.push(String(e).slice(0, 200)));
 
@@ -86,6 +91,56 @@ try {
   await copyRow.asElement()?.tap(); await sleep(300);
   const copied = await page.evaluate(() => window.copied);
   check(copied === `${fixture}/readme.md`, `Copy path copies with no clipboard given to the page: ${copied}`);
+  const crumb = await page.evaluate(() => { const c = document.querySelector('#fe-bc .cur'), r = c.getBoundingClientRect(); return { name: c.textContent, wide: Math.round(r.width), up: [...document.querySelectorAll('#fe-bc .fe-cg')].filter(g => g.checkVisibility()).length }; });
+  check(crumb.wide >= 60 && crumb.up === 1, `the top bar gives its room to this folder's name: ${JSON.stringify(crumb)}`);
+  // The Mac's own actions work from here: this page's path, and a row in an app, a terminal or one of the person's commands.
+  const opened = () => existsSync(launched) ? readFileSync(launched, 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [];
+  const toast = () => page.$eval('#fe-toast', t => t.textContent);
+  const until = async fn => { for (let i = 0; i < 40 && !(await fn()); i++) await sleep(100); };
+  await page.tap('#fe-open-with'); await sleep(400);
+  await page.screenshot({ path: join(SHOTS, 'phone-open-with.png') });
+  await page.tap('.fe-ctx [data-act="cp"]'); await sleep(200);
+  check(await page.evaluate(() => window.copied) === `${fixture}/`, `the top bar copies this folder's path on the Mac: ${await page.evaluate(() => window.copied)}`);
+  for (const [name, want] of [['Open in Zed', { action: 'open_with', target: 'zed' }], ['Open in Finder', { action: 'open_with', target: 'finder' }], ['Open in terminal', { action: 'open_terminal' }], ['Run with bash', { action: 'run_with', cmd: 'bash' }], ['Add to VS Code', { action: 'run_with', cmd: 'code --add' }]]) {
+    const before = opened().length;
+    await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(400);
+    const row = await page.evaluateHandle(n => [...document.querySelectorAll('#fe-ctx .fe-ctx-item')].find(r => r.textContent.trim() === n && r.checkVisibility()), name);
+    await row.asElement()?.tap();
+    await until(() => opened().length > before);
+    const got = opened()[before];
+    await until(async () => /Opened on the Mac/.test(await toast()));
+    check(!!got && Object.entries(want).every(([k, v]) => got[k] === v) && got.path.startsWith(fixture) && /Opened on the Mac/.test(await toast()), `${name} reaches the Mac and says so: ${JSON.stringify(got)}`);
+  }
+
+  // Feedback is filed from here, into the Mac's own doc.
+  const doc = join(notesDir, 'feedback.md');
+  await page.tap('#fe-bug-btn');
+  await page.waitForSelector('.fe-bug textarea');
+  await page.type('.fe-bug textarea', 'Filed from the phone');
+  await sleep(300);
+  await page.screenshot({ path: join(SHOTS, 'phone-feedback.png') });
+  await page.tap('.fe-bug [data-a="file"]');
+  await until(() => existsSync(doc) && readFileSync(doc, 'utf8').includes('Filed from the phone'));
+  check(existsSync(doc) && readFileSync(doc, 'utf8').includes('- Filed from the phone'), 'the bug button files into the feedback doc on the Mac');
+
+  // The preview and Settings take the screen, each with its Close in reach.
+  const box = sel => page.$eval(sel, b => { const r = b.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) }; });
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(400);
+  await page.tap('#fe-ctx [data-act="pv"]'); await sleep(600);
+  const shut = await box('#fe-ql-close'), look = await box('#fe-ql-dialog');
+  check(shut.right <= 388 && shut.top < 60 && look.left <= 6 && look.right >= 384, `the preview fills the phone with Close at its top right: ${JSON.stringify({ shut, look })}`);
+  await page.screenshot({ path: join(SHOTS, 'phone-preview.png') });
+  await page.tap('#fe-ql-close'); await sleep(400);
+  await page.tap('#fe-settings-btn'); await sleep(600);
+  const set = await box('#fe-settings-modal .fe-dlg-box');
+  const own = await page.$eval('#fe-st-phone', s => s.checkVisibility());
+  check(set.left <= 6 && set.right >= 384 && !own, `Settings fills the phone, without the switch for phone access: ${JSON.stringify({ set, own })}`);
+  await page.tap('#fe-settings-modal .fe-dlg-close'); await sleep(400);
+  await page.tap('#fe-help-btn'); await sleep(600);
+  const keyRow = await page.$eval('#fe-help-modal .fe-km-ud', e => Math.round(e.getBoundingClientRect().height));
+  check(keyRow > 0 && keyRow <= 40, `the keyboard picture in Help keeps its rows one key tall: ${keyRow}px`);
+  await page.tap('#fe-help-modal .fe-dlg-close'); await sleep(400);
+
   // The inbox switch moves between its two lists.
   await page.tap('#fe-rail-decisions'); await sleep(400);
   await page.tap('#bfb-inbox-switch [data-v="comments"]'); await sleep(400);

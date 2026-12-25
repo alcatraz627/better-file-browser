@@ -16,6 +16,7 @@ const WORDS: Record<string, string> = {
   notes_conflict:   'The file changed on disk since it was opened. Reload it, then try again.',
   notes_bad_reply:  'The notes host and this page are different versions. Reload the extension and this page.',
   'no_captures':    'Open this page in bfb to add to it.',
+  'phone_refused':  'Only your own devices can do this. This one is not signed in to Tailscale as you.',
   'phone_folder':   'Allow this folder on the Mac first: Settings, Editing.',
   'read-failed':    'The file could not be read.',
   'write-failed':   'The change could not be saved.',

@@ -9,7 +9,7 @@ import type { NoteActs } from './note-acts';
 import { noteName, notePath, type NotesShared } from './note-rows';
 import { notes, noteTitle, splitNote, type NotesError } from './notes';
 import { runOpenWith } from './open-with';
-import { copyLink, onPhone } from './phone';
+import { copyLink } from './phone';
 import { copyToClipboard } from './utils';
 
 /** Returns what opens the menu for a row, at a point. */
@@ -36,7 +36,7 @@ export function noteMenu(o: NotesShared, acts: NoteActs, go: (path: string) => v
       `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
       `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
       `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
-      ...(onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`]),
+      `<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`,
       `<div class="fe-ctx-sep"></div>`,
       `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to Trash</span>${keyCap('side-remove', 'fe-ctx-key', 'span')}</div>`,
     ].join('');

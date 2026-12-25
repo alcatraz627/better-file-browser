@@ -2702,6 +2702,7 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 
 
 .fe-set-group{display:flex;flex-direction:column;gap:var(--sp-4)}
+.fe-set-group[hidden]{display:none}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3);gap:var(--sp-3)}
 .fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
@@ -2823,7 +2824,7 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
   // src/css/decision-pages.ts
   var DECISION_PAGES_CSS = `/* A decision page takes the listing's place; Files brings the listing back. While the
    config is read, the listing stays out of sight so it never flashes first. */
-#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9)}
+#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9) 25vh}
 #fe-dp[hidden]{display:none}
 /* One column of cards; from 720 wide a rail of every item sits beside it and stays in view, wider from 1100. */
 .fe-dp-layout{max-width:920px;margin:0 auto}
@@ -3365,6 +3366,14 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
   /* The icons share the width equally, so a ninth tab still fits a narrow sidebar. */
   .fe-dlg-tab{flex:1 1 0;min-width:0;padding:var(--sp-2) 0;justify-content:center}
   .fe-dlg-tab b,.fe-dlg-tab i{display:none}
+  /* A command's own line goes under its name, so the row keeps all its parts in sight. */
+  .fe-set-c :is(.fe-ow-head,.fe-ow-row){grid-template-columns:34px minmax(0,1fr) 58px 50px 28px;column-gap:var(--sp-3)}
+  .fe-set-c .fe-ow-head span:nth-child(3){display:none}
+  .fe-set-c .fe-ow-row>.fe-ow-cmd{grid-column:2 / -1;grid-row:2}
+  .fe-set-c .fe-ow-row>.fe-ow-st{grid-row:3}
+  .fe-set-c #fe-st-defview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fe-dlg-pane .fe-keys-bar{flex-wrap:wrap}
+  .fe-dlg-pane .fe-keys-bar>input{flex:1 0 100%}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
@@ -6045,6 +6054,8 @@ th.sorted{color:var(--tx)}
 .ds-sw i{border-radius:var(--r-sm);border:1px solid var(--bd)}
 .ds-sw span{font:500 var(--type-micro) var(--mono)}
 .ds-sw small{font:var(--type-micro) var(--mono);color:var(--dm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Where there is no room beside the label, the swatches take the row under it. */
+@container dlg (max-width:480px){.ds-lbl:has(+ .ds-sws){flex-basis:100%}}
 .ds-copy{cursor:copy}
 [data-copied] small,[data-copied] .ds-ico-n{color:var(--tone-ok)}
 .ds-bar{height:var(--sp-5);background:var(--ac);border-radius:var(--r-xs)}

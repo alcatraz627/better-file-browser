@@ -3,21 +3,23 @@
 // copy of the Mac's settings the phone starts from. The phone build itself is
 // web.ts; its server is native/web_server.py.
 import { notes, type PhoneState } from './notes';
-import { kvGet, kvSet, kvKeys, onKvChange } from './kv';
+import { kvGet, kvKeys, onKvChange } from './kv';
 import { copyToClipboard, esc } from './utils';
 import { errorText } from './errors';
 import { routeLink, copyTarget } from './address';
 import { go, openSite } from './nav';
+import { flagPref, numberPref, textPref } from './storage';
 
 const URL_KEY = 'bfb-phone-url';
 const ON_KEY = 'bfb-phone-on';
-const phoneIsOn = () => kvGet(ON_KEY) === '1';
+const phoneOn = flagPref(ON_KEY, false), phoneUrl = textPref(URL_KEY);
+const phoneIsOn = () => phoneOn.get();
 /** Whether this page is the phone build rather than the extension. */
 export const onPhone = (): boolean => /^https?:$/.test(location.protocol);
 
 /** A file's or folder's address on the phone, or '' while phone access is off. */
 export function phoneLink(path: string): string {
-  const base = onPhone() ? location.origin : (phoneIsOn() ? kvGet(URL_KEY) || '' : '');
+  const base = onPhone() ? location.origin : (phoneIsOn() ? phoneUrl.get() : '');
   return base ? base + path.split('/').map(encodeURIComponent).join('/') : '';
 }
 
@@ -34,7 +36,7 @@ export function initAddressRouting(): void {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
     const href = a?.getAttribute('href') ?? '';
     if (!a || !/^(file|https?):\/\//i.test(href)) return;
-    const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? '' : (phoneIsOn() ? kvGet(URL_KEY) || '' : '') });
+    const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? '' : (phoneIsOn() ? phoneUrl.get() : '') });
     if (!r.to || r.to === href) return;
     e.preventDefault();
     if (a.target === '\x5fblank' || e.metaKey || e.ctrlKey) openSite(r.to); else go(r.to, 'here', { exact: true });
@@ -51,6 +53,8 @@ export const copyPhoneLink = copyLink;
 // tab strips, and dark mode and marks for web pages, which a phone has no use for, stay behind.
 export const phoneNeeds = (k: string): boolean => k.startsWith('bfb-') && !/^bfb-(strip-v2:|lights|marks)/.test(k) && k !== 'bfb-kv-migrated';
 let seedT = 0;
+/** What the Mac adds for the phone server beside its stored values, such as the person's own commands. */
+let extras: () => Record<string, unknown> = () => ({});
 export function pushSeed(): void {
   if (onPhone() || !phoneIsOn()) return;
   clearTimeout(seedT);
@@ -61,13 +65,29 @@ export function pushSeed(): void {
       const kv: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(all)) if (phoneNeeds(k)) kv[k] = v;
       for (const k of kvKeys()) { const v = kvGet(k); if (v != null && phoneNeeds(k)) kv[k] = v; }
-      return notes.phoneSeed(kv);
+      return notes.phoneSeed({ ...kv, ...extras() });
     }).catch(() => { /* the host is missing: the phone keeps its last copy */ });
   }, 1500);
 }
-export function initPhoneSeed(): void {
-  if (onPhone()) return;
+// The switch's own memory can be wrong: the server starts with the Mac, and a check made while Tailscale was
+// still starting reads as off. The server itself is asked now and then, since without the Mac's settings
+// the phone has no notes folder and may write nowhere.
+const checked = numberPref('bfb-phone-checked-v1', 0);
+const RECHECK_MS = 10 * 60_000;
+export async function recheckPhone(): Promise<void> {
+  if (phoneIsOn() || Date.now() - checked.get() < RECHECK_MS) return;
+  checked.set(Date.now());
+  const s = await notes.phone('status').catch(() => null);
+  if (!s?.server) return;
+  if (s.url) phoneUrl.set(s.url);
+  phoneOn.set(true);
   pushSeed();
+}
+export function initPhoneSeed(more: () => Record<string, unknown> = () => ({})): void {
+  if (onPhone()) return;
+  extras = more;
+  pushSeed();
+  setTimeout(() => void recheckPhone(), 3000);
   onKvChange(pushSeed);
 }
 
@@ -95,9 +115,10 @@ export function initPhoneSettings(toast: (m: string) => void): () => void {
   }
   const show = (s: PhoneState | null, err?: unknown) => {
     sw.disabled = false;
-    sw.checked = !!s?.on;
-    kvSet(ON_KEY, s?.on ? '1' : '0');
-    if (s?.url) kvSet(URL_KEY, s.url);
+    sw.checked = s ? s.on : phoneIsOn();
+    // A check that failed says nothing, and a server that is up still wants the settings while Tailscale is starting.
+    if (s) phoneOn.set(s.on || s.server);
+    if (s?.url) phoneUrl.set(s.url);
     out.innerHTML = s?.on && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="Open bfb as the phone sees it">${esc(s.url.replace(/^https?:\/\//, ''))}</a>` : '<span>Off</span>';
     if (copy) copy.disabled = !(s?.on && s.url);
     (out.closest('.fe-set') as HTMLElement | null)?.toggleAttribute('hidden', !(s?.on && s.url));
@@ -106,7 +127,7 @@ export function initPhoneSettings(toast: (m: string) => void): () => void {
       : s?.on ? 'Open the link on any device signed in to your tailnet. Nobody else can reach it.'
       : s?.server && !s.served ? 'The server is running but not on the tailnet yet; switch on again.'
       : '';
-    if (s?.on) pushSeed();
+    if (s?.on || s?.server) pushSeed();
   };
   const refresh = () => { void notes.phone('status').then(s => show(s), e => show(null, e)); };
   sw.addEventListener('change', () => {
@@ -115,6 +136,6 @@ export function initPhoneSettings(toast: (m: string) => void): () => void {
     hint.textContent = want ? 'Starting the phone server…' : 'Turning it off…';
     void notes.phone(want ? 'on' : 'off').then(s => { show(s); toast(s.on ? 'bfb is on your tailnet' : 'Phone access is off'); }, e => { show(null, e); toast(errorText(e, 'Phone access')); });
   });
-  copy?.addEventListener('click', () => { const u = kvGet(URL_KEY); if (u) void copyToClipboard(u).then(ok => toast(ok ? 'Link copied' : 'Copy failed')); });
+  copy?.addEventListener('click', () => { const u = phoneUrl.get(); if (u) void copyToClipboard(u).then(ok => toast(ok ? 'Link copied' : 'Copy failed')); });
   return refresh;
 }

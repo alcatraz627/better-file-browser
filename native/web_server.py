@@ -18,7 +18,8 @@ page this server served (Origin matches Host, or is one of this server's own
 DNS rebinding.
 A document from the disk is served with an origin of its own, so it is no such page.
 The notes host is asked only what protocol.json lists, and writes only in folders
-the Mac allows.
+the Mac allows. What acts on the Mac itself (its apps, the person's own commands, a kept
+file) is only for devices signed in as the Mac's owner (own_device.py).
 
 Routes:
   GET  /<any absolute path>   the folder listing, the file page, or the raw file
@@ -44,6 +45,7 @@ import urllib.parse
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import own_device
 from ask_jobs import ASK
 from phone_places import PORT, SEED, folder_path
 
@@ -53,7 +55,13 @@ ROOT = os.path.dirname(HERE)
 ASSETS = {'web.js': 'assets/web/web.js', 'vendor-mermaid.js': 'vendor-mermaid.js', 'search-worker.js': 'search-worker.js'}
 ASSET_DIRS = ('assets/app-icons/',)
 # Native hosts the phone may reach.
-HOSTS = {'com.better_file_browser.notes': os.path.join(HERE, 'notes_host.py')}
+LAUNCHER = 'com.better_file_browser.ghostty'
+HOSTS = {'com.better_file_browser.notes': os.path.join(HERE, 'notes_host.py'),
+         LAUNCHER: os.environ.get('BFB_LAUNCHER') or os.path.join(HERE, 'ghostty_launcher.py')}
+# What the launcher may be asked for: open an app or a terminal, run one of the person's own commands
+# or look its program up for Settings, start a session.
+LAUNCHES = {'open_with', 'open_terminal', 'open_file', 'run_with', 'check_cmd', 'resume', 'answer'}
+NOT_YOURS = 'Only your own devices can do this. This one is not signed in to Tailscale as you.'
 HOST_OK = re.compile(r'^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(:\d+)?$', re.I)
 TEXT_LIMIT = 20 * 1024 * 1024
 # Chrome renders these itself; a phone gets the same.
@@ -68,6 +76,28 @@ with open(os.path.join(HERE, 'protocol.json'), encoding='utf-8') as _fh:
     PROTOCOL = json.load(_fh)
 
 
+def mac_commands():
+    """The person's own "Open with" commands, as the Mac last sent them: {(command, in a terminal)}."""
+    try:
+        with open(SEED, encoding='utf-8') as f:
+            return {(c['cmd'], bool(c['terminal'])) for c in json.load(f)['kv']['bfb-launch-v1']}
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def launch_refusal(payload, own):
+    """Why the launcher may not be asked this from here, or None when it may. `own` answers whether the device is the person's."""
+    action = payload.get('action')
+    if action not in LAUNCHES:
+        return {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
+    why = ''
+    if not own():
+        why = NOT_YOURS
+    elif action == 'run_with' and (payload.get('cmd'), bool(payload.get('terminal'))) not in mac_commands():
+        why = 'That command is not in Settings on the Mac.'
+    return {'ok': True, 'response': {'success': False, 'code': 'phone_refused', 'error': why}} if why else None
+
+
 def mac_folders():
     """The folders and single files the Mac allows bfb to write: its notes folder and the list in Settings, Editing."""
     try:
@@ -80,12 +110,14 @@ def mac_folders():
     return [os.path.realpath(f) for f in map(folder_path, said) if f]
 
 
-def refusal(payload):
+def refusal(payload, own):
     """Why the phone may not ask this of the notes host: an answer to send back, or None when it may."""
     op = payload.get('op')
     spec = PROTOCOL.get(op) if isinstance(op, str) else None
     if not spec or spec.get('desk'):
         return {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
+    if spec.get('own') and not own():
+        return {'ok': True, 'response': {'t': 'error', 'code': 'phone_refused', 'message': NOT_YOURS}}
     if spec.get('writes'):
         root = folder_path(payload.get('root'))
         root = os.path.realpath(root) if root else ''
@@ -294,10 +326,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/_bfb/llm':
             return self.ask(body if isinstance(body, dict) else {})
         script = HOSTS.get(body.get('host'))
-        payload = body.get('payload') or {}
+        payload = body.get('payload')
+        payload = payload if isinstance(payload, dict) else {}
+        own = lambda: own_device.is_own(own_device.caller(self.client_address[0], self.headers.get('X-Forwarded-For', ''),
+                                                          {a.rpartition(':')[0] for a in OWN_ADDRESSES}))
+        check = launch_refusal if body.get('host') == LAUNCHER else refusal
         if not script:
             reply = {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
-        elif (no := refusal(payload if isinstance(payload, dict) else {})):
+        elif (no := check(payload, own)):
             reply = no
         else:
             try:

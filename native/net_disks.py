@@ -18,10 +18,11 @@ import concurrent.futures
 import json
 import os
 import re
-import shutil
 import socket
 import subprocess
 import urllib.parse
+
+import own_device
 
 PORT = 445
 KNOCK_S = 0.8
@@ -125,7 +126,7 @@ def shares(address):
 def devices():
     """Devices the person could add: their own ones on Tailscale that take file sharing, and what the local network announces."""
     found = {}
-    ts = os.environ.get('BFB_TAILSCALE_BIN') or shutil.which('tailscale') or next((p for p in ('/opt/homebrew/bin/tailscale', '/usr/local/bin/tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale') if os.path.exists(p)), None)
+    ts = own_device.tailscale()
     run = _run([ts, 'status', '--json']) if ts else None
     try:
         net = json.loads(run.stdout) if run and run.returncode == 0 else {}

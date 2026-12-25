@@ -69,6 +69,7 @@ import { jsonPref } from './storage';
 import { folderView } from './folder-views';
 import { setLinkHome } from './markdown';
 import { errorText } from './errors';
+import { ownCommands } from './open-with';
 import { initPhoneSeed, initPhoneButtons, initAddressRouting } from './phone';
 
 // Tab sets from Chrome tabs closed in the last day, as rows under Recent. A
@@ -354,7 +355,7 @@ loadKv().catch(() => {}).then(function () {
   if (!homeMode) void mountFolderView(app);
   initGallery(app, listing);
   initSettingsUi(app, listing);
-  initPhoneSeed();
+  initPhoneSeed(() => ({ 'bfb-launch-v1': ownCommands(app.settings).map(c => ({ cmd: c.cmd, terminal: c.terminal })) }));
   initFeedback(app);
   initVoice(app);
   initPeek({ notify: app.toast, openTab: p => app.strip.go(p), makeRoom: () => { if (isPreviewOpen() && !isPreviewDocked()) closePreview(); } });
