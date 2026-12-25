@@ -47,6 +47,9 @@ try {
   const pick = (page, id, code) => page.evaluate((i, c) => document.querySelector(`.fe-dp-card[data-id="${i}"] input[type="radio"][value="${c}"]`).click(), id, code);
   const press = async (page, key) => { await page.evaluate(() => (document.activeElement)?.blur()); await page.keyboard.press(key); };
 
+  // The key for Submit asks before a first answer.
+  const send = async page => { await press(page, 's'); await page.waitForSelector('.fe-yesno [data-a="yes"]', { timeout: 4000 }); await page.click('.fe-yesno [data-a="yes"]'); };
+
   // B8 the panel shows the composed answer and follows every change.
   const one = mk('walk-one');
   let page = await open(one);
@@ -71,6 +74,10 @@ try {
   // C1 Submit sends the panel's string, says the page sent it, and the page turns answered.
   const sentText = await panelText(page);
   await press(page, 's');
+  const asked = await page.waitForSelector('#fe-yesno-n', { timeout: 4000 }).then(n => n.evaluate(x => x.textContent), () => '');
+  await page.keyboard.press('Escape'); await wait(300);
+  check(asked === 'D1 List, D2 Today, 1 note' && !calls().some(c => c.verb === 'submit'), `s asks before a first answer, naming what would go, and Esc sends nothing: ${JSON.stringify(asked)}`);
+  await send(page);
   const answered = await until(page, () => !document.getElementById('fe-dp-sent').hidden, null, 8000);
   const sub = calls().filter(c => c.verb === 'submit' && c.slug === 'walk-one');
   const stored = existsSync(join(one, '.answer.json')) ? JSON.parse(readFileSync(join(one, '.answer.json'), 'utf8')) : null;
@@ -130,7 +137,7 @@ try {
   page = await open(three);
   writeFileSync(join(three, '.answer.json'), JSON.stringify({ answer: 'walk rulings:\nD1a D2b', submitted_at: Math.floor(Date.now() / 1000), via: 'chat' }));
   const before = readFileSync(join(three, '.answer.json'), 'utf8');
-  await press(page, 's');
+  await send(page);
   await until(page, () => /somewhere else/.test(document.getElementById('fe-toast')?.textContent || ''));
   await until(page, () => !document.getElementById('fe-dp-sent').hidden, null, 6000);
   const c8 = await page.evaluate(() => ({ banner: !document.getElementById('fe-dp-sent').hidden, button: document.getElementById('fe-dp-submit').textContent }));
@@ -147,7 +154,7 @@ try {
   await page.type('.fe-dp-card[data-id="D1"] textarea[data-note]', 'list reads faster');
   await until(page, () => document.getElementById('fe-dp-answer-text').textContent.includes('list reads faster'));
   const composed = await panelText(page);
-  await press(page, 's');
+  await send(page);
   await until(page, () => /Not sent/.test(document.getElementById('fe-toast')?.textContent || ''));
   const c9 = await page.evaluate(() => ({ panel: !document.getElementById('fe-dp-answer').hidden, note: document.getElementById('fe-dp-answer-note').textContent, tone: document.getElementById('fe-dp-answer-note').dataset.tone, cause: document.getElementById('fe-dp-answer-note').title, disabled: document.getElementById('fe-dp-submit').disabled }));
   check(/Not sent\. Nothing was written/.test(await toast(page)) && !existsSync(join(four, '.answer.json')) && c9.panel && c9.tone === 'danger' && /server is not answering/.test(c9.note) && /nothing was written/.test(c9.cause) && !c9.disabled,
@@ -155,7 +162,7 @@ try {
   check(await clip(page) === composed && composed === 'walk rulings:\nD1b D2a\nD1 note: list reads faster', `C9 the composed answer is on the clipboard to paste: ${JSON.stringify(await clip(page))}`);
   await shot(page, 'dp-answer-down');
   rmSync(h.dpDown);
-  await press(page, 's');
+  await send(page);
   await until(page, () => !document.getElementById('fe-dp-sent').hidden, null, 8000);
   check(existsSync(join(four, '.answer.json')), 'C9 once the server is back, Submit again sends it');
   await page.close();
@@ -182,7 +189,7 @@ try {
   const five = mk('walk-five');
   writeFileSync(h.dpNotify, 'undelivered');
   page = await open(five);
-  await press(page, 's');
+  await send(page);
   await until(page, () => !document.getElementById('fe-dp-sent').hidden, null, 8000);
   const c11 = await page.evaluate(() => ({ told: document.getElementById('fe-dp-sent').dataset.told, edge: getComputedStyle(document.getElementById('fe-dp-sent')).borderLeftColor }));
   check(/agent was not told/.test(await toast(page)) && c11.told === 'undelivered', `a failed wake says the agent was not told, and the banner keeps it: ${JSON.stringify({ toast: await toast(page), ...c11 })}`);
@@ -212,7 +219,7 @@ try {
   page = await open(lensPage);
   await page.click('#fe-rail-decisions');
   await page.waitForSelector('.fe-dpl-band[data-band="waiting"] .fe-dpl-row[data-slug="walk-lens"]', { timeout: 8000 });
-  await press(page, 's');
+  await send(page);
   await until(page, () => !document.getElementById('fe-dp-sent').hidden, null, 8000);
   await wait(700);
   const lens = await page.evaluate(() => ({

@@ -25806,6 +25806,221 @@ ${t}`)) say2("Note title saved");
   }
   var nameOf4 = (label) => choiceParts(label).key;
 
+  // src/dp-answer.ts
+  function askToSend(cfg, s) {
+    const drafts = draftedState(cfg).notes, n = Object.entries(s.notes).filter(([id, t]) => t.trim() && t !== drafts[id]).length + (s.endNotes.trim() ? 1 : 0);
+    const picks2 = (cfg.decisions ?? []).map((d) => `${d.id} ${choiceParts(d.options.find((o) => o.code === s.picks[d.id])?.label ?? "None").key}`);
+    return askYesNo({ title: "Submit?", note: [...picks2, n ? `${n} note${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(", "), yes: "Submit", icon: UI_ICON.send });
+  }
+  var TOLD = {
+    requested: "the agent was woken",
+    queued: "the message waits for the agent",
+    undelivered: "the agent was not told",
+    "no-origin": "the page names no agent to tell"
+  };
+  var NOT_TOLD = "Answered, but the agent was not told. It will see it next time it reads its pages.";
+  var rulingHtml = (r) => !r || r.state === "no-target" ? "" : r.state === "written" ? `<span class="fe-dp-sent-ruling" title="${esc(`Noted on ${r.target} in the goal record`)}">Ruling noted on ${esc(r.target.replace(/^(\w{6})\w{6}/, "$1\u2026"))}</span>` : `<span class="fe-dp-sent-ruling" data-tone="warn" title="${esc(r.reason)}">Ruling not noted on ${esc(r.target.replace(/^(\w{6})\w{6}/, "$1\u2026"))}</span>`;
+  var NOT_SENT = "Not sent. Nothing was written; the picks line is on your clipboard instead.";
+  var NOT_SENT_COMPOSED = "Not sent. Nothing was written; the answer is on your clipboard to paste to the agent.";
+  var DOWN = /* @__PURE__ */ new Set(["unavailable", "dp_unavailable"]);
+  var codeOf2 = (e) => e?.code ?? "";
+  var answerBarHtml = () => `<span class="fe-dp-bar-end">
+  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer">${UI_ICON.eye}Answer</button>
+  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer">${UI_ICON.copy}<span>Copy</span></button>
+  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent">${UI_ICON.send}Submit</button></span>`;
+  var answerPanelHtml = () => `
+  <section class="card fe-dp-answer" id="fe-dp-answer" hidden aria-label="The answer as it will be sent">
+    <p class="notice" id="fe-dp-answer-note" hidden></p>
+    <pre class="fe-dp-answer-text" id="fe-dp-answer-text"></pre>
+  </section>`;
+  var sentHtml = () => '<section class="card fe-dp-sent" id="fe-dp-sent" hidden></section>';
+  function wireAnswer(cfg, box3, slug, base5, host3, toast) {
+    const q2 = (sel) => box3.querySelector(sel);
+    const panel2 = q2("#fe-dp-answer"), pre = q2("#fe-dp-answer-text"), note2 = q2("#fe-dp-answer-note");
+    const panelBtn = q2("#fe-dp-panel"), copyBtn = q2("#fe-dp-copy"), submitBtn = q2("#fe-dp-submit");
+    const sentBox = q2("#fe-dp-sent");
+    let mode = slug ? "gcc" : "outside";
+    let text2 = "", sent2 = null, seq2 = 0, busy2 = false;
+    let pending3 = Promise.resolve();
+    const setNote = (msg, tone, cause = "") => {
+      note2.hidden = !msg;
+      note2.textContent = msg;
+      note2.title = cause;
+      if (tone) note2.dataset.tone = tone;
+      else delete note2.dataset.tone;
+    };
+    const paintButtons = () => {
+      const p = progress(cfg, host3.state());
+      copyBtn.querySelector("span").textContent = p.flagged ? `Copy (${p.flagged})` : "Copy";
+      submitBtn.innerHTML = UI_ICON.send + (busy2 ? "Sending" : sent2 ? "Replace answer" : "Submit");
+      submitBtn.disabled = mode !== "gcc" || busy2;
+      submitBtn.toggleAttribute("data-again", !!sent2);
+      submitBtn.title = mode === "outside" ? "This page is not in gcc's registry, so it cannot be sent; Copy gives the picks line" : mode === "down" ? "gcc cannot be reached, so nothing can be sent; Copy gives the picks line" : sent2 ? "Send a new answer in place of the one already sent" : "Send the answer to the agent that asked";
+    };
+    const compose = () => {
+      const mine2 = ++seq2;
+      const s = host3.state();
+      const local = () => {
+        text2 = fallbackAnswer(cfg, s, host3.given());
+        pre.textContent = text2;
+        paintButtons();
+      };
+      if (!slug) {
+        local();
+        setNote("This page is not in gcc's registry, so it cannot be sent. Copy gives the picks line to paste to the agent.");
+        return Promise.resolve();
+      }
+      return dpIo().dp("compose", slug, toGcc(cfg, s, host3.given())).then((r) => {
+        if (mine2 !== seq2) return;
+        mode = "gcc";
+        text2 = r.answer;
+        pre.textContent = text2;
+        setNote("");
+        paintButtons();
+      }).catch((err) => {
+        if (mine2 !== seq2) return;
+        mode = "down";
+        local();
+        setNote("Answer path down: gcc could not compose the answer, so nothing can be sent. Copy the picks line and paste it to the agent.", "danger", errorText(err));
+      });
+    };
+    let timer3 = null;
+    const changed = () => {
+      paintButtons();
+      if (timer3) clearTimeout(timer3);
+      timer3 = setTimeout(() => {
+        timer3 = null;
+        pending3 = compose();
+      }, 150);
+    };
+    const fresh = async () => {
+      const whole = await host3.settle();
+      for (let last = null; timer3 || last !== pending3; ) {
+        if (timer3) {
+          clearTimeout(timer3);
+          timer3 = null;
+          pending3 = compose();
+        }
+        last = pending3;
+        await last;
+      }
+      return whole;
+    };
+    const showPanel = (on) => {
+      panel2.hidden = !on;
+      panelBtn.setAttribute("aria-pressed", String(on));
+    };
+    const copy = async () => {
+      await fresh();
+      const ok = await copyToClipboard(text2);
+      if (!ok) {
+        showPanel(true);
+        toast("Copy was refused; the answer is in the panel to select by hand");
+        return;
+      }
+      flashCopied(copyBtn);
+      if (mode !== "gcc") toast("Copied the picks line; gcc did not compose it");
+    };
+    const paintSent = (notify, parsed) => {
+      if (!sent2) {
+        sentBox.hidden = true;
+        return;
+      }
+      const told = notify?.state ? TOLD[notify.state] ?? notify.state : "whether the agent was told is not recorded";
+      const sum = parsed ? sentSummary(cfg, parsed) : null;
+      sentBox.hidden = false;
+      sentBox.dataset.told = notify?.state ?? "unknown";
+      sentBox.innerHTML = `<p class="fe-dp-sent-head"><strong>Answered ${esc(ago2(sent2.submitted_at) === "just now" ? "just now" : `${ago2(sent2.submitted_at)} ago`)}</strong>
+        <span class="fe-dp-sent-told" title="${esc(sent2.via ? `Sent from the ${sent2.via}` : "Sent")}">${esc(told)}</span>${rulingHtml(ruling)}</p>
+      ${sum ? `<div class="fe-dp-sent-picks">${sum.picks.map((p) => `<span class="chip" data-size="sm" ${p.moved ? 'data-tone="due" data-fill' : 'data-tone="quiet"'} title="${esc(`${p.id}${p.code} \xB7 ${p.moved ? "moved off the recommendation" : "as recommended"}`)}"><span>${esc(p.id)} \xB7 ${esc(p.label)}</span></span>`).join("")}</div>
+        ${sum.lines.length ? `<ul class="fe-dp-sent-lines">${sum.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}` : ""}
+      <details class="fe-dp-sent-full"><summary>Full answer as sent</summary><pre>${esc(sent2.answer)}</pre></details>`;
+      paintButtons();
+    };
+    let ruling = null;
+    const readSent = async (fromSubmit = false) => {
+      const readJson = async (name2) => {
+        if (!await dpIo().exists(base5 + name2)) return null;
+        try {
+          return JSON.parse(await dpIo().text(base5 + name2));
+        } catch {
+          return null;
+        }
+      };
+      sent2 = await readJson(".answer.json");
+      if (!sent2 || typeof sent2.answer !== "string") {
+        sent2 = null;
+        paintSent(null, null);
+        return;
+      }
+      const notify = await readJson(".notify.json");
+      ruling = await readJson(".ruling.json");
+      let parsed = null;
+      if (slug) {
+        try {
+          parsed = fromGcc(cfg, await dpIo().dp("parse", slug, { answer: sent2.answer }));
+        } catch {
+          parsed = null;
+        }
+      }
+      if (parsed && (fromSubmit || host3.editedAt() < sent2.submitted_at * 1e3)) host3.replace(parsed);
+      paintSent(notify, parsed);
+      changed();
+    };
+    const submit = async () => {
+      if (busy2) return;
+      busy2 = true;
+      paintButtons();
+      const whole = await fresh().finally(() => {
+        busy2 = false;
+        paintButtons();
+      });
+      if (!whole && !await askYesNo({ title: "Submit without it?", note: "Something in a box is not saved.", yes: "Submit", icon: UI_ICON.send })) return;
+      if (mode !== "gcc" || !slug) {
+        const ok = await copyToClipboard(text2);
+        showPanel(true);
+        toast(ok ? NOT_SENT : "Not sent. Nothing was written; copy the picks line from the panel.");
+        return;
+      }
+      const replace = !!sent2;
+      if (replace && !await askYesNo({ title: "Replace answer?", note: "The agent is told again.", yes: "Replace answer", icon: UI_ICON.send })) return;
+      busy2 = true;
+      paintButtons();
+      try {
+        const r = await dpIo().dp("submit", slug, { answer: text2, replace });
+        const st = r?.notify?.state;
+        toast(st === "requested" ? "Sent. The agent was woken." : st === "queued" ? "Sent. The agent is idle; the message waits for it." : NOT_TOLD);
+        document.dispatchEvent(new CustomEvent("bfb-dp-answered", { detail: slug }));
+        await readSent(true);
+      } catch (err) {
+        const code2 = codeOf2(err);
+        if (code2 === "dp_conflict") {
+          toast("Answered somewhere else already. Use Replace answer to send yours instead.");
+          await readSent();
+        } else if (DOWN.has(code2)) {
+          const ok = await copyToClipboard(text2);
+          showPanel(true);
+          setNote("Not sent: gcc's page server is not answering, so nothing was written. Paste this answer to the agent, or Submit again once the server is back.", "danger", errorText(err));
+          toast(ok ? NOT_SENT_COMPOSED : "Not sent. Nothing was written; copy the answer from the panel.");
+        } else {
+          showPanel(true);
+          setNote(`Not sent: ${errorText(err)}`, "danger", String(code2 || ""));
+          toast(`Not sent: ${errorText(err)}`);
+        }
+      } finally {
+        busy2 = false;
+        paintButtons();
+      }
+    };
+    panelBtn.addEventListener("click", () => showPanel(panel2.hidden));
+    copyBtn.addEventListener("click", () => void copy());
+    submitBtn.addEventListener("click", () => void submit());
+    paintButtons();
+    pending3 = compose();
+    void readSent();
+    return { changed, togglePanel: () => showPanel(panel2.hidden), copy, submit };
+  }
+
   // src/back-steps.ts
   var covers = [];
   var used = () => true;
@@ -26008,12 +26223,7 @@ ${t}`)) say2("Note title saved");
     ], () => matchMedia(PHONE).matches);
     const send = async () => {
       if (Date.now() - shown3 < 700) return;
-      if (!submit.hasAttribute("data-again")) {
-        const s = p.state(), n = Object.entries(s.notes).filter(([id, t]) => t.trim() && t !== drafts[id]).length + (s.endNotes.trim() ? 1 : 0);
-        const picks2 = (cfg.decisions ?? []).map((d) => `${d.id} ${nameOf4(d.options.find((o) => o.code === s.picks[d.id])?.label ?? "None")}`);
-        const said2 = [...picks2, n ? `${n} note${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
-        if (!await askYesNo({ title: "Submit?", note: said2, yes: "Submit", icon: UI_ICON.send })) return;
-      }
+      if (!submit.hasAttribute("data-again") && !await askToSend(cfg, p.state())) return;
       layout2.scrollTop = 0;
       submit.click();
     };
@@ -26726,216 +26936,6 @@ ${more}` : more;
     return { toggle };
   }
 
-  // src/dp-answer.ts
-  var TOLD = {
-    requested: "the agent was woken",
-    queued: "the message waits for the agent",
-    undelivered: "the agent was not told",
-    "no-origin": "the page names no agent to tell"
-  };
-  var NOT_TOLD = "Answered, but the agent was not told. It will see it next time it reads its pages.";
-  var rulingHtml = (r) => !r || r.state === "no-target" ? "" : r.state === "written" ? `<span class="fe-dp-sent-ruling" title="${esc(`Noted on ${r.target} in the goal record`)}">Ruling noted on ${esc(r.target.replace(/^(\w{6})\w{6}/, "$1\u2026"))}</span>` : `<span class="fe-dp-sent-ruling" data-tone="warn" title="${esc(r.reason)}">Ruling not noted on ${esc(r.target.replace(/^(\w{6})\w{6}/, "$1\u2026"))}</span>`;
-  var NOT_SENT = "Not sent. Nothing was written; the picks line is on your clipboard instead.";
-  var NOT_SENT_COMPOSED = "Not sent. Nothing was written; the answer is on your clipboard to paste to the agent.";
-  var DOWN = /* @__PURE__ */ new Set(["unavailable", "dp_unavailable"]);
-  var codeOf2 = (e) => e?.code ?? "";
-  var answerBarHtml = () => `<span class="fe-dp-bar-end">
-  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer">${UI_ICON.eye}Answer</button>
-  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer">${UI_ICON.copy}<span>Copy</span></button>
-  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent">${UI_ICON.send}Submit</button></span>`;
-  var answerPanelHtml = () => `
-  <section class="card fe-dp-answer" id="fe-dp-answer" hidden aria-label="The answer as it will be sent">
-    <p class="notice" id="fe-dp-answer-note" hidden></p>
-    <pre class="fe-dp-answer-text" id="fe-dp-answer-text"></pre>
-  </section>`;
-  var sentHtml = () => '<section class="card fe-dp-sent" id="fe-dp-sent" hidden></section>';
-  function wireAnswer(cfg, box3, slug, base5, host3, toast) {
-    const q2 = (sel) => box3.querySelector(sel);
-    const panel2 = q2("#fe-dp-answer"), pre = q2("#fe-dp-answer-text"), note2 = q2("#fe-dp-answer-note");
-    const panelBtn = q2("#fe-dp-panel"), copyBtn = q2("#fe-dp-copy"), submitBtn = q2("#fe-dp-submit");
-    const sentBox = q2("#fe-dp-sent");
-    let mode = slug ? "gcc" : "outside";
-    let text2 = "", sent2 = null, seq2 = 0, busy2 = false;
-    let pending3 = Promise.resolve();
-    const setNote = (msg, tone, cause = "") => {
-      note2.hidden = !msg;
-      note2.textContent = msg;
-      note2.title = cause;
-      if (tone) note2.dataset.tone = tone;
-      else delete note2.dataset.tone;
-    };
-    const paintButtons = () => {
-      const p = progress(cfg, host3.state());
-      copyBtn.querySelector("span").textContent = p.flagged ? `Copy (${p.flagged})` : "Copy";
-      submitBtn.innerHTML = UI_ICON.send + (busy2 ? "Sending" : sent2 ? "Replace answer" : "Submit");
-      submitBtn.disabled = mode !== "gcc" || busy2;
-      submitBtn.toggleAttribute("data-again", !!sent2);
-      submitBtn.title = mode === "outside" ? "This page is not in gcc's registry, so it cannot be sent; Copy gives the picks line" : mode === "down" ? "gcc cannot be reached, so nothing can be sent; Copy gives the picks line" : sent2 ? "Send a new answer in place of the one already sent" : "Send the answer to the agent that asked";
-    };
-    const compose = () => {
-      const mine2 = ++seq2;
-      const s = host3.state();
-      const local = () => {
-        text2 = fallbackAnswer(cfg, s, host3.given());
-        pre.textContent = text2;
-        paintButtons();
-      };
-      if (!slug) {
-        local();
-        setNote("This page is not in gcc's registry, so it cannot be sent. Copy gives the picks line to paste to the agent.");
-        return Promise.resolve();
-      }
-      return dpIo().dp("compose", slug, toGcc(cfg, s, host3.given())).then((r) => {
-        if (mine2 !== seq2) return;
-        mode = "gcc";
-        text2 = r.answer;
-        pre.textContent = text2;
-        setNote("");
-        paintButtons();
-      }).catch((err) => {
-        if (mine2 !== seq2) return;
-        mode = "down";
-        local();
-        setNote("Answer path down: gcc could not compose the answer, so nothing can be sent. Copy the picks line and paste it to the agent.", "danger", errorText(err));
-      });
-    };
-    let timer3 = null;
-    const changed = () => {
-      paintButtons();
-      if (timer3) clearTimeout(timer3);
-      timer3 = setTimeout(() => {
-        timer3 = null;
-        pending3 = compose();
-      }, 150);
-    };
-    const fresh = async () => {
-      const whole = await host3.settle();
-      for (let last = null; timer3 || last !== pending3; ) {
-        if (timer3) {
-          clearTimeout(timer3);
-          timer3 = null;
-          pending3 = compose();
-        }
-        last = pending3;
-        await last;
-      }
-      return whole;
-    };
-    const showPanel = (on) => {
-      panel2.hidden = !on;
-      panelBtn.setAttribute("aria-pressed", String(on));
-    };
-    const copy = async () => {
-      await fresh();
-      const ok = await copyToClipboard(text2);
-      if (!ok) {
-        showPanel(true);
-        toast("Copy was refused; the answer is in the panel to select by hand");
-        return;
-      }
-      flashCopied(copyBtn);
-      if (mode !== "gcc") toast("Copied the picks line; gcc did not compose it");
-    };
-    const paintSent = (notify, parsed) => {
-      if (!sent2) {
-        sentBox.hidden = true;
-        return;
-      }
-      const told = notify?.state ? TOLD[notify.state] ?? notify.state : "whether the agent was told is not recorded";
-      const sum = parsed ? sentSummary(cfg, parsed) : null;
-      sentBox.hidden = false;
-      sentBox.dataset.told = notify?.state ?? "unknown";
-      sentBox.innerHTML = `<p class="fe-dp-sent-head"><strong>Answered ${esc(ago2(sent2.submitted_at) === "just now" ? "just now" : `${ago2(sent2.submitted_at)} ago`)}</strong>
-        <span class="fe-dp-sent-told" title="${esc(sent2.via ? `Sent from the ${sent2.via}` : "Sent")}">${esc(told)}</span>${rulingHtml(ruling)}</p>
-      ${sum ? `<div class="fe-dp-sent-picks">${sum.picks.map((p) => `<span class="chip" data-size="sm" ${p.moved ? 'data-tone="due" data-fill' : 'data-tone="quiet"'} title="${esc(`${p.id}${p.code} \xB7 ${p.moved ? "moved off the recommendation" : "as recommended"}`)}"><span>${esc(p.id)} \xB7 ${esc(p.label)}</span></span>`).join("")}</div>
-        ${sum.lines.length ? `<ul class="fe-dp-sent-lines">${sum.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}` : ""}
-      <details class="fe-dp-sent-full"><summary>Full answer as sent</summary><pre>${esc(sent2.answer)}</pre></details>`;
-      paintButtons();
-    };
-    let ruling = null;
-    const readSent = async (fromSubmit = false) => {
-      const readJson = async (name2) => {
-        if (!await dpIo().exists(base5 + name2)) return null;
-        try {
-          return JSON.parse(await dpIo().text(base5 + name2));
-        } catch {
-          return null;
-        }
-      };
-      sent2 = await readJson(".answer.json");
-      if (!sent2 || typeof sent2.answer !== "string") {
-        sent2 = null;
-        paintSent(null, null);
-        return;
-      }
-      const notify = await readJson(".notify.json");
-      ruling = await readJson(".ruling.json");
-      let parsed = null;
-      if (slug) {
-        try {
-          parsed = fromGcc(cfg, await dpIo().dp("parse", slug, { answer: sent2.answer }));
-        } catch {
-          parsed = null;
-        }
-      }
-      if (parsed && (fromSubmit || host3.editedAt() < sent2.submitted_at * 1e3)) host3.replace(parsed);
-      paintSent(notify, parsed);
-      changed();
-    };
-    const submit = async () => {
-      if (busy2) return;
-      busy2 = true;
-      paintButtons();
-      const whole = await fresh().finally(() => {
-        busy2 = false;
-        paintButtons();
-      });
-      if (!whole && !await askYesNo({ title: "Submit without it?", note: "Something in a box is not saved.", yes: "Submit", icon: UI_ICON.send })) return;
-      if (mode !== "gcc" || !slug) {
-        const ok = await copyToClipboard(text2);
-        showPanel(true);
-        toast(ok ? NOT_SENT : "Not sent. Nothing was written; copy the picks line from the panel.");
-        return;
-      }
-      const replace = !!sent2;
-      if (replace && !await askYesNo({ title: "Replace answer?", note: "The agent is told again.", yes: "Replace answer", icon: UI_ICON.send })) return;
-      busy2 = true;
-      paintButtons();
-      try {
-        const r = await dpIo().dp("submit", slug, { answer: text2, replace });
-        const st = r?.notify?.state;
-        toast(st === "requested" ? "Sent. The agent was woken." : st === "queued" ? "Sent. The agent is idle; the message waits for it." : NOT_TOLD);
-        document.dispatchEvent(new CustomEvent("bfb-dp-answered", { detail: slug }));
-        await readSent(true);
-      } catch (err) {
-        const code2 = codeOf2(err);
-        if (code2 === "dp_conflict") {
-          toast("Answered somewhere else already. Use Replace answer to send yours instead.");
-          await readSent();
-        } else if (DOWN.has(code2)) {
-          const ok = await copyToClipboard(text2);
-          showPanel(true);
-          setNote("Not sent: gcc's page server is not answering, so nothing was written. Paste this answer to the agent, or Submit again once the server is back.", "danger", errorText(err));
-          toast(ok ? NOT_SENT_COMPOSED : "Not sent. Nothing was written; copy the answer from the panel.");
-        } else {
-          showPanel(true);
-          setNote(`Not sent: ${errorText(err)}`, "danger", String(code2 || ""));
-          toast(`Not sent: ${errorText(err)}`);
-        }
-      } finally {
-        busy2 = false;
-        paintButtons();
-      }
-    };
-    panelBtn.addEventListener("click", () => showPanel(panel2.hidden));
-    copyBtn.addEventListener("click", () => void copy());
-    submitBtn.addEventListener("click", () => void submit());
-    paintButtons();
-    pending3 = compose();
-    void readSent();
-    return { changed, togglePanel: () => showPanel(panel2.hidden), copy, submit };
-  }
-
   // src/dp-page.ts
   var itemsWord = (n) => `${n} ${n === 1 ? "item" : "items"}`;
   function originFacts(o, now2 = Date.now()) {
@@ -27358,8 +27358,11 @@ ${more}` : more;
     bind("dp-theme", () => runCommand("theme"), live4);
     bind("dp-panel", () => answer2?.togglePanel(), live4);
     bind("dp-copy", () => void answer2?.copy(), live4);
-    bind("dp-submit", () => {
-      if (!desk?.send()) void answer2?.submit();
+    bind("dp-submit", async (k) => {
+      if (desk?.send()) return;
+      const button2 = box3.querySelector("#fe-dp-submit");
+      if (k === "s" && !button2.disabled && !button2.hasAttribute("data-again") && !await askToSend(cfg, state2)) return;
+      void answer2?.submit();
     }, live4);
     const typingNote = () => !!document.activeElement?.closest("#fe-dp textarea");
     bind("dp-esc", () => {

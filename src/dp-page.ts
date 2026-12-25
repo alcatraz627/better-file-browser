@@ -29,7 +29,7 @@ import { captureGroup } from './dp-capture-cards';
 import { wireNotePictures } from './dp-note-pictures';
 import { wireCaptures } from './dp-captures';
 import { saidHtml, speakBtnHtml, wireSpeak } from './dp-speak';
-import { answerBarHtml, answerPanelHtml, sentHtml, wireAnswer } from './dp-answer';
+import { answerBarHtml, answerPanelHtml, askToSend, sentHtml, wireAnswer } from './dp-answer';
 
 const itemsWord = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
 
@@ -415,7 +415,13 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   bind('dp-theme', () => runCommand('theme'), live);
   bind('dp-panel', () => answer?.togglePanel(), live);
   bind('dp-copy', () => void answer?.copy(), live);
-  bind('dp-submit', () => { if (!desk?.send()) void answer?.submit(); }, live);
+  bind('dp-submit', async k => {
+    if (desk?.send()) return;
+    // One letter is easy to press by accident, so it asks before a first answer. Sending again asks on its own.
+    const button = box.querySelector<HTMLButtonElement>('#fe-dp-submit')!;
+    if (k === 's' && !button.disabled && !button.hasAttribute('data-again') && !(await askToSend(cfg, state))) return;
+    void answer?.submit();
+  }, live);
   // Esc shrinks grown pictures first, then leaves a note for its card.
   const typingNote = () => !!(document.activeElement as HTMLElement | null)?.closest('#fe-dp textarea');
   bind('dp-esc', () => {

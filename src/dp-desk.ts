@@ -8,7 +8,7 @@ import { UI_ICON } from './control-icons';
 import { deskStageHtml, wireDeskStage } from './dp-desk-stage';
 import { mountList } from './dp-desk-list';
 import { nameOf, notesHtml, wireNotes, type NoteHome } from './dp-desk-notes';
-import { askYesNo } from './ask-yes-no';
+import { askToSend } from './dp-answer';
 import { draftedState, type DpConfig, type DpState } from './dp-form';
 import { choiceParts } from './docview-card';
 import { backCloses, mayCover } from './back-steps';
@@ -141,12 +141,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
   const send = async () => {
     if (Date.now() - shown < 700) return;
     // Sending again asks on its own.
-    if (!submit.hasAttribute('data-again')) {
-      const s = p.state(), n = Object.entries(s.notes).filter(([id, t]) => t.trim() && t !== drafts[id]).length + (s.endNotes.trim() ? 1 : 0);
-      const picks = (cfg.decisions ?? []).map(d => `${d.id} ${nameOf(d.options.find(o => o.code === s.picks[d.id])?.label ?? 'None')}`);
-      const said = [...picks, n ? `${n} note${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
-      if (!(await askYesNo({ title: 'Submit?', note: said, yes: 'Submit', icon: UI_ICON.send }))) return;
-    }
+    if (!submit.hasAttribute('data-again') && !(await askToSend(cfg, p.state()))) return;
     layout.scrollTop = 0;   // what was sent, and to whom, is said there
     submit.click();
   };

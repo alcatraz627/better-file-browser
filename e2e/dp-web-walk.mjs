@@ -186,6 +186,8 @@ try {
   const panel = await tab.$eval('#fe-dp-answer-text', e => e.textContent);
   check(panel === 'web rulings:\nD1a D2b' && !(await tab.$eval('#fe-dp-answer', e => e.hidden)), `2 picks by key and p shows gcc's composed answer: ${JSON.stringify(panel)}`);
   await tab.keyboard.press('s');
+  await tab.waitForSelector('.fe-yesno [data-a="yes"]', { timeout: 4000 });
+  await tab.click('.fe-yesno [data-a="yes"]');
   await tab.waitForFunction(() => !document.getElementById('fe-dp-sent').hidden, { timeout: 15000 }).catch(() => null);
   const sent = existsSync(join(page, '.answer.json')) ? JSON.parse(readFileSync(join(page, '.answer.json'), 'utf8')) : null;
   const after = await tab.evaluate(() => ({ toast: document.getElementById('fe-toast').textContent, head: document.querySelector('.fe-dp-sent-head')?.textContent.replace(/\s+/g, ' ').trim(), btn: document.getElementById('fe-dp-submit').textContent }));

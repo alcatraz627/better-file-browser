@@ -10,7 +10,15 @@ import { UI_ICON } from './control-icons';
 import { dpIo } from './dp-io';
 import { errorText } from './errors';
 import { ago } from './dp-lens';
-import { toGcc, fromGcc, fallbackAnswer, sentSummary, progress, type DpState, type GccState, type DpConfig, type Given } from './dp-form';
+import { choiceParts } from './docview-card';
+import { toGcc, fromGcc, draftedState, fallbackAnswer, sentSummary, progress, type DpState, type GccState, type DpConfig, type Given } from './dp-form';
+
+/** Ask before a first answer goes out, naming the picks and how many notes go with them. */
+export function askToSend(cfg: DpConfig, s: DpState): Promise<boolean> {
+  const drafts = draftedState(cfg).notes, n = Object.entries(s.notes).filter(([id, t]) => t.trim() && t !== drafts[id]).length + (s.endNotes.trim() ? 1 : 0);
+  const picks = (cfg.decisions ?? []).map(d => `${d.id} ${choiceParts(d.options.find(o => o.code === s.picks[d.id])?.label ?? 'None').key}`);
+  return askYesNo({ title: 'Submit?', note: [...picks, n ? `${n} note${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(', '), yes: 'Submit', icon: UI_ICON.send });
+}
 
 /** What the page around the panel lends it: the current answers, a way to replace them, and when they were last edited. */
 export interface AnswerHost { state(): DpState; replace(s: DpState): void; editedAt(): number; given(): Record<string, Given>;
