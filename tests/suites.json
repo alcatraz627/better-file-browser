@@ -584,7 +584,8 @@
    "file": "src/home-side.ts",
    "find": "(pagesFailed ? pagesFailedHtml(pagesFailed) : nextCard(m))",
    "replace": "nextCard(m)",
-   "suite": "unit"
+   "suite": "unit",
+   "notices": "a list that could not be read never says nothing waits"
   },
   {
    "name": "the comments on a phone give way to Find, Ask and Edit",
