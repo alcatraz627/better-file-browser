@@ -2644,8 +2644,8 @@ ${text2}
   // src/copy-done.ts
   var SHOWN_MS = 3e3;
   var held = /* @__PURE__ */ new WeakMap();
-  function swapIcon(btn2, html) {
-    const old = btn2.querySelector("svg");
+  function swapIcon(btn3, html) {
+    const old = btn3.querySelector("svg");
     if (!old) return;
     const t = document.createElement("template");
     t.innerHTML = html.trim();
@@ -2658,26 +2658,26 @@ ${text2}
     next.setAttribute("aria-hidden", "true");
     old.replaceWith(next);
   }
-  function flashCopied(btn2) {
-    if (!btn2) return;
-    let st = held.get(btn2);
+  function flashCopied(btn3) {
+    if (!btn3) return;
+    let st = held.get(btn3);
     if (!st) {
-      st = { icon: btn2.querySelector("svg")?.outerHTML ?? "", timer: 0 };
-      held.set(btn2, st);
-      if (st.icon) swapIcon(btn2, UI_ICON.check);
+      st = { icon: btn3.querySelector("svg")?.outerHTML ?? "", timer: 0 };
+      held.set(btn3, st);
+      if (st.icon) swapIcon(btn3, UI_ICON.check);
     }
     clearTimeout(st.timer);
-    btn2.dataset.done = "";
+    btn3.dataset.done = "";
     const s = st;
     s.timer = window.setTimeout(() => {
-      delete btn2.dataset.done;
-      if (s.icon) swapIcon(btn2, s.icon);
-      held.delete(btn2);
+      delete btn3.dataset.done;
+      if (s.icon) swapIcon(btn3, s.icon);
+      held.delete(btn3);
     }, SHOWN_MS);
   }
-  async function copyWithCheck(btn2, text2) {
+  async function copyWithCheck(btn3, text2) {
     const ok = await copyToClipboard(text2);
-    if (ok) flashCopied(btn2);
+    if (ok) flashCopied(btn3);
     return ok;
   }
 
@@ -3622,7 +3622,7 @@ ${v}
   var list = null;
   var closeList = null;
   function upgradeDd(host3) {
-    const btn2 = host3.querySelector(".fe-dd-btn");
+    const btn3 = host3.querySelector(".fe-dd-btn");
     const curEl = host3.querySelector(".fe-dd-cur");
     let opts2 = JSON.parse(host3.dataset.opts || "[]");
     let cur = "";
@@ -3653,8 +3653,8 @@ ${v}
         return g ? `<div role="group" aria-label="${esc(g)}"><div class="fe-dd-g" aria-hidden="true">${esc(g)}</div>${inner}</div>` : inner;
       }).join("");
       drawFonts(list);
-      list.style.minWidth = `${btn2.getBoundingClientRect().width}px`;
-      const layer4 = openLayer(list, { kind: "popover", anchor: btn2, align: "end", role: "listbox", group: "menu", onClose: () => {
+      list.style.minWidth = `${btn3.getBoundingClientRect().width}px`;
+      const layer4 = openLayer(list, { kind: "popover", anchor: btn3, align: "end", role: "listbox", group: "menu", onClose: () => {
         keys2 = null;
         list = null;
         closeList = null;
@@ -3672,7 +3672,7 @@ ${v}
         cur = v;
         paint3();
         layer4.close("pick");
-        btn2.focus();
+        btn3.focus();
         if (changed) fire(host3);
       };
       list.addEventListener("click", (e) => {
@@ -3713,11 +3713,11 @@ ${v}
       };
       closeList = () => layer4.close("api");
     }
-    btn2.addEventListener("click", () => {
-      if (btn2.getAttribute("aria-expanded") === "true") closeList?.();
+    btn3.addEventListener("click", () => {
+      if (btn3.getAttribute("aria-expanded") === "true") closeList?.();
       else open2();
     });
-    btn2.addEventListener("keydown", (e) => {
+    btn3.addEventListener("keydown", (e) => {
       if (keys2) keys2(e);
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -14450,16 +14450,16 @@ ${fence}`;
     return ORDER.includes(v) ? v : "md";
   }
   var SIZE_BTN = (id) => `<button id="${id}" class="btn" data-icon title="Size">${UI_ICON.size}</button>`;
-  function wireSize(btn2, panel2, key, onChange) {
+  function wireSize(btn3, panel2, key, onChange) {
     const set3 = (s) => {
       if (s === "md") delete panel2.dataset.size;
       else panel2.dataset.size = s;
       const next = ORDER[(ORDER.indexOf(s) + 1) % ORDER.length];
-      btn2.title = `Size: ${NAME[s]} \xB7 click for ${NAME[next]}`;
-      btn2.classList.toggle("on", s !== "md");
+      btn3.title = `Size: ${NAME[s]} \xB7 click for ${NAME[next]}`;
+      btn3.classList.toggle("on", s !== "md");
     };
     set3(panelSize(key));
-    btn2.addEventListener("click", () => {
+    btn3.addEventListener("click", () => {
       const s = ORDER[(ORDER.indexOf(panelSize(key)) + 1) % ORDER.length];
       set3(s);
       savePanelSize(key, s);
@@ -15401,8 +15401,8 @@ ${fence}`;
       ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ""}
       ${speak ? `<button class="btn fe-chip-btn" data-size="sm" data-m="speak">${UI_ICON.mic}<span>Speak</span></button>` : ""}`;
       speak?.paint();
-      const btn2 = host3.querySelector("#fe-meta-title");
-      btn2?.addEventListener("click", () => {
+      const btn3 = host3.querySelector("#fe-meta-title");
+      btn3?.addEventListener("click", () => {
         const box3 = document.createElement("textarea");
         box3.id = "fe-meta-title-edit";
         box3.className = "tb fe-chip-title";
@@ -15412,8 +15412,8 @@ ${fence}`;
         box3.maxLength = 200;
         box3.spellcheck = true;
         box3.setAttribute("aria-label", "Note title");
-        const h0 = btn2.offsetHeight;
-        btn2.replaceWith(box3);
+        const h0 = btn3.offsetHeight;
+        btn3.replaceWith(box3);
         const fit2 = () => {
           box3.style.height = "auto";
           box3.style.height = Math.max(h0, box3.scrollHeight + 2) + "px";
@@ -15909,8 +15909,8 @@ ${body}
       row4.hidden = !refs.length;
       row4.innerHTML = refs.map((r) => `<img src="${esc(where2.base + r)}" alt="">`).join("");
     };
-    const add2 = async (ta, files2) => {
-      const id = ta.dataset.note ?? null, box3 = noteBox(id);
+    const keepEach = async (id, files2, link) => {
+      const box3 = noteBox(id);
       for (const f of files2) {
         if (f.size > MOST_MB * 1024 * 1024) {
           toast(`${f.name} is over ${MOST_MB} MB`);
@@ -15918,17 +15918,22 @@ ${body}
         }
         try {
           const kept3 = (await store6.add(box3, { kind: "image", base64: await toBase64(f), mime: f.type, name: f.name })).takes.filter((t) => t.id === box3).pop();
-          const gap = /\S$/.test(ta.value.slice(0, ta.selectionStart)) ? " " : "";
-          insertAtCursor(ta, `${gap}![picture](${kept3.file})`);
+          link(`![picture](${kept3.file})`);
         } catch (e) {
           toast(errorText(e, "Adding the picture"));
         }
       }
     };
-    const take = (ta, files2) => {
-      const work = add2(ta, files2).finally(() => saving.delete(work));
-      saving.add(work);
+    const busy2 = (work) => {
+      const w = work.finally(() => saving.delete(w));
+      saving.add(w);
+      return w;
     };
+    const take = (ta, files2) => void busy2(keepEach(
+      ta.dataset.note ?? null,
+      files2,
+      (l) => insertAtCursor(ta, (/\S$/.test(ta.value.slice(0, ta.selectionStart)) ? " " : "") + l)
+    ));
     const images = (dt) => [...dt?.files ?? []].filter((f) => f.type.startsWith("image/"));
     root2.addEventListener("click", (e) => {
       const h = e.target.closest("[data-note-pic]") && holder(e.target);
@@ -15958,6 +15963,12 @@ ${body}
     return {
       settle: async () => {
         while (saving.size) await Promise.allSettled(saving);
+      },
+      async keep(id, files2) {
+        const links2 = [];
+        if (!store6 || !canHoldPictures(id)) toast("Pictures cannot be kept on this page");
+        else await busy2(keepEach(id, files2, (l) => links2.push(l)));
+        return links2;
       },
       paint: () => root2.querySelectorAll(NOTE2).forEach(paintOne)
     };
@@ -16238,10 +16249,10 @@ ${body}
       const ownDir = (opts2.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
       const view = { layout: store6.get("layout", "elk"), dir: store6.get("dir", ownDir), look: store6.get("look", "classic"), style: store6.get("style", "soft"), edges: store6.get("edges", "curved"), mode: compact ? "navigate" : store6.get("mode", "navigate") };
       const doc = readDoc(opts2.md);
-      const nameOf8 = (t) => t.split(" \xB7 ")[0];
+      const nameOf9 = (t) => t.split(" \xB7 ")[0];
       const key = (k) => compact ? "" : ` data-key="${esc2(KEYS[k])}"`;
-      const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(title2)}" aria-label="${esc2(nameOf8(title2))}">${icon3}</button>`).join("")}</div>`;
-      const actBtn2 = (a, icon3, title2, text2 = "", extra = "") => `<button type="button" class="dl-act${text2 ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(nameOf8(title2))}"${extra}>${icon3}${text2}</button>`;
+      const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(title2)}" aria-label="${esc2(nameOf9(title2))}">${icon3}</button>`).join("")}</div>`;
+      const actBtn2 = (a, icon3, title2, text2 = "", extra = "") => `<button type="button" class="dl-act${text2 ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(nameOf9(title2))}"${extra}>${icon3}${text2}</button>`;
       const menu2 = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON2.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
       const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs}>${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt2, label2, items) => `<div class="dl-menu-sec" data-opt="${opt2}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
@@ -17233,14 +17244,14 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         });
       }
       root2.addEventListener("click", (e) => {
-        const btn2 = e.target.closest(".dl-menu-btn");
-        if (btn2) {
-          const m = btn2.closest(".dl-menu"), list5 = m.querySelector(".dl-menu-list");
+        const btn3 = e.target.closest(".dl-menu-btn");
+        if (btn3) {
+          const m = btn3.closest(".dl-menu"), list5 = m.querySelector(".dl-menu-list");
           closeMenus(m);
           list5.hidden = !list5.hidden;
-          btn2.setAttribute("aria-expanded", String(!list5.hidden));
+          btn3.setAttribute("aria-expanded", String(!list5.hidden));
           if (!list5.hidden) {
-            const r = btn2.getBoundingClientRect(), w = list5.offsetWidth, below = innerHeight - r.bottom > list5.offsetHeight + 12;
+            const r = btn3.getBoundingClientRect(), w = list5.offsetWidth, below = innerHeight - r.bottom > list5.offsetHeight + 12;
             Object.assign(list5.style, { position: "fixed", top: (below ? r.bottom + 6 : Math.max(8, r.top - 6 - list5.offsetHeight)) + "px", left: Math.max(8, Math.min(innerWidth - w - 8, m.closest(".dl-opts") ? r.left : r.right - w)) + "px", right: "auto" });
           }
           return;
@@ -18128,7 +18139,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         return;
       }
       const f = t.closest(".fe-dv-media");
-      if (!f) return;
+      if (!f || box3.dataset.desk) return;
       const act3 = t.closest("[data-media]")?.dataset.media ?? (f.dataset.kind !== "img" ? "" : f.closest(".fe-dv-stage") ? "focus" : "zoom");
       e.preventDefault();
       e.stopPropagation();
@@ -19474,7 +19485,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/comment-send.ts
-  async function openSendMenu(btn2, t, o) {
+  async function openSendMenu(btn3, t, o) {
     const peers = await o.peers.fresh();
     const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
     const all2 = [.../* @__PURE__ */ new Set([...named2, ...peers.map((p) => p.alias)])];
@@ -19482,8 +19493,8 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
     menu2.className = "fe-ctx fe-cm-send";
     menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
     (document.getElementById("fe") ?? document.body).append(menu2);
-    const r = btn2.getBoundingClientRect();
-    const layer4 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
+    const r = btn3.getBoundingClientRect();
+    const layer4 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn3, role: "menu", group: "menu", onClose: () => menu2.remove() });
     menu2.addEventListener("click", (e) => {
       if (e.target.closest("[data-fresh]")) {
         layer4.close("pick");
@@ -20166,9 +20177,9 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/comment-placing.ts
-  function lightPick(btn2, on, idle) {
-    btn2.setAttribute("aria-pressed", String(on));
-    btn2.title = on ? "Stop picking (Esc)" : idle;
+  function lightPick(btn3, on, idle) {
+    btn3.setAttribute("aria-pressed", String(on));
+    btn3.title = on ? "Stop picking (Esc)" : idle;
   }
   function commentPlacing(o, ui, d) {
     const { store: store6, words: words6, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
@@ -20405,11 +20416,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }, { signal });
     const writing = commentWriting(o, ui, { store: store6, words: words6, typed: typed2, said: said2, paint: paint3, redraw, load: load2, focusThread: (id) => focusThread(id), stopPick: () => stopPick() });
     const { startDraft, cancelDraft, post, reply, startEdit, cancelEdit, saveEdit } = writing;
-    const copy = (text2, said3, btn2) => copyWithCheck(btn2, text2).then((ok) => o.status(ok ? said3 : "copy failed"));
+    const copy = (text2, said3, btn3) => copyWithCheck(btn3, text2).then((ok) => o.status(ok ? said3 : "copy failed"));
     const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
-    const copyBrief = (btn2) => {
+    const copyBrief = (btn3) => {
       const ts = visible3();
-      return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn2);
+      return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn3);
     };
     const openDue = () => {
       ui.dueOpen = ui.active;
@@ -22470,7 +22481,7 @@ and ${diags.length - 12} more` : "");
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments" aria-label="Hide comments">${UI_ICON.close}</button></header>
   <div class="fe-cm-host"></div>${PANE_EDGE}</aside>`;
   function mountPreviewComments(o) {
-    const btn2 = document.getElementById("fe-ql-cm"), n = btn2.querySelector(".fe-cm-btn-n");
+    const btn3 = document.getElementById("fe-ql-cm"), n = btn3.querySelector(".fe-cm-btn-n");
     const pane = document.getElementById("fe-ql-cm-pane"), host3 = pane.querySelector(".fe-cm-host");
     sidePane2(pane, { width, min: MIN3, label: "Resize the comments", at: "right" });
     let on = null;
@@ -22479,8 +22490,8 @@ and ${diags.length - 12} more` : "");
     const paintShown = () => {
       const is = !!on && shownPref.get();
       pane.hidden = !is;
-      btn2.classList.toggle("on", is);
-      btn2.setAttribute("aria-pressed", String(is));
+      btn3.classList.toggle("on", is);
+      btn3.setAttribute("aria-pressed", String(is));
     };
     const setShown = (v) => {
       if (v) o.onShow();
@@ -22494,7 +22505,7 @@ and ${diags.length - 12} more` : "");
       on = null;
       light(false);
       host3.innerHTML = "";
-      btn2.hidden = true;
+      btn3.hidden = true;
       n.textContent = "";
       paintShown();
     };
@@ -22519,7 +22530,7 @@ and ${diags.length - 12} more` : "");
         root: root2,
         rel: () => path.slice((root2() ?? "").length + 1),
         text: () => text2,
-        allow: async () => !!await askToAllow(path, home, btn2, { title: "Allow comments here?", note: "The page itself is never changed." }),
+        allow: async () => !!await askToAllow(path, home, btn3, { title: "Allow comments here?", note: "The page itself is never changed." }),
         status: say2,
         toast: (m, ms, a) => o.toast()?.(m, ms, a),
         changed: () => {
@@ -22541,10 +22552,10 @@ and ${diags.length - 12} more` : "");
         }
       });
       on = { panel: panel2, ends };
-      btn2.hidden = false;
+      btn3.hidden = false;
       paintShown();
     };
-    btn2.addEventListener("click", () => setShown(!shownPref.get()));
+    btn3.addEventListener("click", () => setShown(!shownPref.get()));
     pane.addEventListener("click", (ev) => {
       const act3 = ev.target.closest("[data-cm-do]")?.dataset.cmDo;
       if (act3 === "hide") setShown(false);
@@ -22564,12 +22575,12 @@ and ${diags.length - 12} more` : "");
   var MIN4 = 280;
   var width2 = numberPref("bfb-preview-ask-w-v1", 0, (n) => n === 0 || n >= MIN4);
   function mountPreviewAsk(o) {
-    const btn2 = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
+    const btn3 = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
     let chat = null;
     const paint3 = (on) => {
       pane.hidden = !on;
-      btn2.classList.toggle("on", on);
-      btn2.setAttribute("aria-pressed", String(on));
+      btn3.classList.toggle("on", on);
+      btn3.setAttribute("aria-pressed", String(on));
     };
     sidePane2(pane, { width: width2, min: MIN4, label: "Resize the chat", at: "right" });
     const close = () => {
@@ -22865,10 +22876,10 @@ and ${diags.length - 12} more` : "");
     paintOpen();
   }
   function paintOpen() {
-    const on = open.get(), btn2 = el2("fe-ql-list");
-    btn2.classList.toggle("on", on);
-    btn2.setAttribute("aria-pressed", String(on));
-    el2("fe-ql-files").hidden = btn2.hidden || !on;
+    const on = open.get(), btn3 = el2("fe-ql-list");
+    btn3.classList.toggle("on", on);
+    btn3.setAttribute("aria-pressed", String(on));
+    el2("fe-ql-files").hidden = btn3.hidden || !on;
   }
   var fact = (e, sort) => sort === "newest" || sort === "oldest" ? Number.isFinite(e.dateMs) ? whenText(e.dateMs) : "" : sort === "largest" || sort === "smallest" ? e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "" : "";
   function paintPreviewFiles(e, rules, plain3 = false) {
@@ -24166,11 +24177,11 @@ and ${diags.length - 12} more` : "");
   }
   var KEEP_BTN = `<button id="fe-fp-keep" class="btn" title="Name, Saved and Notes for this file">${PI.bm}<span>Keep</span></button>`;
   function mountKeep(app2) {
-    const btn2 = document.getElementById("fe-fp-keep");
-    if (!btn2) return;
+    const btn3 = document.getElementById("fe-fp-keep");
+    if (!btn3) return;
     const path = app2.rawPath;
     let layer4 = null;
-    const paintBtn = () => btn2.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
+    const paintBtn = () => btn3.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
     paintBtn();
     const open2 = async () => {
       const note2 = noteOf(path);
@@ -24299,7 +24310,7 @@ ${t}`)) say2("Note title saved");
       });
       layer4 = openLayer(box3, {
         kind: "popover",
-        anchor: btn2,
+        anchor: btn3,
         align: "end",
         offset: 8,
         role: "dialog",
@@ -24307,7 +24318,7 @@ ${t}`)) say2("Note title saved");
         focus: field("name"),
         onClose: () => {
           layer4 = null;
-          btn2.classList.remove("open");
+          btn3.classList.remove("open");
           paintBtn();
         }
       });
@@ -24315,12 +24326,12 @@ ${t}`)) say2("Note title saved");
         layer4 = null;
         return;
       }
-      btn2.classList.add("open");
+      btn3.classList.add("open");
       const name2 = field("name");
       const dot2 = name2.value.lastIndexOf(".");
       name2.setSelectionRange(0, dot2 > 0 ? dot2 : name2.value.length);
     };
-    btn2.addEventListener("click", () => {
+    btn3.addEventListener("click", () => {
       if (layer4) layer4.close("api");
       else void open2();
     });
@@ -25140,7 +25151,7 @@ ${t}`)) say2("Note title saved");
         if (i3) edge.tabIndex = -1;
       });
     }
-    const btn2 = box3.querySelector("#fe-dp-look");
+    const btn3 = box3.querySelector("#fe-dp-look");
     let card5 = null;
     lookCard.open = (anchor, lead) => {
       if (card5?.open) {
@@ -25163,12 +25174,457 @@ ${t}`)) say2("Note title saved");
         paint3();
       });
     };
-    btn2.addEventListener("click", () => lookCard.open(btn2));
+    btn3.addEventListener("click", () => lookCard.open(btn3));
     bind("dp-size", (k) => {
       const at2 = PICS.indexOf(nearest3(PICS, getLook().pic)) + (k === "=" ? 1 : -1);
       if (PICS[at2]) setLook({ pic: PICS[at2] });
     }, () => !box3.hidden && !!box3.querySelector(".fe-dv-media"));
     apply2();
+  }
+
+  // src/dp-desk-stage.ts
+  var MOCK_W2 = 1280;
+  var deskStageHtml = () => `<section class="fe-desk-stage" hidden aria-label="Pictures"><div class="fe-desk-strip"></div>
+    <div class="fe-desk-row fe-desk-cap"><span class="fe-desk-screens" role="group" aria-label="Screen"></span><span class="fe-desk-vars" role="group" aria-label="Look"></span></div></section>`;
+  function wireDeskStage(root2, tone) {
+    const el3 = root2.querySelector(".fe-desk-stage"), strip = el3.querySelector(".fe-desk-strip");
+    let pics = [], shots = [], of = "", at2 = 0, theme = "", size = "";
+    const screensOf = (o) => [...new Set(shots.filter((s) => s.of === o).map((s) => s.screen))];
+    const picture = (screen, o = of) => pics[nearest2(shots, { screen, theme: theme || tone(), size, of: o })];
+    const slide = (p) => `<div class="fe-desk-slide" data-src="${esc(p.src)}">${p.html ? `<span class="fe-desk-mock"><iframe sandbox="allow-scripts" src="${esc(p.src)}" title="${esc(p.name)}"></iframe></span>` : `<span class="fe-desk-pic"><img src="${esc(p.src)}" alt="${esc(p.name)}" draggable="false">${p.marks ? marksHtml(marksOf(JSON.parse(p.marks))) : ""}</span>`}</div>`;
+    const caption = () => {
+      const screens = screensOf(of), on = screens[at2], mine2 = shots.filter((s) => s.of === of);
+      el3.querySelector(".fe-desk-screens").innerHTML = screens.length > 1 ? screens.map((s, i3) => `<button type="button" class="btn" data-screen="${i3}" aria-pressed="${i3 === at2}">${esc(s)}</button>`).join("") : `<span class="fe-desk-screen">${esc(on ?? "")}</span>`;
+      const sizes = [...new Set(mine2.filter((s) => s.screen === on).map((s) => s.size).filter(Boolean))];
+      const tones = new Set(mine2.map((s) => s.theme).filter(Boolean)).size > 1;
+      el3.querySelector(".fe-desk-vars").innerHTML = (sizes.length > 1 ? sizes.map((s) => `<button type="button" class="btn" data-size-set="${esc(s)}" aria-pressed="${s === (size || shots[pics.indexOf(picture(on))].size)}">${esc(s)}</button>`).join("") : "") + (tones ? `<button type="button" class="btn" data-icon data-tone-pick="light" aria-pressed="${(theme || tone()) === "light"}" title="Light pictures" aria-label="Light pictures">${UI_ICON.appearance}</button><button type="button" class="btn" data-icon data-tone-pick="dark" aria-pressed="${(theme || tone()) === "dark"}" title="Dark pictures" aria-label="Dark pictures">${UI_ICON.moon}</button>` : "") + `<button type="button" class="btn" data-icon data-desk="full" title="Fill the page" aria-label="Fill the page">${UI_ICON.size}</button>`;
+      const row4 = el3.querySelector(".fe-desk-screens"), b = row4.children[at2];
+      if (b && screens.length > 1) row4.scrollLeft = b.offsetLeft - (row4.clientWidth - b.offsetWidth) / 2;
+      for (const o of new Set(shots.map((s) => s.of ?? ""))) if (o !== of && on) {
+        const p = picture(screensOf(o).includes(on) ? on : screensOf(o)[0], o);
+        if (p && !p.html) new Image().src = p.src;
+      }
+    };
+    const place2 = () => {
+      strip.scrollLeft = at2 * strip.clientWidth;
+    };
+    const draw3 = () => {
+      const want2 = screensOf(of).map((s) => picture(s));
+      while (strip.children.length > want2.length) strip.lastElementChild.remove();
+      want2.forEach((p, i3) => {
+        const was = strip.children[i3];
+        if (!was) strip.insertAdjacentHTML("beforeend", slide(p));
+        else if (was.dataset.src !== p.src) {
+          const top2 = was.scrollTop;
+          was.outerHTML = slide(p);
+          strip.children[i3].scrollTop = top2;
+        }
+      });
+      at2 = Math.min(at2, Math.max(0, want2.length - 1));
+      place2();
+      caption();
+    };
+    let timer3 = 0, width4 = 0;
+    strip.addEventListener("scroll", () => {
+      clearTimeout(timer3);
+      timer3 = window.setTimeout(() => {
+        if (strip.clientWidth !== width4) return;
+        const now2 = Math.round(strip.scrollLeft / Math.max(1, width4));
+        if (now2 !== at2) {
+          at2 = now2;
+          caption();
+        }
+      }, 60);
+    }, { passive: true });
+    new ResizeObserver(() => {
+      width4 = strip.clientWidth;
+      strip.style.setProperty("--mock", String(width4 / MOCK_W2));
+      place2();
+    }).observe(strip);
+    el3.addEventListener("click", (e) => {
+      const t = e.target, get = (k) => t.closest(`[data-${k}]`)?.getAttribute(`data-${k}`);
+      const screen = get("screen"), tone_ = get("tone-pick"), wide2 = get("size-set");
+      if (screen) {
+        at2 = Number(screen);
+        strip.scrollTo({ left: at2 * strip.clientWidth, behavior: "smooth" });
+        caption();
+      } else if (tone_) {
+        theme = tone_;
+        draw3();
+      } else if (wide2) {
+        size = wide2;
+        draw3();
+      }
+    });
+    return {
+      /** Take a card's pictures; the options that have some come back, '' standing for the question's own. */
+      load(card5) {
+        pics = [...card5?.querySelectorAll(".fe-dv-media") ?? []].map((f) => ({ of: f.closest("[data-media-choice]")?.dataset.mediaChoice ?? "", src: f.dataset.src, name: f.dataset.name, html: f.dataset.kind === "html", marks: f.dataset.marks ?? "" }));
+        const groups = [...new Set(pics.map((p) => p.of))];
+        pics = groups.flatMap((g) => pics.filter((p) => p.of === g));
+        shots = groups.flatMap((g) => shotsOf(pics.filter((p) => p.of === g).map((p) => p.name)).map((s) => ({ ...s, of: g })));
+        strip.replaceChildren();
+        at2 = 0;
+        size = "";
+        of = groups[0] ?? "";
+        el3.hidden = !pics.length;
+        return groups;
+      },
+      look(o) {
+        if (!pics.length) return;
+        const screen = screensOf(of)[at2], has = shots.some((s) => s.of === o);
+        of = has ? o : of;
+        const same5 = screensOf(of).indexOf(screen);
+        if (same5 >= 0) at2 = same5;
+        draw3();
+      }
+    };
+  }
+
+  // src/dp-desk-notes.ts
+  function pointsOf(note2, names2) {
+    return note2.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+      const about = names2.find((n) => l.startsWith(`${n}: `)) ?? "";
+      return { about, text: about ? l.slice(about.length + 2).trim() : l };
+    });
+  }
+  var noteOf2 = (points) => points.filter((p) => p.text.trim()).map((p) => (p.about ? `${p.about}: ` : "") + p.text.trim().replace(/\s*\n\s*/g, " ")).join("\n");
+  var notesHtml = () => `<section class="fe-desk-notes" hidden aria-label="Notes">
+    <header class="fe-desk-row"><span class="fe-desk-scopes" role="group" aria-label="About"></span><button type="button" class="btn" data-tone="accent" data-desk="note">${UI_ICON.check}Done</button></header>
+    <ul class="fe-desk-points"></ul>
+    <div class="fe-desk-write"><textarea class="tb" rows="1" enterkeyhint="done" aria-label="Write a note" placeholder="Write a note"></textarea>
+      <button type="button" class="btn" data-icon data-desk="pic" title="Add a picture" aria-label="Add a picture">${UI_ICON.image}</button>
+      <button type="button" class="btn" data-icon data-variant="solid" data-desk="add" title="Add this note" aria-label="Add this note">${UI_ICON.add}</button></div>
+  </section>`;
+  function wireNotes(p) {
+    const el3 = p.root.querySelector(".fe-desk-notes"), list5 = el3.querySelector("ul"), ta = el3.querySelector("textarea");
+    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+    el3.append(pick);
+    let scope = "question", points = [], home = null, wrote = "", draftAbout = "";
+    const homeNow = () => scope === "page" ? p.page() : p.question();
+    const about = () => scope !== "option" ? "" : ta.value.trim() && draftAbout ? draftAbout : p.option();
+    const pointHtml = (x2, i3) => `<li data-at="${i3}"><button type="button" class="btn fe-desk-grab" data-icon title="Drag to reorder" aria-label="Move this note">${UI_ICON.list}</button>
+      <span class="fe-desk-point" role="button" tabindex="0">${x2.about ? `<b>${esc(x2.about)}</b> ` : ""}${mdInline(x2.text, p.base, { html: false })}</span>
+      <button type="button" class="btn" data-icon data-desk="drop" title="Remove this note" aria-label="Remove this note">${UI_ICON.close}</button></li>`;
+    const paint3 = () => {
+      const scopes = [["question", "Question", !!p.question()], ["option", about() || p.option(), !!p.question() && !!p.option()], ["page", "Whole page", !!p.page()]];
+      el3.querySelector(".fe-desk-scopes").innerHTML = scopes.filter((s) => s[2]).map(([s, label]) => `<button type="button" class="btn" data-scope="${s}" aria-pressed="${s === scope}"><span>${esc(label)}</span></button>`).join("");
+      list5.innerHTML = points.map(pointHtml).join("");
+      list5.hidden = !points.length;
+    };
+    const save2 = () => {
+      if (!home) return;
+      wrote = noteOf2([...points, { about: about(), text: ta.value }]);
+      if (home.box.value === wrote) return;
+      home.box.value = wrote;
+      home.box.dispatchEvent(new Event("input", { bubbles: true }));
+      p.changed();
+    };
+    const add2 = (more = "") => {
+      const text2 = [ta.value.trim(), more].filter(Boolean).join(" ");
+      if (!text2) return;
+      points.push({ about: about(), text: text2 });
+      ta.value = "";
+      draftAbout = "";
+      save2();
+      paint3();
+      list5.scrollTop = list5.scrollHeight;
+    };
+    const read3 = () => {
+      if (scope !== "page" && !p.question()) scope = "page";
+      if (scope === "option" && !p.option()) scope = "question";
+      home = homeNow();
+      wrote = home?.box.value ?? "";
+      points = home ? pointsOf(wrote, home.names) : [];
+      ta.value = "";
+      draftAbout = "";
+      paint3();
+    };
+    const edit2 = (li2) => {
+      const i3 = Number(li2.dataset.at), x2 = points[i3], box3 = document.createElement("textarea");
+      box3.className = "tb";
+      box3.rows = 1;
+      box3.value = x2.text;
+      box3.setAttribute("aria-label", "Change this note");
+      box3.enterKeyHint = "done";
+      li2.querySelector(".fe-desk-point").replaceWith(box3);
+      box3.focus();
+      box3.setSelectionRange(box3.value.length, box3.value.length);
+      box3.addEventListener("input", () => {
+        x2.text = box3.value;
+        save2();
+      });
+      box3.addEventListener("blur", () => {
+        points = points.filter((y) => y.text.trim());
+        save2();
+        paint3();
+      }, { once: true });
+    };
+    el3.addEventListener("click", (e) => {
+      const t = e.target, li2 = t.closest("li"), to = t.closest("[data-scope]")?.dataset.scope;
+      const act3 = t.closest("[data-desk]")?.dataset.desk;
+      if (to) {
+        if (to === "page" !== (scope === "page")) {
+          add2();
+          scope = to;
+          read3();
+        } else {
+          scope = to;
+          draftAbout = to === "option" ? p.option() : "";
+          save2();
+          paint3();
+        }
+        ta.focus();
+      } else if (act3 === "add") {
+        add2();
+        ta.focus();
+      } else if (act3 === "pic") pick.click();
+      else if (act3 === "drop" && li2) {
+        points.splice(Number(li2.dataset.at), 1);
+        save2();
+        paint3();
+      } else if (t.closest(".fe-desk-point") && li2 && !t.closest("a")) edit2(li2);
+    });
+    pick.addEventListener("change", () => {
+      const files2 = [...pick.files ?? []];
+      pick.value = "";
+      void p.keep(home?.id ?? null, files2).then((links2) => {
+        if (links2.length) add2(links2.join(" "));
+      });
+    });
+    ta.addEventListener("input", () => {
+      if (scope === "option" && !draftAbout) draftAbout = p.option();
+      save2();
+    });
+    onKeys(el3, (e) => {
+      const at2 = e.target;
+      if (e.key !== "Enter") return;
+      if (at2 === ta) {
+        e.preventDefault();
+        add2();
+      } else if (at2.matches("li textarea")) {
+        e.preventDefault();
+        at2.blur();
+      } else if (at2.matches(".fe-desk-point")) {
+        e.preventDefault();
+        edit2(at2.closest("li"));
+      }
+    });
+    list5.addEventListener("pointerdown", (e) => {
+      const grab = e.target.closest(".fe-desk-grab"), li2 = grab?.closest("li");
+      if (!grab || !li2) return;
+      e.preventDefault();
+      list5.setPointerCapture(e.pointerId);
+      li2.classList.add("moving");
+      const move = (m) => {
+        const over = [...list5.children].find((c) => c !== li2 && m.clientY < c.getBoundingClientRect().top + c.clientHeight / 2);
+        if (over !== li2.nextElementSibling) list5.insertBefore(li2, over ?? null);
+      };
+      const end = () => {
+        list5.removeEventListener("pointermove", move);
+        points = [...list5.children].map((c) => points[Number(c.dataset.at)]);
+        save2();
+        paint3();
+      };
+      list5.addEventListener("pointermove", move);
+      list5.addEventListener("lostpointercapture", end, { once: true });
+    });
+    return {
+      show(on) {
+        if (on) {
+          el3.hidden = false;
+          read3();
+          ta.focus();
+        } else {
+          add2();
+          el3.hidden = true;
+        }
+      },
+      open: () => !el3.hidden,
+      // The answers were changed from elsewhere, or another option is being looked at.
+      sync() {
+        if (el3.hidden) return;
+        if (homeNow()?.box !== home?.box || home?.box.value !== wrote) read3();
+        else if (!el3.contains(document.activeElement) || document.activeElement === ta) paint3();
+      },
+      settle: () => add2(),
+      count: () => {
+        const h = p.question() ?? p.page();
+        return h ? pointsOf(h.box.value, h.names).length : 0;
+      }
+    };
+  }
+  var nameOf4 = (label) => choiceParts(label).key;
+
+  // src/dp-desk.ts
+  var btn = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-desk="${act3}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
+  var topHtml = (ids) => `<nav class="fe-desk-top fe-desk-row" aria-label="Questions">${btn("home", UI_ICON.list, "Every question")}<span class="fe-desk-tabs">${ids.map((id) => `<button type="button" class="btn" data-go="${esc(id)}">${esc(id)}</button>`).join("")}</span></nav>`;
+  var footHtml = (notes2) => `<footer class="fe-desk-foot">
+    <div class="fe-desk-opts" role="group" aria-label="Options"></div>
+    <p class="fe-desk-say"></p>
+    ${notes2 ? notesHtml() : ""}
+    <div class="fe-desk-bar fe-desk-row">${btn("study", UI_ICON.docTabs, "One by one")}${notes2 ? `<button type="button" class="btn fe-desk-note" data-variant="shade" data-desk="note">${UI_ICON.comment}<span></span></button>` : '<span class="fe-desk-note"></span>'}
+      <button type="button" class="btn fe-desk-choose" data-variant="outline" data-desk="choose" hidden></button><button type="button" class="btn" data-variant="solid" data-desk="next"></button></div>
+  </footer>`;
+  function mountDesk(cfg, box3, p) {
+    const layout2 = box3.querySelector(".fe-dp-layout"), cards2 = [...box3.querySelectorAll(".fe-dp-card")];
+    const ids = cards2.map((c) => c.dataset.id), notesOn = cfg.notes !== false;
+    layout2.insertAdjacentHTML("beforebegin", topHtml(ids));
+    layout2.insertAdjacentHTML("afterend", deskStageHtml() + footHtml(notesOn));
+    const q2 = (s) => box3.querySelector(s);
+    const submit = q2("#fe-dp-submit");
+    let at2 = "", look2 = "", on = false, listTop = 0, tabs = [];
+    const card5 = () => cards2.find((c) => c.dataset.id === at2);
+    const decision = () => cfg.decisions?.find((d) => d.id === at2);
+    const section2 = () => cfg.sections?.find((s) => s.id === at2);
+    const labelOf2 = (code2) => tabs.find((t) => t.code === code2)?.label ?? "";
+    const stage2 = wireDeskStage(box3, () => box3.closest("[data-theme]")?.dataset.theme === "light" ? "light" : "dark");
+    const homeOf = (id, ta) => ta ? { id, box: ta, names: id === null ? [] : tabs.filter((t) => t.code).map((t) => nameOf4(t.label)) } : null;
+    const notes2 = notesOn ? wireNotes({
+      root: box3,
+      base: new URL(".", cards2[0]?.querySelector("img")?.src ?? location.href).href,
+      question: () => at2 ? homeOf(at2, card5()?.querySelector("textarea[data-note]")) : null,
+      page: () => homeOf(null, box3.querySelector("#fe-dp-endnotes")),
+      option: () => look2 ? nameOf4(labelOf2(look2)) : "",
+      keep: p.keep,
+      changed: () => paint3()
+    }) : null;
+    const paintOptions = () => {
+      const picked2 = p.state().picks[at2], opts2 = q2(".fe-desk-opts"), say2 = q2(".fe-desk-say"), choose = q2(".fe-desk-choose"), x2 = section2();
+      opts2.hidden = !(tabs.length || x2);
+      say2.hidden = !tabs.length;
+      choose.hidden = !tabs.length || !look2;
+      if (x2) opts2.innerHTML = [true, false].map((v) => `<button type="button" class="btn" data-variant="outline" data-agree="${v}" aria-pressed="${p.state().agree[at2] !== false === v}">${v ? UI_ICON.check : UI_ICON.close}<span>${v ? "Agree" : "Disagree"}</span></button>`).join("");
+      if (!tabs.length) return;
+      opts2.innerHTML = tabs.map((t2, i3) => `<button type="button" class="btn" data-variant="outline" data-look="${esc(t2.code)}" aria-pressed="${t2.code === look2}">${t2.code && t2.code === picked2 ? UI_ICON.circleCheck : t2.code ? `<kbd class="fe-dp-num">${i3 + (tabs[0].code ? 1 : 0)}</kbd>` : ""}<span>${esc(nameOf4(t2.label))}</span></button>`).join("");
+      const open3 = opts2.querySelector('[aria-pressed="true"]');
+      if (open3) opts2.scrollLeft = open3.offsetLeft - (opts2.clientWidth - open3.offsetWidth) / 2;
+      const t = tabs.find((y) => y.code === look2), parts3 = choiceParts(t.label), why = decision()?.options.find((o) => o.code === look2)?.why ?? "";
+      say2.innerHTML = `${esc([parts3.rest || parts3.key, why].filter(Boolean).join(". "))}${t.rec ? ' <span class="badge" data-size="sm" data-tone="quiet">Recommended</span>' : ""}`;
+      choose.innerHTML = look2 === picked2 ? `${UI_ICON.check}<span>Chosen</span>` : `<span>Choose ${esc(nameOf4(t.label))}</span>`;
+      choose.setAttribute("aria-pressed", String(look2 === picked2));
+    };
+    function paint3() {
+      if (!on) return;
+      box3.querySelectorAll(".fe-desk-tabs [data-go]").forEach((b) => {
+        const flag = p.flag(b.dataset.go), here2 = b.dataset.go === at2;
+        b.setAttribute("aria-current", String(here2));
+        b.classList.toggle("on", here2);
+        if (flag) b.dataset.flag = flag;
+        else delete b.dataset.flag;
+      });
+      if (at2) paintOptions();
+      else q2(".fe-desk-opts").hidden = q2(".fe-desk-say").hidden = q2(".fe-desk-choose").hidden = true;
+      const n = notes2?.count() ?? 0, pill2 = box3.querySelector(".fe-desk-note > span"), next = q2('[data-desk="next"]');
+      if (pill2) pill2.textContent = n ? `${n} note${n === 1 ? "" : "s"}` : "Note";
+      const last = at2 === ids[ids.length - 1];
+      next.innerHTML = at2 ? `${last ? "All" : "Next"}${UI_ICON.next}` : UI_ICON.send + esc(submit.textContent.trim());
+      next.disabled = !at2 && submit.disabled;
+    }
+    const show = (id) => {
+      if (notes2?.open() && id !== at2) notes2.settle();
+      const fresh = id !== at2 || box3.dataset.desk !== (id ? "card" : "home");
+      if (!at2 && on) listTop = layout2.scrollTop;
+      at2 = id;
+      box3.dataset.desk = id ? "card" : "home";
+      if (fresh) {
+        delete box3.dataset.full;
+        const d = decision(), with_ = stage2.load(id ? card5() : null);
+        box3.toggleAttribute("data-pics", with_.length > 0);
+        tabs = d && with_.length ? [...card5().querySelectorAll(".fe-dp-opt")].map((o) => ({ code: o.dataset.code, label: o.dataset.mediaName, rec: "mediaRec" in o.dataset })) : [];
+        if (tabs.length && with_.includes("") && with_.length > 1) tabs.unshift({ code: "", label: "Now", rec: false });
+        look2 = tabs.length ? p.state().picks[id] ?? tabs[0].code : "";
+        stage2.look(look2);
+        layout2.scrollTop = id ? 0 : listTop;
+      }
+      paint3();
+      notes2?.sync();
+      box3.querySelector('.fe-desk-tabs [aria-current="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+    };
+    const open2 = (id) => {
+      show(id);
+      p.go(id);
+    };
+    const note2 = (open3) => {
+      notes2?.show(open3);
+      box3.toggleAttribute("data-noting", open3);
+      delete box3.dataset.full;
+      paint3();
+    };
+    const full = () => {
+      if (box3.dataset.full === void 0) {
+        if (notes2?.open()) note2(false);
+        box3.dataset.full = "";
+      } else delete box3.dataset.full;
+    };
+    box3.addEventListener("click", (e) => {
+      const t = e.target, c = t.closest(".fe-dp-card");
+      if (!on || at2 || !c) return;
+      const noted = t.closest(".fe-dp-addnote"), picture = t.closest(".fe-dv-media");
+      if (!noted && !picture && !t.closest(".fe-dp-q")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      open2(c.dataset.id);
+      const of = picture?.closest("[data-media-choice]")?.dataset.mediaChoice;
+      if (of) {
+        look2 = of;
+        stage2.look(of);
+        paint3();
+      }
+      if (noted) note2(true);
+    }, true);
+    box3.addEventListener("click", (e) => {
+      if (!on) return;
+      const t = e.target, to = t.closest("[data-go]")?.dataset.go, eye = t.closest("[data-look]"), ok = t.closest("[data-agree]");
+      const act3 = t.closest("[data-desk]:not(#fe-dp)")?.dataset.desk;
+      if (to) open2(to);
+      else if (eye) {
+        look2 = eye.dataset.look;
+        stage2.look(look2);
+        paint3();
+        notes2?.sync();
+      } else if (ok) {
+        const sw2 = card5()?.querySelector(".fe-dp-agree-sw");
+        if (sw2 && String(sw2.checked) !== ok.dataset.agree) sw2.click();
+      } else if (t.closest(".fe-desk-slide") || act3 === "full") full();
+      else if (act3 === "home") {
+        if (notes2?.open()) note2(false);
+        show("");
+      } else if (act3 === "study") open2(ids[0]);
+      else if (act3 === "note") note2(!notes2?.open());
+      else if (act3 === "choose") card5()?.querySelector(`.fe-dp-opt[data-code="${CSS.escape(look2)}"] input`)?.click();
+      else if (act3 === "next") {
+        if (notes2?.open()) note2(false);
+        if (!at2) submit.click();
+        else if (at2 === ids[ids.length - 1]) show("");
+        else open2(ids[ids.indexOf(at2) + 1]);
+      }
+    });
+    new MutationObserver(paint3).observe(submit, { childList: true, attributes: true, attributeFilter: ["disabled"] });
+    return {
+      // In the list, touching a card only marks it.
+      follow: (id) => {
+        if (on && at2 && id !== at2) show(id);
+      },
+      sync: () => {
+        if (on) {
+          paint3();
+          notes2?.sync();
+        }
+      },
+      set(v) {
+        if (v === on) return;
+        on = v;
+        if (v) show("");
+        else {
+          if (notes2?.open()) note2(false);
+          at2 = "";
+          box3.removeAttribute("data-pics");
+          delete box3.dataset.desk;
+          delete box3.dataset.full;
+        }
+      }
+    };
   }
 
   // src/dp-cap-text.ts
@@ -25438,14 +25894,14 @@ ${added}`;
       }, () => {
       }),
       paint(b) {
-        const btn2 = part(b, '[data-cap="record"]');
-        if (!btn2) return;
+        const btn3 = part(b, '[data-cap="record"]');
+        if (!btn3) return;
         const on = live4?.box === b, line2 = nextLine(b, shelf), done = !on && !!b.cap.prompts?.length && line2 === null;
         const again = b.redo !== null || shelf.of(b).some((t) => isTake(t, line2));
-        btn2.innerHTML = on ? `${UI_ICON.stop}<span>Stop</span>` : `${UI_ICON.mic}<span>${again ? "Redo" : "Record"}${line2 === null ? "" : ` line ${line2 + 1}`}</span>`;
-        btn2.toggleAttribute("data-live", on);
-        btn2.disabled = done;
-        btn2.title = done ? "Every line has a take" : on ? "Stop and save" : "Record";
+        btn3.innerHTML = on ? `${UI_ICON.stop}<span>Stop</span>` : `${UI_ICON.mic}<span>${again ? "Redo" : "Record"}${line2 === null ? "" : ` line ${line2 + 1}`}</span>`;
+        btn3.toggleAttribute("data-live", on);
+        btn3.disabled = done;
+        btn3.title = done ? "Every line has a take" : on ? "Stop and save" : "Record";
         part(b, ".fe-dp-cap-live").hidden = !on;
         part(b, ".fe-dp-cap-mic").hidden = !mics.length;
         if (!mics.length) return;
@@ -25567,8 +26023,8 @@ ${added}`;
     root2.addEventListener("click", (e) => {
       const t = e.target, b = boxOf2(t);
       if (!b) return;
-      const btn2 = t.closest("[data-cap]"), take = shelf.of(b).find((x2) => x2.n === Number(btn2?.dataset.n));
-      const doing = btn2?.dataset.cap;
+      const btn3 = t.closest("[data-cap]"), take = shelf.of(b).find((x2) => x2.n === Number(btn3?.dataset.n));
+      const doing = btn3?.dataset.cap;
       if (doing === "record") void recorder.toggle(b);
       else if (doing === "attach") part(b, "[data-cap-files]").click();
       else if (doing === "retry") {
@@ -25702,17 +26158,17 @@ ${more}` : more;
   var speakBtnHtml = () => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
   var saidHtml = () => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
   function wireSpeak(cfg, box3, host3) {
-    const btn2 = box3.querySelector("#fe-dp-speak"), card5 = box3.querySelector("#fe-dp-said");
+    const btn3 = box3.querySelector("#fe-dp-speak"), card5 = box3.querySelector("#fe-dp-said");
     const { ears } = dpIo(), items = (cfg.decisions?.length ?? 0) + (cfg.sections?.length ?? 0);
     if (!items || !pageMic()) return { toggle: () => host3.toast(items ? "This address cannot use the microphone" : "Nothing here to answer") };
-    btn2.hidden = false;
+    btn3.hidden = false;
     let on = null, freeEsc = () => {
     }, round = 0;
     const dress2 = (s) => {
-      btn2.dataset.state = s;
-      btn2.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : "Speak"}</span>`;
-      btn2.setAttribute("aria-busy", String(s === "writing" || s === "filling" || s === "starting"));
-      btn2.title = s === "listening" ? "Stop and fill in" : "Say your answers";
+      btn3.dataset.state = s;
+      btn3.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : "Speak"}</span>`;
+      btn3.setAttribute("aria-busy", String(s === "writing" || s === "filling" || s === "starting"));
+      btn3.title = s === "listening" ? "Stop and fill in" : "Say your answers";
     };
     const shut = () => {
       card5.hidden = true;
@@ -25781,9 +26237,9 @@ ${more}` : more;
     };
     const toggle = () => {
       if (on) on.stop();
-      else if (btn2.getAttribute("aria-busy") !== "true") start();
+      else if (btn3.getAttribute("aria-busy") !== "true") start();
     };
-    btn2.addEventListener("click", toggle);
+    btn3.addEventListener("click", toggle);
     card5.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (b?.dataset.said === "close") drop2();
@@ -26173,6 +26629,7 @@ ${more}` : more;
       const end = box3.querySelector("#fe-dp-endnotes");
       if (end) end.value = state2.endNotes;
       pictures.paint();
+      desk?.sync();
       box3.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(notesOn.get()));
       tally();
       answer2?.changed();
@@ -26182,8 +26639,9 @@ ${more}` : more;
       editedAt.set(Date.now());
       tally();
       answer2?.changed();
+      desk?.sync();
     };
-    let answer2 = null;
+    let answer2 = null, desk = null;
     const shut = new Set(folded.get());
     for (const g of box3.querySelectorAll(".fe-dp-grp")) {
       if (shut.has(g.dataset.grp)) g.open = false;
@@ -26248,6 +26706,7 @@ ${more}` : more;
       c.classList.add("current");
       paintStep();
       markRail();
+      desk?.follow(c.dataset.id);
     };
     const focusCard = (c, scroll = true) => {
       setCurrent(c);
@@ -26298,14 +26757,19 @@ ${more}` : more;
         if (l[0] ?? cards2()[0]) setCurrent(l[0] ?? cards2()[0]);
       }
       box3.classList.toggle("one", on);
-      const btn2 = box3.querySelector("#fe-dp-one");
-      btn2.setAttribute("aria-pressed", String(on));
-      btn2.title = on ? "Every card in a list" : "One card at a time";
+      const btn3 = box3.querySelector("#fe-dp-one");
+      btn3.setAttribute("aria-pressed", String(on));
+      btn3.title = on ? "Every card in a list" : "One card at a time";
       const g = current5?.closest("details");
       if (on && g && !g.open) g.open = true;
       paintStep();
       if (on) box3.scrollTop = 0;
       else current5?.scrollIntoView({ block: "start" });
+    };
+    const small = matchMedia("(max-width:760px) and (pointer:coarse)");
+    const fitScreen = () => {
+      if (small.matches) setOne(false);
+      desk?.set(small.matches);
     };
     const onePref = textPref("bfb-dp-one-v1", "auto");
     const toggleOne = () => {
@@ -26424,8 +26888,14 @@ ${more}` : more;
       if (c) focusCard(c, false);
     }, () => live4() && (typingNote() || !!box3.querySelector(".zoomed")));
     paint3();
+    desk = mountDesk(cfg, box3, { state: () => state2, flag: (id) => flagOf(cfg, state2, id), keep: pictures.keep, go: (id) => {
+      const c = card5(id);
+      if (c) setCurrent(c);
+    } });
+    small.addEventListener("change", fitScreen);
     const heavy = [...box3.querySelectorAll(".fe-dv-stage")].filter((s) => s.querySelectorAll(".fe-dv-media").length > 2).length > 1;
     setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box3.parentElement?.clientWidth ?? 0) >= 1e3);
+    fitScreen();
   }
 
   // src/directions-links.ts
@@ -27790,8 +28260,8 @@ ${more}` : more;
   }
   function initFeedback(a) {
     app = a;
-    const btn2 = document.getElementById("fe-bug-btn");
-    btn2?.addEventListener("click", () => openFeedback(btn2));
+    const btn3 = document.getElementById("fe-bug-btn");
+    btn3?.addEventListener("click", () => openFeedback(btn3));
   }
 
   // src/feedback-view.ts
@@ -28590,29 +29060,29 @@ ${i3.text}`;
     }
   }
   function initVoiceBoxes(root2, toast) {
-    const btn2 = document.createElement("button");
-    btn2.type = "button";
-    btn2.className = "btn fe-voice";
-    btn2.dataset.size = "sm";
-    btn2.innerHTML = `${UI_ICON.mic}<span></span>`;
-    const say2 = btn2.querySelector("span");
+    const btn3 = document.createElement("button");
+    btn3.type = "button";
+    btn3.className = "btn fe-voice";
+    btn3.dataset.size = "sm";
+    btn3.innerHTML = `${UI_ICON.mic}<span></span>`;
+    const say2 = btn3.querySelector("span");
     let ta = null, on = null;
     let caret = { start: 0, end: 0 };
     const anchors = CSS.supports("anchor-name", "--a");
-    btn2.toggleAttribute("data-anchored", anchors);
+    btn3.toggleAttribute("data-anchored", anchors);
     const place2 = () => {
       if (anchors || !ta?.isConnected) return;
-      btn2.style.left = `${ta.offsetLeft + ta.offsetWidth - btn2.offsetWidth}px`;
-      btn2.style.top = `${ta.offsetTop + ta.offsetHeight - btn2.offsetHeight}px`;
+      btn3.style.left = `${ta.offsetLeft + ta.offsetWidth - btn3.offsetWidth}px`;
+      btn3.style.top = `${ta.offsetTop + ta.offsetHeight - btn3.offsetHeight}px`;
     };
     const sizes = new ResizeObserver(place2);
     const dress2 = (state2) => {
-      btn2.dataset.state = state2;
-      btn2.toggleAttribute("data-icon", state2 === "off" || state2 === "starting");
-      btn2.setAttribute("aria-busy", String(state2 === "writing"));
-      btn2.title = state2 === "off" ? "Talk" : state2 === "writing" ? "Writing it down" : "Stop and write it";
-      btn2.setAttribute("aria-label", btn2.title);
-      btn2.firstElementChild.outerHTML = state2 === "listening" ? UI_ICON.stop : UI_ICON.mic;
+      btn3.dataset.state = state2;
+      btn3.toggleAttribute("data-icon", state2 === "off" || state2 === "starting");
+      btn3.setAttribute("aria-busy", String(state2 === "writing"));
+      btn3.title = state2 === "off" ? "Talk" : state2 === "writing" ? "Writing it down" : "Stop and write it";
+      btn3.setAttribute("aria-label", btn3.title);
+      btn3.firstElementChild.outerHTML = state2 === "listening" ? UI_ICON.stop : UI_ICON.mic;
       say2.textContent = state2 === "listening" ? "0:00" : "";
       place2();
     };
@@ -28622,13 +29092,13 @@ ${i3.text}`;
       ta?.style.removeProperty("anchor-name");
       ta = t;
       if (anchors) t.style.setProperty("anchor-name", "--fe-voice-box");
-      t.before(btn2);
+      t.before(btn3);
       dress2("off");
       sizes.observe(t);
     };
     const hide = () => {
       sizes.disconnect();
-      btn2.remove();
+      btn3.remove();
       ta?.style.removeProperty("anchor-name");
       ta = null;
     };
@@ -28640,12 +29110,12 @@ ${i3.text}`;
           dress2(s);
           if (s === "off") {
             on = null;
-            btn2.style.removeProperty("--lv");
+            btn3.style.removeProperty("--lv");
             if (document.activeElement !== box3) hide();
           }
         },
         level: (v, seconds) => {
-          btn2.style.setProperty("--lv", String(Math.sqrt(v)));
+          btn3.style.setProperty("--lv", String(Math.sqrt(v)));
           say2.textContent = clock(seconds);
         },
         // Words typed while talking stay; what was said goes where the caret is now.
@@ -28669,13 +29139,13 @@ ${i3.text}`;
       if (canTalk(e.target) && e.target !== ta) show(e.target);
     });
     root2.addEventListener("focusout", (e) => {
-      if (e.target === ta && !on && e.relatedTarget !== btn2) hide();
+      if (e.target === ta && !on && e.relatedTarget !== btn3) hide();
     });
     root2.addEventListener("input", (e) => {
       if (e.target === ta) place2();
     });
-    btn2.addEventListener("mousedown", (e) => e.preventDefault());
-    btn2.addEventListener("click", (e) => {
+    btn3.addEventListener("mousedown", (e) => e.preventDefault());
+    btn3.addEventListener("click", (e) => {
       e.stopPropagation();
       if (on) on.stop();
       else if (ta) {
@@ -28939,15 +29409,15 @@ ${i3.text}`;
 
   // src/voice.ts
   function initVoice(app2) {
-    const btn2 = document.getElementById("fe-talk-btn");
+    const btn3 = document.getElementById("fe-talk-btn");
     if (!pageMic()) {
-      btn2.hidden = true;
+      btn3.hidden = true;
       return;
     }
     const boxes2 = initVoiceBoxes(app2.fe, app2.toast);
-    btn2.addEventListener("click", () => talkAnywhere(app2, btn2));
+    btn3.addEventListener("click", () => talkAnywhere(app2, btn3));
     bind("talk", () => {
-      if (!boxes2.toggle()) talkAnywhere(app2, btn2);
+      if (!boxes2.toggle()) talkAnywhere(app2, btn3);
     });
   }
 
@@ -31988,6 +32458,95 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
 `;
 
+  // src/css/dp-desk.ts
+  var DP_DESK_CSS = `
+#fe.fe-dp-web[data-fit]{bottom:auto;height:var(--seen-h)}
+:is(.fe-desk-top,.fe-desk-stage,.fe-desk-foot){display:none}
+#fe-dp[data-desk]{--tap:44px;--words:16px;--small:14px;--ctl-md:var(--tap);--type-ui:var(--small);display:flex;flex-direction:column;overflow:hidden;padding:0;font-size:var(--words)}
+#fe-dp[data-desk][hidden]{display:none}
+#fe-dp[data-desk] .fe-desk-row{display:flex;align-items:center;gap:var(--sp-3)}
+#fe-dp[data-desk] [hidden]{display:none}
+#fe-dp[data-desk]>.fe-dp-layout{display:block;flex:1 1 0;min-height:0;width:100%;max-width:none;margin:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:var(--sp-5) var(--sp-6) 25vh}
+#fe-dp[data-desk] .fe-dp-side{display:none}
+#fe-dp[data-desk="card"] .fe-dp-col>:not(#fe-dp-body){display:none}
+#fe-dp[data-desk="card"] .fe-dp-grp:not(:has(.fe-dp-card.current)),#fe-dp[data-desk="card"] .fe-dp-card:not(.current),#fe-dp[data-desk="card"] :is(.fe-dp-end,.fe-dp-grp>summary,.fe-dp-grp-ctx){display:none}
+/* The list: what the page is, then every question with its answers. */
+#fe-dp[data-desk] .fe-dp-title{font-size:calc(var(--words) * 1.5)}
+#fe-dp[data-desk] .fe-dp-intro .fe-md{font-size:var(--words);line-height:1.5}
+#fe-dp[data-desk] .fe-dp-bar{position:static;margin:0 0 var(--sp-5);padding:0;border:0;background:none;box-shadow:none;overflow:visible}
+#fe-dp[data-desk] .fe-dp-bar :is(#fe-dp-one,#fe-dp-notes,#fe-dp-look,#fe-dp-marks,#fe-dp-flagged,#fe-dp-submit,.fe-dp-bar-gap){display:none}
+#fe-dp[data-desk="home"] .fe-dp-card{--ctl-sm:var(--tap);--type-small:var(--small);padding:var(--sp-5)}
+#fe-dp[data-desk="home"] .fe-dp-card.current{box-shadow:none}
+#fe-dp[data-desk="home"] .fe-dp-card :is(.fe-dp-note,.fe-dv-stage-rail,.fe-dv-media-acts,.fe-dp-edge,[data-note-pic]),#fe-dp[data-desk="home"] .fe-dp-end{display:none}
+#fe-dp[data-desk="home"] .fe-dv-stage-view .fe-dv-media img{max-height:38vh}
+#fe-dp[data-desk="home"] .fe-dp-agree{min-height:var(--tap);font-size:var(--small)}
+/* The questions along the top. */
+#fe-dp[data-desk] .fe-desk-top{flex:none;padding:0 var(--sp-3)}
+#fe-dp[data-desk="card"] .fe-desk-top{display:flex}
+#fe-dp[data-desk="home"] .fe-desk-top{display:none}
+.fe-desk-tabs{flex:1;min-width:0;display:flex;gap:var(--sp-1);overflow-x:auto;scrollbar-width:none}
+.fe-desk-tabs .btn{position:relative;flex:0 0 var(--tap)}
+.fe-desk-tabs .btn[data-flag]::after{content:'';position:absolute;top:var(--sp-3);right:var(--sp-3);width:var(--sp-3);aspect-ratio:1;border-radius:var(--r-full);background:var(--ac)}
+.fe-desk-tabs .btn[data-flag="changed"]::after{background:var(--gold)}
+/* The question itself, without its box: the page is the card here. */
+#fe-dp[data-desk="card"] .fe-dp-card{padding:0;border:0;background:none;box-shadow:none;gap:var(--sp-3)}
+#fe-dp[data-desk] .fe-dp-q{font-size:calc(var(--words) * 1.15)}
+#fe-dp[data-desk="card"] .fe-dp-card :is(.fe-dp-id,.fe-dv-tone,.fe-dp-agree,.fe-dp-note,.fe-dp-notefoot){display:none}
+#fe-dp[data-desk] .fe-dp-md>.fe-md{font-size:var(--words);line-height:1.5}
+#fe-dp[data-desk] .fe-dp-opt{min-height:calc(var(--tap) * 1.25);justify-content:center;padding:var(--sp-4) var(--sp-5)}
+#fe-dp[data-desk] .fe-dp-opt-lbl{font-size:var(--words)}
+#fe-dp[data-desk] .fe-dp-why{font-size:var(--small)}
+/* With pictures, the words keep to a few lines and the pictures take the rest. */
+#fe-dp[data-desk="card"][data-pics]>.fe-dp-layout{flex:0 1 auto;max-height:42%;padding:var(--sp-2) var(--sp-6) var(--sp-3)}
+#fe-dp[data-desk][data-pics] .fe-dp-card :is(.fe-dp-opts,.fe-dv-stage,.fe-dv-strip){display:none}
+#fe-dp[data-desk][data-pics] .fe-dp-card .fe-dv-clamp:not(.open){--lines:2!important}
+#fe-dp[data-desk="card"] .fe-desk-stage:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+.fe-desk-strip{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.fe-desk-slide{flex:0 0 100%;min-width:0;height:100%;box-sizing:border-box;padding:0 var(--sp-6);scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
+.fe-desk-pic{position:relative;max-width:100%;height:100%;display:grid;place-items:center;min-height:0}
+.fe-desk-pic>img{display:block;max-width:100%;max-height:100%;min-height:0;border-radius:var(--r-sm);box-shadow:var(--card-sh)}
+.fe-desk-mock{display:block;width:100%;height:100%;overflow:hidden;border-radius:var(--r-sm);background:rgb(var(--paper))}
+.fe-desk-mock>iframe{width:1280px;height:calc(100% / var(--mock,.3));border:0;transform:scale(var(--mock,.3));transform-origin:0 0;pointer-events:none}
+.fe-desk-cap{flex:none;padding:0 var(--sp-3) 0 var(--sp-6)}
+.fe-desk-screens{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
+.fe-desk-screen{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mt);font-size:var(--small)}
+.fe-desk-vars{flex:none;display:flex}
+/* A tap fills the page: the picture at the full width, read by scrolling, with the options still there to flip. Writing a note does the same, since the keyboard leaves too little height for a whole picture. */
+#fe-dp[data-full]>.fe-dp-layout,#fe-dp[data-full] :is(.fe-desk-say,.fe-desk-bar){display:none}
+#fe-dp:is([data-full],[data-noting]) .fe-desk-slide{display:block;padding:0;overflow-y:auto}
+#fe-dp:is([data-full],[data-noting]) .fe-desk-pic{height:auto;display:block}
+#fe-dp:is([data-full],[data-noting]) .fe-desk-pic>img{width:100%;max-height:none;border-radius:0}
+#fe-dp[data-full] .fe-desk-mock>iframe{pointer-events:auto}
+/* Options, what the open one says, the notes, and the way on. */
+#fe-dp[data-desk] .fe-desk-foot{flex:none;display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-3) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom));border-top:1px solid var(--bd);background:var(--pane)}
+.fe-desk-opts{display:flex;gap:var(--sp-3);overflow-x:auto;scrollbar-width:none}
+.fe-desk-opts .btn{flex:1 0 auto;max-width:70%}
+:is(.fe-desk-opts .btn,.fe-desk-choose)>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-desk-opts svg{flex:none;color:var(--ac)}
+.fe-desk-say{margin:0;max-height:2.8em;overflow:auto;font-size:var(--small);line-height:1.4;color:var(--mt)}
+.fe-desk-note{flex:1 1 0;justify-content:flex-start}
+.fe-desk-bar:has(>.fe-desk-choose:not([hidden]))>.fe-desk-note{flex:none}
+.fe-desk-choose{flex:1 1 0;min-width:0}
+#fe-dp[data-desk="card"] [data-desk="study"]{display:none}
+/* Notes open under the pictures, which stay; the words above make room. */
+#fe-dp[data-desk="card"][data-noting]>.fe-dp-layout,#fe-dp[data-noting] :is(.fe-desk-say,.fe-desk-bar){display:none}
+#fe-dp[data-desk="card"][data-noting]:not([data-pics])>.fe-dp-layout{display:block}
+.fe-desk-notes{display:flex;flex-direction:column;gap:var(--sp-2);min-height:0}
+.fe-desk-scopes{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
+.fe-desk-scopes .btn{flex:0 1 auto}
+.fe-desk-scopes .btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-desk-points{margin:0;padding:0;list-style:none;max-height:24vh;overflow:auto}
+.fe-desk-points>li{display:flex;align-items:center;gap:var(--sp-2);border-bottom:1px solid var(--bd)}
+.fe-desk-points>li.moving{background:var(--on);border-radius:var(--row-r)}
+.fe-desk-grab{touch-action:none;color:var(--dm)}
+.fe-desk-point{flex:1;min-width:0;padding:var(--sp-3) 0;line-height:1.4;overflow-wrap:anywhere}
+.fe-desk-point>b:first-child{color:var(--ac);font-weight:600}
+.fe-desk-point img{display:block;max-height:16vh;max-width:70%;margin:var(--sp-2) 0;border-radius:var(--r-sm)}
+.fe-desk-write{display:flex;align-items:flex-end;gap:var(--sp-2)}
+#fe-dp[data-desk] .fe-desk-notes textarea{flex:1;min-width:0;min-height:var(--tap);max-height:22vh;box-sizing:border-box;field-sizing:content;resize:none;padding:var(--sp-4) var(--sp-5);font-size:var(--words);line-height:1.4}
+#fe:has(>#fe-main>#fe-dp[data-desk="card"]:not([hidden]))>:is(#fe-bar,#fe-rail){display:none}
+`;
+
   // src/css/dp-captures.ts
   var DP_CAPTURES_CSS = `
 .fe-recorder{position:fixed;right:0;bottom:0;width:var(--sp-1);height:var(--sp-1);border:0;opacity:0;pointer-events:none}
@@ -32354,7 +32913,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 `;
 
   // src/styles.ts
-  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + FOUND_FILE_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + VOICE_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
+  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + FOUND_FILE_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + VOICE_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS + DP_DESK_CSS;
 
   // src/css/controls.ts
   var CONTROLS_CSS = `
@@ -33404,7 +33963,7 @@ th.sorted{color:var(--tx)}
     submitOpen(true);
     return true;
   }
-  function mountGoto(btn2, home, go2) {
+  function mountGoto(btn3, home, go2) {
     let box3 = null;
     let layer4 = null;
     const close = () => layer4?.close("api");
@@ -33421,7 +33980,7 @@ th.sorted{color:var(--tx)}
       suggestPaths(input, box3.querySelector("datalist"), home);
       layer4 = openLayer(box3, {
         kind: "popover",
-        anchor: btn2,
+        anchor: btn3,
         offset: 6,
         role: "dialog",
         label: "Go to a path",
@@ -33432,7 +33991,7 @@ th.sorted{color:var(--tx)}
             box3 = null;
             submitOpen = null;
           }
-          btn2.classList.remove("on");
+          btn3.classList.remove("on");
         }
       });
       if (!layer4.open) {
@@ -33440,7 +33999,7 @@ th.sorted{color:var(--tx)}
         return;
       }
       input.select();
-      btn2.classList.add("on");
+      btn3.classList.add("on");
       const say2 = (text2) => {
         const msg = box3.querySelector(".fe-goto-msg");
         msg.hidden = false;
@@ -33475,7 +34034,7 @@ th.sorted{color:var(--tx)}
       });
       input.addEventListener("input", () => lastPref.set(input.value));
     };
-    btn2.addEventListener("click", (e) => {
+    btn3.addEventListener("click", (e) => {
       e.preventDefault();
       if (box3) close();
       else open2();
@@ -33661,9 +34220,9 @@ th.sorted{color:var(--tx)}
       crumbLayer?.close("api");
     }
     const bc = el("fe-bc"), more = el("fe-crumb-more");
-    const openCrumbMenu = (btn2, key, html) => {
+    const openCrumbMenu = (btn3, key, html) => {
       crumbMenu.innerHTML = html;
-      crumbLayer = openLayer(crumbMenu, { kind: "popover", anchor: btn2, role: "menu", group: "menu", onClose: () => {
+      crumbLayer = openLayer(crumbMenu, { kind: "popover", anchor: btn3, role: "menu", group: "menu", onClose: () => {
         crumbMenuUrl = null;
       } });
       if (!crumbLayer.open) return false;
@@ -33777,16 +34336,16 @@ th.sorted{color:var(--tx)}
         }).join("")}</div>`);
         return;
       }
-      const btn2 = e.target.closest(".fe-crumb-dd");
-      if (!btn2) return;
+      const btn3 = e.target.closest(".fe-crumb-dd");
+      if (!btn3) return;
       e.preventDefault();
       e.stopPropagation();
-      const url = btn2.dataset.url;
+      const url = btn3.dataset.url;
       if (crumbLayer?.open && crumbMenuUrl === url) {
         closeCrumbMenu();
         return;
       }
-      if (!openCrumbMenu(btn2, url, emptyHtml("loading", "Loading\u2026", { inline: true }))) return;
+      if (!openCrumbMenu(btn3, url, emptyHtml("loading", "Loading\u2026", { inline: true }))) return;
       const text2 = await fetchFileText(url).catch((err) => {
         console.error("[BFB] crumb dropdown failed:", url, err);
         return null;
@@ -33859,14 +34418,14 @@ th.sorted{color:var(--tx)}
   var withMark = (text2, m) => setField(setField(text2, "bfb-icon", m.icon || null), "bfb-color", m.color || null);
   var SHAPES = Object.keys(RULE_GLYPHS).filter((g) => !DOC_KINDS[g] && !Object.values(DOC_KINDS).some(([used]) => used === g));
   var word3 = (s) => s[0].toUpperCase() + s.slice(1);
-  function showMark(btn2, path) {
-    btn2.innerHTML = icoPath(path);
+  function showMark(btn3, path) {
+    btn3.innerHTML = icoPath(path);
     const link = document.querySelector('link[rel="icon"]'), mark = markOf(path);
     if (link) link.href = mark && markIconUrl(mark) || appIconUrl();
   }
-  function wireMarkPicker(btn2) {
+  function wireMarkPicker(btn3) {
     let pop = null;
-    btn2.addEventListener("click", () => {
+    btn3.addEventListener("click", () => {
       if (pop?.open) {
         pop.close();
         return;
@@ -33892,7 +34451,7 @@ th.sorted{color:var(--tx)}
         });
       });
       paint3();
-      pop = openLayer(box3, { kind: "popover", anchor: btn2, place: "below", align: "start", role: "dialog", label: "Icon and colour", onClose: () => box3.remove() });
+      pop = openLayer(box3, { kind: "popover", anchor: btn3, place: "below", align: "start", role: "dialog", label: "Icon and colour", onClose: () => box3.remove() });
     });
   }
 
@@ -35854,8 +36413,8 @@ ${app2.outerHTML}
     else saveBlob(await (await fetch(await svgToPng(svg2, w, h))).blob(), name2);
     return `Saved ${name2}`;
   }
-  function openBlockMenu(btn2, toast) {
-    const block = btn2.closest(".fe-md-code, .fe-md-tablewrap");
+  function openBlockMenu(btn3, toast) {
+    const block = btn3.closest(".fe-md-code, .fe-md-tablewrap");
     if (!block) return;
     const target = block.matches(".fe-md-tablewrap") ? block.querySelector("table") ?? block : block;
     const kind = block.matches(".fe-md-tablewrap") ? "table" : "code";
@@ -35864,7 +36423,7 @@ ${app2.outerHTML}
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
-    const layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Save or copy this block" });
+    const layer4 = openLayer(menu2, { kind: "popover", anchor: btn3, role: "menu", group: "menu", label: "Save or copy this block" });
     menu2.addEventListener("click", (e) => {
       const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
       if (!fmt) return;
@@ -35967,13 +36526,13 @@ ${app2.outerHTML}
     paintSide2();
     void paint3();
   }
-  function wireDocExport(btn2, doc, page, toast) {
+  function wireDocExport(btn3, doc, page, toast) {
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-preview title="See it and set it up first">${UI_ICON.eye}<span>Preview</span></div><div class="fe-ctx-sep"></div>` + FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
     let layer4 = null;
-    btn2.addEventListener("click", () => {
-      layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
+    btn3.addEventListener("click", () => {
+      layer4 = openLayer(menu2, { kind: "popover", anchor: btn3, role: "menu", group: "menu", label: "Export" });
     });
     menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest("[data-fmt], [data-preview]");
@@ -36319,15 +36878,15 @@ ${d.message}` : d.message;
       const up = el3.classList.contains("show");
       el3.textContent = msg;
       if (action) {
-        const btn2 = document.createElement("button");
-        btn2.className = "fe-toast-act";
-        btn2.textContent = action.label;
-        btn2.title = action.label;
-        btn2.addEventListener("click", () => {
+        const btn3 = document.createElement("button");
+        btn3.className = "fe-toast-act";
+        btn3.textContent = action.label;
+        btn3.title = action.label;
+        btn3.addEventListener("click", () => {
           action.run();
           el3.classList.remove("show");
         });
-        el3.append(" \xB7 ", btn2);
+        el3.append(" \xB7 ", btn3);
         ms = Math.max(ms, 6e3);
       }
       el3.classList.toggle("act", !!action);
@@ -37606,20 +38165,20 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           if (t && !t.pinned) closeById(t.id);
         });
       });
-      el3.querySelectorAll(".fe-tab-x").forEach((btn2) => {
-        btn2.addEventListener("click", (e) => {
+      el3.querySelectorAll(".fe-tab-x").forEach((btn3) => {
+        btn3.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (btn2.dataset.id) closeById(btn2.dataset.id);
+          if (btn3.dataset.id) closeById(btn3.dataset.id);
           else closeHere();
         });
       });
-      el3.querySelectorAll(".fe-tab-more").forEach((btn2) => {
-        btn2.addEventListener("click", (e) => {
+      el3.querySelectorAll(".fe-tab-more").forEach((btn3) => {
+        btn3.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const t = state2.list.find((x2) => x2.id === btn2.dataset.id);
-          if (t) menu2.open(t, btn2);
+          const t = state2.list.find((x2) => x2.id === btn3.dataset.id);
+          if (t) menu2.open(t, btn3);
         });
       });
     }
@@ -37748,10 +38307,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         addCard(plus, toast, changed);
         return;
       }
-      const btn2 = t.closest(".fe-nd-rm, .fe-nd-join");
-      if (!btn2 || btn2.dataset.busy) return;
-      const at2 = { address: btn2.dataset.address, share: btn2.dataset.share };
-      if (btn2.matches(".fe-nd-rm")) {
+      const btn3 = t.closest(".fe-nd-rm, .fe-nd-join");
+      if (!btn3 || btn3.dataset.busy) return;
+      const at2 = { address: btn3.dataset.address, share: btn3.dataset.share };
+      if (btn3.matches(".fe-nd-rm")) {
         try {
           changed((await notes.netDisk({ action: "remove", ...at2 })).disks);
         } catch (err) {
@@ -37759,8 +38318,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         }
         return;
       }
-      btn2.dataset.busy = "";
-      btn2.querySelector(".fe-nd-on").textContent = "joining";
+      btn3.dataset.busy = "";
+      btn3.querySelector(".fe-nd-on").textContent = "joining";
       try {
         go(fileHref((await notes.netDisk({ action: "connect", ...at2 })).path + "/"));
       } catch (err) {
@@ -39357,9 +39916,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     reach: line('<path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1"/><path d="m21 21-1.9-1.9"/><circle cx="17" cy="17" r="3"/>')
   };
   var REACH3 = "Filter opens the folders that hold a match (v f)";
-  var btn = (tool, face2, title2, more = "") => `<button type="button" class="btn" data-icon data-tree="${tool}" title="${title2}" aria-label="${title2}"${more}>${face2}</button>`;
-  var treeBarHtml = (reach) => btn("open", ICON.open, "Expand all (\u21E7\u2192)") + btn("close", ICON.close, "Collapse all (\u21E7\u2190)") + btn("levels", ICON.levels, "Expand to a level (v 1 to 9)", ' aria-haspopup="menu" aria-expanded="false"') + btn("reach", ICON.reach, REACH3, ` aria-pressed="${reach}"`);
-  var treeMenuHtml = (reach, inside2) => btn("open", ICON.open, inside2 ? "Expand everything in it" : "Expand all") + btn("close", ICON.close, inside2 ? "Collapse everything in it" : "Collapse all") + '<span class="bar-sep" aria-hidden="true"></span>' + [1, 2, 3].map((n) => btn(`l${n}`, String(n), `Expand ${n} level${n > 1 ? "s" : ""}`)).join("") + '<span class="bar-sep" aria-hidden="true"></span>' + btn("reach", ICON.reach, REACH3, ` aria-pressed="${reach}"`);
+  var btn2 = (tool, face2, title2, more = "") => `<button type="button" class="btn" data-icon data-tree="${tool}" title="${title2}" aria-label="${title2}"${more}>${face2}</button>`;
+  var treeBarHtml = (reach) => btn2("open", ICON.open, "Expand all (\u21E7\u2192)") + btn2("close", ICON.close, "Collapse all (\u21E7\u2190)") + btn2("levels", ICON.levels, "Expand to a level (v 1 to 9)", ' aria-haspopup="menu" aria-expanded="false"') + btn2("reach", ICON.reach, REACH3, ` aria-pressed="${reach}"`);
+  var treeMenuHtml = (reach, inside2) => btn2("open", ICON.open, inside2 ? "Expand everything in it" : "Expand all") + btn2("close", ICON.close, inside2 ? "Collapse everything in it" : "Collapse all") + '<span class="bar-sep" aria-hidden="true"></span>' + [1, 2, 3].map((n) => btn2(`l${n}`, String(n), `Expand ${n} level${n > 1 ? "s" : ""}`)).join("") + '<span class="bar-sep" aria-hidden="true"></span>' + btn2("reach", ICON.reach, REACH3, ` aria-pressed="${reach}"`);
   function runTreeTool(listing, from, under) {
     const { tree } = listing, tool = from.dataset.tree;
     if (tool === "open") tree.openAll(under);
@@ -40830,13 +41389,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   function listingPanels() {
     const sgPanel = el("fe-sg-panel");
     const isOpen = (panel2) => foldingTo(panel2) ?? !panel2.hidden;
-    const panelButton = (btn2, panel2, opened3) => btn2.addEventListener("click", () => {
+    const panelButton = (btn3, panel2, opened3) => btn3.addEventListener("click", () => {
       const open2 = !isOpen(panel2);
       foldTo(panel2, open2, (on) => {
         panel2.hidden = !on;
       });
-      btn2.classList.toggle("on", open2);
-      btn2.setAttribute("aria-expanded", String(open2));
+      btn3.classList.toggle("on", open2);
+      btn3.setAttribute("aria-expanded", String(open2));
       if (open2) opened3?.();
     });
     panelButton(el("fe-sg-btn"), sgPanel);
@@ -40857,11 +41416,11 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !listingShown() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "") || filterBar.contains(document.activeElement)) return;
-      const btn2 = isOpen(filterBar) ? el("fe-filter-btn") : isOpen(sgPanel) ? el("fe-sg-btn") : null;
-      if (!btn2) return;
+      const btn3 = isOpen(filterBar) ? el("fe-filter-btn") : isOpen(sgPanel) ? el("fe-sg-btn") : null;
+      if (!btn3) return;
       e.preventDefault();
       e.stopPropagation();
-      btn2.click();
+      btn3.click();
     }, true);
   }
 
@@ -41476,8 +42035,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const scroll = el("fe-scroll");
     const onHome = () => fe.classList.contains("fe-home-mode");
     const onListing = () => listingShown();
-    const copyText = (val, btn2) => {
-      void copyWithCheck(btn2, val).then((ok) => toast(ok ? `Copied: ${val}` : "Copy failed"));
+    const copyText = (val, btn3) => {
+      void copyWithCheck(btn3, val).then((ok) => toast(ok ? `Copied: ${val}` : "Copy failed"));
     };
     const rowBtn = (en, cls) => scroll.querySelector(`[data-idx="${ls.visible.indexOf(en)}"] .${cls}`);
     const renameRow = (en) => {
@@ -41526,11 +42085,11 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         if (en2) menu2.open(en2, { x: r.left, y: r.bottom }, more.closest("[data-idx]"));
         return;
       }
-      const btn2 = e.target.closest(".fe-act-btn");
-      if (btn2) {
+      const btn3 = e.target.closest(".fe-act-btn");
+      if (btn3) {
         e.preventDefault();
         e.stopPropagation();
-        copyText(btn2.dataset.copy || "", btn2);
+        copyText(btn3.dataset.copy || "", btn3);
         return;
       }
       const en = entryAt(e);
@@ -41988,7 +42547,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     return parts3.join(" ").toLowerCase();
   }
   var hasAll = (hay, ws) => ws.every((w) => hay.includes(w));
-  function nameOf4(unit, cardTitle2) {
+  function nameOf5(unit, cardTitle2) {
     const l = unit.querySelector(".fe-set-l")?.textContent?.trim();
     return l || cardTitle2;
   }
@@ -42066,7 +42625,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
             if (ok) {
               shown3++;
               marked3.push(u);
-              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
+              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf5(u, title2), el: u });
             }
           }
           group2.classList.toggle("fe-sr-miss", !shown3);
@@ -44051,10 +44610,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     let dragSrc = null;
     function syncStar() {
       const on = getSaved().some((p) => samePlace(p.path, rawPath));
-      const btn2 = el("fe-bm-btn");
-      btn2.classList.toggle("on", on);
+      const btn3 = el("fe-bm-btn");
+      btn3.classList.toggle("on", on);
       const what = app2.fileMode ? "file" : "folder";
-      btn2.title = on ? `Remove this ${what} from Saved` : `Save this ${what}`;
+      btn3.title = on ? `Remove this ${what} from Saved` : `Save this ${what}`;
       el("fe-bm-path").setAttribute("fill", on ? "currentColor" : "none");
     }
     function refreshSaved() {
@@ -44082,11 +44641,11 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           d.open = o2;
         });
       }));
-      els(".fe-rm-btn", svList).forEach((btn2) => {
-        btn2.addEventListener("click", (e) => {
+      els(".fe-rm-btn", svList).forEach((btn3) => {
+        btn3.addEventListener("click", (e) => {
           e.stopPropagation();
           e.preventDefault();
-          removeSavedWithUndo(btn2.dataset.path, toast, refreshSaved);
+          removeSavedWithUndo(btn3.dataset.path, toast, refreshSaved);
         });
       });
       els(".fe-pl-label", svList).forEach((lbl) => {
@@ -44100,23 +44659,23 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           });
         });
       });
-      els(".fe-tag-btn", svList).forEach((btn2) => {
-        btn2.addEventListener("click", (e) => {
+      els(".fe-tag-btn", svList).forEach((btn3) => {
+        btn3.addEventListener("click", (e) => {
           e.stopPropagation();
           e.preventDefault();
-          const item2 = btn2.closest(".fe-pl-item");
+          const item2 = btn3.closest(".fe-pl-item");
           const path = item2.dataset.path;
-          openTagsMenu(btn2, getSaved().find((p) => p.path === path)?.tags ?? [], (tags2) => {
+          openTagsMenu(btn3, getSaved().find((p) => p.path === path)?.tags ?? [], (tags2) => {
             saveSaved(setTags(getSaved(), path, tags2));
             app2.refreshSaved();
           });
         });
       });
-      els(".fe-clash-btn", svList).forEach((btn2) => {
-        btn2.addEventListener("click", (e) => {
+      els(".fe-clash-btn", svList).forEach((btn3) => {
+        btn3.addEventListener("click", (e) => {
           e.stopPropagation();
           e.preventDefault();
-          const key = btn2.dataset.key;
+          const key = btn3.dataset.key;
           const menu2 = document.createElement("div");
           menu2.className = "fe-pmenu fe-clash-menu";
           menu2.innerHTML = `<div class="fe-pm-lbl">Keep</div>
@@ -44130,7 +44689,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
             layer4?.close("pick");
             void settleSave(key, k).then(() => toast("Settled"), (err) => toast(errorText(err, "Settling the save")));
           });
-          layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu" });
+          layer4 = openLayer(menu2, { kind: "popover", anchor: btn3, role: "menu", group: "menu" });
         });
       });
       els(".fe-sv-dot", svList).forEach((dot2) => {
@@ -45638,7 +46197,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
     return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
   }
-  var nameOf5 = (path) => path.split("/").filter(Boolean).pop() || "/";
+  var nameOf6 = (path) => path.split("/").filter(Boolean).pop() || "/";
   function quoteTargets(here2, tabPaths, recent, chatsFor2, max = 8) {
     const out = [{ ...here2, label: "This chat", here: true }];
     const seen2 = /* @__PURE__ */ new Set([here2.subject]);
@@ -45647,8 +46206,8 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       seen2.add(subject);
       out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
     };
-    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf5(p)} \xB7 open tab`);
-    for (const r of recent) add2(r.subject, r.chat, nameOf5(r.subject));
+    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf6(p)} \xB7 open tab`);
+    for (const r of recent) add2(r.subject, r.chat, nameOf6(r.subject));
     return out;
   }
   var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
@@ -45871,7 +46430,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
     same: "The file already reads like this.",
     cut: "The model saw only the start of this file, so this would lose the rest."
   };
-  var nameOf6 = (p) => p.slice(p.lastIndexOf("/") + 1);
+  var nameOf7 = (p) => p.slice(p.lastIndexOf("/") + 1);
   var dirOf3 = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
   var extOf3 = (p) => (/\.([^./]+)$/.exec(p)?.[1] ?? "").toLowerCase();
   var drawn3 = (path) => formatFor(extOf3(path))?.id === "markdown" || TABLE_EXTS.has(extOf3(path));
@@ -45883,7 +46442,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       if (typeof p === "string") return renderMarkdown(done || i3 < parts3.length - 1 ? p : closeOpenFence(p), base5);
       if (done) return `<div class="fe-aedit card" data-edit="${n++}"></div>`;
       const lines = p.text?.split("\n").length ?? p.changes?.length ?? 0;
-      return `<div class="fe-aedit card"><div class="fe-aedit-h">${icoPath(p.path)}<b>${esc(nameOf6(p.path))}</b><span class="chip" data-size="sm" data-tone="quiet">${p.closed ? "Ready" : `Writing \xB7 ${lines}`}</span></div></div>`;
+      return `<div class="fe-aedit card"><div class="fe-aedit-h">${icoPath(p.path)}<b>${esc(nameOf7(p.path))}</b><span class="chip" data-size="sm" data-tone="quiet">${p.closed ? "Ready" : `Writing \xB7 ${lines}`}</span></div></div>`;
     }).join("");
   }
   var drawnEdits = /* @__PURE__ */ new WeakMap();
@@ -45893,7 +46452,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
     const edits = list5.map((p, i3) => ({ i: i3, p, host: host3, path: pathOf(p.path, host3.folder, host3.home), now: null, mtime: 0, out: null, trouble: "", view: "diff", pick: "once", busy: false, paints: /* @__PURE__ */ new Set(), all: [] }));
     drawnEdits.set(out, edits);
     const sum = edits.length > 1 && mountSum(out, {
-      saved: () => edits.filter((e) => e.undo && host3.state(e.i)?.s === "saved").map((e) => ({ id: String(e.i), name: nameOf6(e.path), size: sizeOf2(e.undo) })),
+      saved: () => edits.filter((e) => e.undo && host3.state(e.i)?.s === "saved").map((e) => ({ id: String(e.i), name: nameOf7(e.path), size: sizeOf2(e.undo) })),
       undo: async (id) => {
         const e = edits[Number(id)];
         await undo(e);
@@ -45943,7 +46502,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       return;
     }
     try {
-      const f = await notes.fileRead(dirOf3(e.path), nameOf6(e.path));
+      const f = await notes.fileRead(dirOf3(e.path), nameOf7(e.path));
       e.now = f.text;
       e.mtime = f.mtime;
     } catch (err) {
@@ -45978,7 +46537,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       reread(e);
       const [reach, time] = pick.split(":");
       if (reach !== "once") addRule(reach === "folder" ? dirOf3(e.path) : e.path, reach === "folder", time);
-      e.host.keep(e.i, { s: "saved", at: Date.now(), ...by ? { rule: `Allowed: ${by.folder ? nameOf6(by.path) + "/" : "this file"}, ${untilText(by)}` } : {} });
+      e.host.keep(e.i, { s: "saved", at: Date.now(), ...by ? { rule: `Allowed: ${by.folder ? nameOf7(by.path) + "/" : "this file"}, ${untilText(by)}` } : {} });
     } catch (err) {
       if (["notes_conflict", "notes_exists", "notes_missing"].includes(err.code)) {
         await load(e);
@@ -46015,7 +46574,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
   }
   var TIMES = [["session", "this session"], ["1h", "1 hour"], ["1d", "1 day"], ["always", "always"]];
   function reachOpts(e) {
-    const folder2 = nameOf6(dirOf3(e.path)) || "/", asked = e.p.ask ? `${e.p.ask.folder ? "folder" : "file"}:${e.p.ask.for}` : "";
+    const folder2 = nameOf7(dirOf3(e.path)) || "/", asked = e.p.ask ? `${e.p.ask.folder ? "folder" : "file"}:${e.p.ask.for}` : "";
     const row4 = (reach, what, group2) => TIMES.map(([t, say2]) => ({ value: `${reach}:${t}`, label: `${what}, ${say2}`, group: group2, ...`${reach}:${t}` === asked ? { hint: "asked for" } : {} }));
     return [{ value: "once", label: "Just this once" }, ...row4("file", "This file", "Later changes to this file too"), ...row4("folder", "This folder", `Later changes in ${folder2} too`)];
   }
@@ -46061,7 +46620,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
     const n = (k) => rows2.filter((r) => r.kind === k).length;
     const what = st?.s === "saved" ? ["Saved", "done"] : st?.s === "no" ? ["Not saved", "quiet"] : st?.s === "undone" ? ["Undone", "quiet"] : e.trouble || !e.out ? ["", ""] : e.now === null ? ["New file", "done"] : [`+${n("new")} \u2212${n("gone")}`, "quiet"];
     const views2 = [...e.now !== null ? [{ value: "diff", icon: UI_ICON.versions, hint: "What changes" }] : [], { value: "raw", icon: UI_ICON.fmtCode, hint: "The text" }, ...drawn3(e.path) ? [{ value: "rich", icon: UI_ICON.eye, hint: "As a page" }] : []];
-    const btn2 = (a, icon3, title2) => `<button type="button" class="btn" data-icon data-size="sm" data-e="${a}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
+    const btn3 = (a, icon3, title2) => `<button type="button" class="btn" data-icon data-size="sm" data-e="${a}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
     const shows = ready && !st;
     const view = views2.some((v) => v.value === e.view) ? e.view : views2[0].value;
     const top2 = box3.querySelector(".fe-aedit-pv")?.scrollTop ?? 0;
@@ -46069,7 +46628,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
     const seg = shows && views2.length > 1 ? segHtml(`${id}-v`, views2, "How to look at it") : "";
     const asked = shows && e.p.ask && e.pick === "once" ? `<button type="button" class="btn fe-aedit-asked" data-size="sm" data-e="asked" title="Pick this in the list">${UI_ICON.info}Asks for ${e.p.ask.folder ? "this folder" : "this file"}, ${TIMES.find(([t]) => t === e.p.ask.for)[1]}</button>` : "";
     box3.innerHTML = `<div class="fe-aedit-h">${icoPath(e.path || e.p.path)}<b title="${esc(e.path || e.p.path)}">${esc(short || e.p.path)}</b>${what[0] ? `<span class="chip" data-size="sm" data-fill data-tone="${what[1]}"${st?.rule ? ` title="${esc(st.rule)}"` : ""}>${what[0]}</span>` : ""}
-      <span class="fe-aedit-gap"></span>${big ? seg : ""}${shows && !big ? btn2("review", UI_ICON.expand, "Look at it large") : ""}</div>${!big && seg ? `<div class="fe-aedit-h">${seg}</div>` : ""}
+      <span class="fe-aedit-gap"></span>${big ? seg : ""}${shows && !big ? btn3("review", UI_ICON.expand, "Look at it large") : ""}</div>${!big && seg ? `<div class="fe-aedit-h">${seg}</div>` : ""}
     ${e.trouble && !st ? `<div class="notice" data-tone="warn">${esc(e.trouble)}</div>` : ""}
     ${shows ? `<div class="fe-aedit-pv" data-view="${view}">${view === "diff" ? lineDiffHtml(e.now, text2, ["now", "after"]) : view === "rich" ? renderFile(text2, extOf3(e.path), fileHref(e.path), "preview") : renderCode(text2, extOf3(e.path))}</div>` : ""}
     ${asked}<div class="fe-aedit-f">${st?.s === "saved" ? `${e.undo ? `<button type="button" class="btn" data-size="sm" data-e="undo"${e.busy ? " disabled" : ""}>${UI_ICON.reset}Undo</button>` : ""}<button type="button" class="btn" data-size="sm" data-e="open">${UI_ICON.external}Open</button>` : st ? `<button type="button" class="btn" data-size="sm" data-e="again">${UI_ICON.refresh}Look again</button>` : e.trouble ? e.p.closed ? `<button type="button" class="btn" data-size="sm" data-e="again">${UI_ICON.refresh}Check again</button>` : "" : !ready ? '<span class="fe-aedit-wait">Reading the file\u2026</span>' : onPhone() ? '<span class="chip" data-size="sm" data-tone="quiet">Save it on the Mac</span>' : `<button type="button" class="btn" data-size="sm" data-e="no">${UI_ICON.close}No</button>${ddHtml(`${id}-r`, reachOpts(e), "What you allow")}<button type="button" class="btn" data-size="sm" data-variant="solid" data-e="save"${e.busy ? ' disabled aria-busy="true"' : ""}>${UI_ICON.check}${e.now === null ? "Create" : "Save"}</button>`}</div>`;
@@ -46086,7 +46645,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
   function review(e) {
     const root2 = document.createElement("div");
     root2.className = "fe-dlg fe-aedit-win";
-    root2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-aedit-box" role="dialog" aria-label="A change to ${esc(nameOf6(e.path))}" tabindex="-1"><div class="fe-aedit"></div></div>`;
+    root2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-aedit-box" role="dialog" aria-label="A change to ${esc(nameOf7(e.path))}" tabindex="-1"><div class="fe-aedit"></div></div>`;
     (document.getElementById("fe") ?? document.body).append(root2);
     let layer4 = null;
     const settled = () => {
@@ -46172,9 +46731,9 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
   // src/ask-turns.ts
   var NOTHING_SAID = "Stopped before an answer came.";
   var NOT_THE_MODEL = /* @__PURE__ */ new Set(["unreadable", "host_no_lm", "invalid_args"]);
-  var nameOf7 = (p) => p.split("/").filter(Boolean).pop() ?? p;
+  var nameOf8 = (p) => p.split("/").filter(Boolean).pop() ?? p;
   function fileChip(p, box3) {
-    const name2 = esc(nameOf7(p)), pic2 = isImageName(p);
+    const name2 = esc(nameOf8(p)), pic2 = isImageName(p);
     const face2 = `<a href="${esc(fileHref(p))}" title="${esc(p)}">${pic2 ? `<img src="${esc(fileHref(p))}" alt="" draggable="false">` : UI_ICON.file}<span>${name2}</span></a>`;
     const acts = !box3 ? "" : `<button type="button" class="btn" data-icon data-size="xs" data-pin="${esc(p)}" aria-pressed="${box3.pinned}" title="${box3.pinned ? "Goes with every question" : "Send with every question"}" aria-label="Keep ${name2}">${UI_ICON.pin}</button><button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${name2}">${UI_ICON.close}</button>`;
     return `<span class="chip fe-ask-file" data-size="sm"${pic2 ? " data-pic" : ""}>${face2}${acts}</span>`;
@@ -46473,8 +47032,8 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       blkBar.hidden = true;
     });
     const fromName = () => app2.fileMode ? app2.fileName : now2.subject;
-    const copyText = (text2, btn2) => {
-      void copyWithCheck(btn2, text2).then((ok) => {
+    const copyText = (text2, btn3) => {
+      void copyWithCheck(btn3, text2).then((ok) => {
         if (!ok) app2.toast("Copy failed");
       });
     };
@@ -46508,41 +47067,41 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       menu2.querySelector(".fe-ctx-item")?.classList.add("kb");
     };
     thread.addEventListener("click", (e) => {
-      const btn2 = e.target.closest("[data-act]");
-      if (!btn2) return;
-      const inBar = blkBar.contains(btn2);
-      const turn2 = btn2.closest(".fe-ask-turn");
-      if (btn2.dataset.act === "edit" && turn2) {
+      const btn3 = e.target.closest("[data-act]");
+      if (!btn3) return;
+      const inBar = blkBar.contains(btn3);
+      const turn2 = btn3.closest(".fe-ask-turn");
+      if (btn3.dataset.act === "edit" && turn2) {
         o.redo.edit(turn2);
         return;
       }
-      if (btn2.dataset.act === "again" && turn2) {
+      if (btn3.dataset.act === "again" && turn2) {
         o.redo.again(turn2);
         return;
       }
-      if (btn2.dataset.act === "goon") {
+      if (btn3.dataset.act === "goon") {
         o.redo.goOn();
         return;
       }
-      if (btn2.dataset.act === "retry" && turn2) {
+      if (btn3.dataset.act === "retry" && turn2) {
         retry2(turn2);
         return;
       }
-      if (btn2.dataset.act === "start" && turn2) {
-        void start(turn2, btn2);
+      if (btn3.dataset.act === "start" && turn2) {
+        void start(turn2, btn3);
         return;
       }
-      if (btn2.dataset.act === "instead" && turn2) {
-        pickModel(btn2, "Ask another model", "question", (m) => retry2(turn2, m.value));
+      if (btn3.dataset.act === "instead" && turn2) {
+        pickModel(btn3, "Ask another model", "question", (m) => retry2(turn2, m.value));
         return;
       }
-      if (btn2.dataset.act === "other" && turn2) {
-        askOther(turn2, btn2);
+      if (btn3.dataset.act === "other" && turn2) {
+        askOther(turn2, btn3);
         return;
       }
       const text2 = selected() || (inBar ? hoverBlock ? blockText(hoverBlock) : "" : turn2 ? answers.get(turn2) ?? "" : "");
-      if (btn2.dataset.act === "copy") copyText(text2, btn2);
-      else quote(text2, btn2);
+      if (btn3.dataset.act === "copy") copyText(text2, btn3);
+      else quote(text2, btn3);
     });
     const retry2 = (turn2, model) => {
       const a = asks2.get(turn2), t = turnData.get(turn2);
@@ -46555,10 +47114,10 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       if (a.question) o.takeBack(a.shown ?? a.question);
       void ask(a.intent, a.question, { ...a, files: t?.files ?? [], ...model ? { model } : {} });
     };
-    const start = async (turn2, btn2) => {
-      btn2.setAttribute("aria-busy", "true");
+    const start = async (turn2, btn3) => {
+      btn3.setAttribute("aria-busy", "true");
       const r = await llmWarm(true, 9e4);
-      btn2.removeAttribute("aria-busy");
+      btn3.removeAttribute("aria-busy");
       o.models.recheck();
       if (!r.ok) {
         app2.toast(errorText(r, "Starting the model"));
@@ -47188,7 +47747,7 @@ ${rows2.join("\n")}`, name: name2 };
     const listParts = {
       here: listed2,
       hereName: () => now2.isFolder() ? "This folder" : now2.about?.image ? "This image" : "This file",
-      place: (s) => s === now2.key ? "" : now2.isFolder() && s.startsWith(now2.key) ? s.slice(now2.key.length).replace(/^\//, "") : nameOf7(s),
+      place: (s) => s === now2.key ? "" : now2.isFolder() && s.startsWith(now2.key) ? s.slice(now2.key.length).replace(/^\//, "") : nameOf8(s),
       current: () => now2.chatId,
       open: (s, id) => openAny(s, id),
       changed: (_s, id, how) => {
@@ -47447,7 +48006,7 @@ ${rows2.join("\n")}`, name: name2 };
       openChat(c);
     };
     const aboutOf = (path) => {
-      const folder2 = path.endsWith("/"), name2 = nameOf7(path) || "/";
+      const folder2 = path.endsWith("/"), name2 = nameOf8(path) || "/";
       return { path, name: name2, href: fileHref(path), folder: folder2, image: !folder2 && isImageName(name2) };
     };
     const setSubject = (e, id) => {
@@ -48527,10 +49086,10 @@ ${rows2.join("\n")}`, name: name2 };
     ];
   }
   function surfaces() {
-    const btn2 = (icon3, title2) => `<button type="button" class="btn" data-icon title="${title2}" aria-label="${title2}">${icon3}</button>`;
+    const btn3 = (icon3, title2) => `<button type="button" class="btn" data-icon title="${title2}" aria-label="${title2}">${icon3}</button>`;
     return [
-      { id: "toolbar", title: "Toolbars", where: "docs/system/toolbar.md", intro: "A control goes by what it does: mode first, then how it reads, then what is done to it, and finding your way at the right end.", body: `<div class="bar">${btn2(UI_ICON.edit, "Edit")}<span class="bar-sep" aria-hidden="true"></span>${btn2(UI_ICON.fmtCode, "Raw")}${btn2(UI_ICON.split, "Width")}<span class="bar-sep" aria-hidden="true"></span>${btn2(UI_ICON.copy, "Copy")}${btn2(UI_ICON.export, "Export")}</div>` },
-      { id: "panels", title: "Panels and dialogs", where: "docs/system/panel.md, docs/system/dialog.md, src/peek-window.ts", intro: "Anything that floats is one surface with a head, a body and one shadow. The preview, Settings, a kept window and a menu all wear it.", body: `<div class="panel ds-sample"><div class="bar"><b>notes.md</b><span class="bar-sep" aria-hidden="true"></span>${btn2(UI_ICON.pin, "Keep open")}${btn2(UI_ICON.close, "Close")}</div><div class="ds-sample-in">What it shows, on its own scroll.</div></div>` },
+      { id: "toolbar", title: "Toolbars", where: "docs/system/toolbar.md", intro: "A control goes by what it does: mode first, then how it reads, then what is done to it, and finding your way at the right end.", body: `<div class="bar">${btn3(UI_ICON.edit, "Edit")}<span class="bar-sep" aria-hidden="true"></span>${btn3(UI_ICON.fmtCode, "Raw")}${btn3(UI_ICON.split, "Width")}<span class="bar-sep" aria-hidden="true"></span>${btn3(UI_ICON.copy, "Copy")}${btn3(UI_ICON.export, "Export")}</div>` },
+      { id: "panels", title: "Panels and dialogs", where: "docs/system/panel.md, docs/system/dialog.md, src/peek-window.ts", intro: "Anything that floats is one surface with a head, a body and one shadow. The preview, Settings, a kept window and a menu all wear it.", body: `<div class="panel ds-sample"><div class="bar"><b>notes.md</b><span class="bar-sep" aria-hidden="true"></span>${btn3(UI_ICON.pin, "Keep open")}${btn3(UI_ICON.close, "Close")}</div><div class="ds-sample-in">What it shows, on its own scroll.</div></div>` },
       { id: "menus", title: "Menus and rows", where: "docs/system/list-row.md", intro: "A menu is rows with an icon and a word or two; a line starts a new section.", body: `<div class="fe-ctx ds-menu" data-layer role="menu">${[[UI_ICON.eye, "Preview"], [UI_ICON.external, "Open in Zed"], [UI_ICON.copy, "Copy path"]].map(([i3, t]) => `<div class="row fe-ctx-item" role="menuitem">${i3}<span>${t}</span></div>`).join("")}<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" role="menuitem">${UI_ICON.export}<span>Export</span></div></div>` },
       { id: "cards", title: "Cards, titles and folds", where: "docs/system/card.md, docs/system/section-title.md, docs/system/disclosure.md", intro: "A card groups things inside a panel. A heading comes at one of three levels, and a chevron turns when its group folds.", body: [
         row2("Titles", `<h3 class="sect" data-level="panel">${UI_ICON.comment}Comments</h3><h3 class="sect" data-level="group">This week</h3>`),
@@ -49952,13 +50511,13 @@ ${rows2.join("\n")}`, name: name2 };
       renderEditList();
     });
     editList.addEventListener("click", (e) => {
-      const btn2 = e.target.closest("[data-act]");
-      const row4 = btn2?.closest(".fe-st-folder");
-      if (!btn2 || !row4) return;
+      const btn3 = e.target.closest("[data-act]");
+      const row4 = btn3?.closest(".fe-st-folder");
+      if (!btn3 || !row4) return;
       const i3 = Number(row4.dataset.i), list5 = [...settings.editableFolders ?? []], p = list5[i3];
-      if (btn2.dataset.act === "copy") void copyWithCheck(btn2, fullPath2(p));
-      else if (btn2.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
-      else if (btn2.dataset.act === "remove") {
+      if (btn3.dataset.act === "copy") void copyWithCheck(btn3, fullPath2(p));
+      else if (btn3.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
+      else if (btn3.dataset.act === "remove") {
         list5.splice(i3, 1);
         saveEdit(list5);
         renderEditList();
@@ -50369,15 +50928,15 @@ ${s}` : s || null;
     return out.slice(0, MOST_FIELDS);
   }
   function initSettingsSpeak(root2, dialog) {
-    const btn2 = root2.querySelector("#fe-st-speak"), card5 = root2.querySelector("#fe-st-said");
+    const btn3 = root2.querySelector("#fe-st-speak"), card5 = root2.querySelector("#fe-st-said");
     if (!canSpeak()) {
-      btn2.hidden = true;
+      btn3.hidden = true;
       return () => hideChanged(card5);
     }
     const box3 = root2.querySelector(".fe-dlg-box");
     let form2 = [];
     const speak = speakInto({
-      button: () => btn2,
+      button: () => btn3,
       card: card5,
       tip: "Say what to change",
       fields: () => (form2 = settingFields(box3)).map((h) => h.field),
@@ -50392,7 +50951,7 @@ ${s}` : s || null;
         requestAnimationFrame(() => revealSetting(row4));
       }
     });
-    btn2.addEventListener("click", speak.toggle);
+    btn3.addEventListener("click", speak.toggle);
     bind("st-speak", speak.toggle, () => !root2.hidden || dialog().isOpen() && box3.contains(document.activeElement));
     return speak.close;
   }
@@ -51834,8 +52393,8 @@ ${s}` : s || null;
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-hp-menu";
     let layer4 = null;
-    function openMenu3(btn2) {
-      const kind = btn2.dataset.kind;
+    function openMenu3(btn3) {
+      const kind = btn3.dataset.kind;
       const item2 = (act3, icon3, text2) => `<div class="row fe-ctx-item" data-act="${act3}">${icon3}<span>${text2}</span></div>`;
       menu2.innerHTML = [
         item2("open", UI_ICON.files, "Open"),
@@ -51845,9 +52404,9 @@ ${s}` : s || null;
         kind === "saved" ? item2("edit", UI_ICON.tag, "Name and tags\u2026") : item2("props", UI_ICON.palette, "Colour, pin and tags\u2026"),
         kind === "saved" ? item2("unsave", UI_ICON.trash, "Remove from Saved") : ""
       ].join("");
-      menu2.dataset.path = btn2.dataset.menu;
+      menu2.dataset.path = btn3.dataset.menu;
       menu2.dataset.kind = kind;
-      layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, align: "end", role: "menu", group: "menu" });
+      layer4 = openLayer(menu2, { kind: "popover", anchor: btn3, align: "end", role: "menu", group: "menu" });
     }
     menu2.addEventListener("click", (e) => {
       const act3 = e.target.closest(".fe-ctx-item")?.dataset.act;
@@ -52106,8 +52665,8 @@ ${s}` : s || null;
     });
   }
   function initRecentMenu(app2) {
-    const btn2 = document.getElementById("fe-tab-recent");
-    btn2?.addEventListener("click", () => openRecentMenu(btn2, {
+    const btn3 = document.getElementById("fe-tab-recent");
+    btn3?.addEventListener("click", () => openRecentMenu(btn3, {
       here: () => app2.rawPath,
       inStrip: (p) => app2.strip.state().list.some((t) => t.path === p),
       go: (p) => app2.strip.go(p)

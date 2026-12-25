@@ -22,6 +22,7 @@ import { clampHtml, wireClamps } from './docview-clamp';
 import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
 import { wireLook } from './dp-look';
+import { mountDesk } from './dp-desk';
 import { captureGroup } from './dp-capture-cards';
 import { wireNotePictures } from './dp-note-pictures';
 import { wireCaptures } from './dp-captures';
@@ -211,12 +212,13 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes');
     if (end) end.value = state.endNotes;
     pictures.paint();
+    desk?.sync();
     box.querySelector('#fe-dp-notes')?.setAttribute('aria-pressed', String(notesOn.get()));
     tally();
     answer?.changed();
   };
-  const save = () => { saved.set(state); editedAt.set(Date.now()); tally(); answer?.changed(); };
-  let answer: ReturnType<typeof wireAnswer> | null = null;
+  const save = () => { saved.set(state); editedAt.set(Date.now()); tally(); answer?.changed(); desk?.sync(); };
+  let answer: ReturnType<typeof wireAnswer> | null = null, desk: ReturnType<typeof mountDesk> | null = null;
 
   // Folded groups stay folded across visits.
   const shut = new Set(folded.get());
@@ -270,6 +272,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     current = c; c.classList.add('current');
     paintStep();
     markRail();
+    desk?.follow(c.dataset.id!);
   };
   const focusCard = (c: HTMLElement, scroll = true) => {
     setCurrent(c);
@@ -329,8 +332,16 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     paintStep();
     if (on) box.scrollTop = 0; else current?.scrollIntoView({ block: 'start' });
   };
+  // A phone gets the page its own way (dp-desk.ts).
+  const small = matchMedia('(max-width:760px) and (pointer:coarse)');
+  const fitScreen = () => {
+    if (small.matches) setOne(false);
+    desk?.set(small.matches);
+  };
   const onePref = textPref('bfb-dp-one-v1', 'auto');
-  const toggleOne = () => { setOne(!one()); onePref.set(one() ? 'on' : 'off'); };
+  const toggleOne = () => {
+    setOne(!one()); onePref.set(one() ? 'on' : 'off');
+  };
   box.querySelector('#fe-dp-one')!.addEventListener('click', toggleOne);
   box.querySelector('#fe-dp-prev')!.addEventListener('click', () => step(-1));
   box.querySelector('#fe-dp-next')!.addEventListener('click', () => step(1));
@@ -410,6 +421,9 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   paint();
   // A page with many pictures opens one card at a time where there is room, until the person says otherwise.
   // The view is still hidden here, so the room is its pane's.
+  desk = mountDesk(cfg, box, { state: () => state, flag: id => flagOf(cfg, state, id), keep: pictures.keep, go: id => { const c = card(id); if (c) setCurrent(c); } });
+  small.addEventListener('change', fitScreen);
   const heavy = [...box.querySelectorAll('.fe-dv-stage')].filter(s => s.querySelectorAll('.fe-dv-media').length > 2).length > 1;
   setOne(onePref.get() === 'on' || (onePref.get() === 'auto' && heavy && (box.parentElement?.clientWidth ?? 0) >= 1000));
+  fitScreen();
 }

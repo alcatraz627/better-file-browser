@@ -1,0 +1,137 @@
+// A decision page studied and answered on a phone, by touch alone: from the
+// list into a question's pictures, looking at options without choosing, notes
+// about the question, an option and the page, and Submit. The phone here is one
+// whose browser lays the page out taller than what shows, as Chrome on Android
+// does behind its bottom bar, since that is where the foot of a page goes missing.
+//
+//   node e2e/dp-web-phone-walk.mjs      (BFB_THEME=light for the light theme)
+import http from 'node:http';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import puppeteer from 'puppeteer-core';
+import { findChrome, BUN, COMPOSER, SHOTS, THEME } from './harness.mjs';
+
+const ROOT = resolve(new URL('..', import.meta.url).pathname), HIDDEN = 96, TALL = 820;
+const results = [], sleep = ms => new Promise(r => setTimeout(r, ms));
+const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
+const page = mkdtempSync(join(tmpdir(), 'bfb-dpphone-'));
+const shots = o => ['home', 'chat'].flatMap(s => ['light', 'dark'].map(t => `${o}-${s}-${t}.svg`));
+writeFileSync(join(page, 'config.json'), JSON.stringify({
+  title: 'Phone page', copyHeader: 'phone rulings', intro: 'Pick a look.',
+  decisions: [
+    { id: 'D1', question: 'Which way of reading?', options: [{ code: 'a', label: 'Deck: one at a time', rec: true, images: shots('deck') }, { code: 'b', label: 'Scroll: one long list', images: shots('scroll') }] },
+    { id: 'D2', question: 'Ship when?', options: [{ code: 'a', label: 'Today', rec: true }, { code: 'b', label: 'Friday' }] },
+  ],
+}));
+for (const f of [...shots('deck'), ...shots('scroll')]) writeFileSync(join(page, f), `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="${f.includes('light') ? '#eee' : '#234'}"/><text x="60" y="160" font-size="90" fill="#888">${f}</text></svg>`);
+
+const server = http.createServer((req, res) => {
+  let body = '';
+  req.on('data', c => { body += c; });
+  req.on('end', () => {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), name = p.replace('/dp/phone/', '');
+    const say = (status, out, type = 'application/json') => { res.writeHead(status, { 'content-type': type }); res.end(typeof out === 'string' || Buffer.isBuffer(out) ? out : JSON.stringify(out)); };
+    if (p === '/dp-assets/dp-web.js') return say(200, readFileSync(join(ROOT, 'assets/dp-web/dp-web.js')), 'text/javascript');
+    if (p === '/dp/phone/') return say(200, readFileSync(join(ROOT, 'assets/dp-web/index.html')), 'text/html; charset=utf-8');
+    if (p.startsWith('/dp/phone/') && existsSync(join(page, name))) return say(200, readFileSync(join(page, name)), name.endsWith('.svg') ? 'image/svg+xml' : 'application/json');
+    if (p === '/api/dp-compose/phone') { const r = spawnSync(BUN, [COMPOSER, 'compose', join(page, 'config.json')], { input: JSON.stringify(JSON.parse(body).state ?? null), encoding: 'utf8' }); return say(r.status === 0 ? 200 : 500, { answer: r.stdout.trimEnd() }); }
+    if (p === '/api/dp-submit/phone') { writeFileSync(join(page, '.answer.json'), JSON.stringify({ answer: JSON.parse(body).answer, submitted_at: 1 })); return say(200, { ok: true, slug: 'phone', routed: null }); }
+    if (p === '/api/dp-seen/phone') return say(200, { ok: true });
+    say(404, { error: 'not served' });
+  });
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+
+const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-gpu'] });
+try {
+  const tab = await browser.newPage(), errors = [];
+  tab.on('pageerror', e => errors.push(e.message));
+  const phone = height => tab.setViewport({ width: 390, height, isMobile: true, hasTouch: true });
+  await phone(TALL);
+  await tab.evaluateOnNewDocument((t, hidden) => {
+    localStorage.setItem('kanban-theme', t);
+    Object.defineProperty(window.visualViewport, 'height', { get: () => window.innerHeight - hidden });
+  }, THEME, HIDDEN);
+  await tab.goto(`http://127.0.0.1:${server.address().port}/dp/phone/`, { waitUntil: 'load' });
+  await tab.waitForSelector('#fe-dp[data-desk="home"]', { timeout: 8000 });
+  await sleep(400);
+  const shot = n => tab.screenshot({ path: join(SHOTS, `dp-phone-${n}${THEME === 'light' ? '-light' : ''}.png`) });
+  const tap = async s => { await tab.tap(s); await sleep(300); };
+  const picked = () => tab.$eval('.fe-dp-card[data-id="D1"] .fe-dp-opt input:checked', i => i.value);
+  const note = () => tab.$eval('.fe-dp-card[data-id="D1"] textarea[data-note]', t => t.value);
+  const showing = () => tab.$eval('.fe-desk-strip', s => s.children[Math.round(s.scrollLeft / s.clientWidth)].dataset.src.split('/').pop());
+  // Every control on screen that lies past what shows, or is too small for a thumb.
+  const outOfReach = () => tab.evaluate(() => {
+    const seen = window.visualViewport.height, bad = [];
+    for (const b of document.querySelectorAll('.fe-desk-foot :is(button,textarea), .fe-desk-top button, .fe-desk-cap button')) {
+      const r = b.getBoundingClientRect(), name = b.dataset.desk ?? b.textContent.trim();
+      if (!r.width) continue;
+      if (r.bottom > seen + 1 || r.top < 0) bad.push(`${name} ends at ${Math.round(r.bottom)} of ${seen}`);
+      if (r.height < 43 || r.width < 43) bad.push(`${name} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    return bad;
+  });
+  const reach = async where => { const bad = await outOfReach(); check(!bad.length, `${where}: every control shows above the browser's bar and fits a thumb: ${JSON.stringify(bad)}`); };
+
+  await reach('the list'); await shot('list');
+  await tap('.fe-dp-card[data-id="D1"] .fe-dv-stage-view');
+  check(await tab.$eval('#fe-dp', b => b.dataset.desk === 'card' && b.hasAttribute('data-pics')), 'a tap on a picture in the list opens its question');
+  await reach('a question'); await shot('question');
+  const room = await tab.evaluate(() => document.querySelector('.fe-desk-stage').getBoundingClientRect().height / window.visualViewport.height);
+  check(room >= .4, `the pictures get at least two fifths of what shows: ${room.toFixed(2)}`);
+
+  const first = await showing();
+  await tap('[data-look="b"]');
+  check(await showing() === first.replace('deck', 'scroll') && await picked() === 'a', `looking at another option swaps the same screen and chooses nothing: ${await showing()}, still ${await picked()}`);
+  await tap('.fe-desk-screens [data-screen="1"]'); await sleep(500);
+  await tap(`[data-tone-pick="${THEME === 'light' ? 'dark' : 'light'}"]`);
+  const other = await showing();
+  await tap('[data-look="a"]');
+  check(/^scroll-chat/.test(other) && await showing() === other.replace('scroll', 'deck'), `the screen and the theme stay while options are flipped: ${other}, ${await showing()}`);
+  await tap('[data-look="b"]');
+  await tap('[data-desk="choose"]');
+  check(await picked() === 'b', 'Choose picks the option in view');
+  await tap('.fe-desk-slide');
+  await reach('a picture filling the page');
+  await tap('[data-desk="full"]');
+
+  await tap('.fe-desk-note');
+  await tab.keyboard.type('Keep both'); await tab.keyboard.press('Enter');
+  await tap('[data-scope="option"]');
+  await tab.keyboard.type('Easier to compare'); await tab.keyboard.press('Enter');
+  check(await note() === 'Keep both\nScroll: Easier to compare', `notes say what they are about: ${JSON.stringify(await note())}`);
+  await phone(TALL - 300); await sleep(400);
+  await reach('writing with the keyboard up'); await shot('writing');
+  const grabs = await tab.$$eval('.fe-desk-grab', l => l.map(g => { const r = g.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+  await tab.touchscreen.touchStart(grabs[1].x, grabs[1].y);
+  for (let i = 1; i <= 6; i++) await tab.touchscreen.touchMove(grabs[1].x, grabs[1].y - i * 12);
+  await tab.touchscreen.touchEnd(); await sleep(200);
+  check(await note() === 'Scroll: Easier to compare\nKeep both', `a note dragged up goes first: ${JSON.stringify(await note())}`);
+  await tap('.fe-desk-points li:last-child .fe-desk-point');
+  await tab.keyboard.type(' ways'); await tab.keyboard.press('Enter'); await sleep(200);
+  check(await note() === 'Scroll: Easier to compare\nKeep both ways', `a tapped note can be changed: ${JSON.stringify(await note())}`);
+  await tap('[data-scope="page"]');
+  await tab.keyboard.type('Good page');
+  await tap('.fe-desk-notes header [data-desk="note"]');
+  await phone(TALL); await sleep(400);
+  check(await tab.$eval('#fe-dp-endnotes', t => t.value) === 'Good page', 'a note on the whole page is kept, typed but never added');
+
+  await tap('[data-desk="next"]');
+  check(await tab.$eval('.fe-dp-card.current', c => c.dataset.id) === 'D2', 'Next goes to the next question');
+  await reach('a question with no pictures');
+  await tap('[data-desk="next"]');
+  await tap('[data-desk="next"]');
+  for (let i = 0; i < 50 && !existsSync(join(page, '.answer.json')); i++) await sleep(100);
+  const sent = existsSync(join(page, '.answer.json')) ? JSON.parse(readFileSync(join(page, '.answer.json'), 'utf8')).answer : '';
+  check(/D1b/.test(sent) && /D2a/.test(sent) && ['Scroll: Easier to compare', 'Keep both ways', 'Good page'].every(t => sent.includes(t)), `Submit sends the picks and every note: ${JSON.stringify(sent)}`);
+  await phone(TALL); await tab.setViewport({ width: 1200, height: 820 }); await sleep(400);
+  check(await tab.$eval('#fe-dp', b => b.dataset.desk === undefined), 'a big screen keeps its own layout');
+  check(!errors.length, `no errors on the page: ${JSON.stringify(errors)}`);
+} finally {
+  console.log(results.join('\n'));
+  await browser.close();
+  server.close();
+  rmSync(page, { recursive: true, force: true });
+}

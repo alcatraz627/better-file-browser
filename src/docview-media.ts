@@ -53,7 +53,7 @@ export function mediaOf(base: string, entry: ImageEntry): Media | null {
 }
 
 /** The boxes for a picture's marks, numbered; placed over the picture by placeMarks or by their container. */
-const marksHtml = (marks: Mark[]) => `<span class="fe-dv-marks" aria-hidden="true">${marks.map((m, i) =>
+export const marksHtml = (marks: Mark[]) => `<span class="fe-dv-marks" aria-hidden="true">${marks.map((m, i) =>
   `<span class="fe-dv-mark" style="--x:${m.x};--y:${m.y};--w:${m.w};--h:${m.h}"${m.label ? ` title="${esc(m.label)}"` : ''}><b>${i + 1}</b></span>`).join('')}</span>`;
 
 /** The key under a marked picture: each mark's number and label. */
@@ -392,7 +392,8 @@ export function wireMedia(box: HTMLElement, notify: (m: string) => void): void {
       return;
     }
     const f = t.closest<HTMLElement>('.fe-dv-media');
-    if (!f) return;
+    // On a phone a decision page has its own way to look at a picture (dp-desk.ts).
+    if (!f || box.dataset.desk) return;
     // Anywhere on a picture grows or shrinks it, its frame and button strip
     // included, so a click near an edge never falls through to the option.
     // On a stage the picture is already as large as the column, so a click opens it large.

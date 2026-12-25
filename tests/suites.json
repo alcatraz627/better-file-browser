@@ -122,6 +122,8 @@
     "src/dp-*.ts",
     "src/docview*.ts",
     "src/css/decision-pages.ts",
+    "src/css/dp-desk.ts",
+    "src/screen-fit.ts",
     "src/toast.ts",
     "src/css/listing.ts"
    ],
@@ -655,6 +657,13 @@
    "file": "src/css/listing.ts",
    "find": "text-wrap:balance;overflow-wrap:anywhere;",
    "replace": "white-space:nowrap;max-width:none;",
+   "suite": "page: decision, served"
+  },
+  {
+   "name": "a decision page on a phone ends above the browser's own bar",
+   "file": "src/screen-fit.ts",
+   "find": "el.dataset.fit = '';",
+   "replace": "",
    "suite": "page: decision, served"
   },
   {

@@ -1,0 +1,148 @@
+// A decision page on a phone, both ways of reading it. It opens as one list of
+// questions with large answers and Submit in reach. A picture, a note or a
+// question's words open that question by itself, with its pictures, options and
+// notes all in reach at once; there, looking at an option is not choosing it.
+// Everything here presses the page's own controls and follows them, so what is
+// saved, counted and sent is what the page already does.
+import { UI_ICON } from './control-icons';
+import { deskStageHtml, wireDeskStage } from './dp-desk-stage';
+import { nameOf, notesHtml, wireNotes, type NoteHome } from './dp-desk-notes';
+import type { DpConfig, DpState } from './dp-form';
+import { choiceParts } from './docview-card';
+import { esc } from './utils';
+
+export interface DeskParts {
+  state(): DpState;
+  flag(id: string): 'changed' | 'noted' | null;
+  /** Make a card the page's current one. */
+  go(id: string): void;
+  /** Keep pictures for a note, and give back a link to each. */
+  keep(id: string | null, files: File[]): Promise<string[]>;
+}
+export interface Desk { follow(id: string): void; sync(): void; set(on: boolean): void }
+
+const btn = (act: string, icon: string, title: string) => `<button type="button" class="btn" data-icon data-desk="${act}" title="${title}" aria-label="${title}">${icon}</button>`;
+const topHtml = (ids: string[]) => `<nav class="fe-desk-top fe-desk-row" aria-label="Questions">${btn('home', UI_ICON.list, 'Every question')}<span class="fe-desk-tabs">${ids.map(id => `<button type="button" class="btn" data-go="${esc(id)}">${esc(id)}</button>`).join('')}</span></nav>`;
+const footHtml = (notes: boolean) => `<footer class="fe-desk-foot">
+    <div class="fe-desk-opts" role="group" aria-label="Options"></div>
+    <p class="fe-desk-say"></p>
+    ${notes ? notesHtml() : ''}
+    <div class="fe-desk-bar fe-desk-row">${btn('study', UI_ICON.docTabs, 'One by one')}${notes ? `<button type="button" class="btn fe-desk-note" data-variant="shade" data-desk="note">${UI_ICON.comment}<span></span></button>` : '<span class="fe-desk-note"></span>'}
+      <button type="button" class="btn fe-desk-choose" data-variant="outline" data-desk="choose" hidden></button><button type="button" class="btn" data-variant="solid" data-desk="next"></button></div>
+  </footer>`;
+
+export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
+  const layout = box.querySelector<HTMLElement>('.fe-dp-layout')!, cards = [...box.querySelectorAll<HTMLElement>('.fe-dp-card')];
+  const ids = cards.map(c => c.dataset.id!), notesOn = cfg.notes !== false;
+  layout.insertAdjacentHTML('beforebegin', topHtml(ids));
+  layout.insertAdjacentHTML('afterend', deskStageHtml() + footHtml(notesOn));
+  const q = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
+  const submit = q<HTMLButtonElement>('#fe-dp-submit');
+  let at = '', look = '', on = false, listTop = 0, tabs: { code: string; label: string; rec: boolean }[] = [];
+
+  const card = () => cards.find(c => c.dataset.id === at);
+  const decision = () => cfg.decisions?.find(d => d.id === at);
+  const section = () => cfg.sections?.find(s => s.id === at);
+  const labelOf = (code: string) => tabs.find(t => t.code === code)?.label ?? '';
+  const stage = wireDeskStage(box, () => box.closest<HTMLElement>('[data-theme]')?.dataset.theme === 'light' ? 'light' : 'dark');
+  const homeOf = (id: string | null, ta: HTMLTextAreaElement | null | undefined): NoteHome | null => ta ? { id, box: ta, names: id === null ? [] : tabs.filter(t => t.code).map(t => nameOf(t.label)) } : null;
+  const notes = notesOn ? wireNotes({
+    root: box, base: new URL('.', cards[0]?.querySelector('img')?.src ?? location.href).href,
+    question: () => at ? homeOf(at, card()?.querySelector<HTMLTextAreaElement>('textarea[data-note]')) : null,
+    page: () => homeOf(null, box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes')),
+    option: () => look ? nameOf(labelOf(look)) : '', keep: p.keep, changed: () => paint(),
+  }) : null;
+
+  const paintOptions = () => {
+    const picked = p.state().picks[at], opts = q('.fe-desk-opts'), say = q('.fe-desk-say'), choose = q<HTMLButtonElement>('.fe-desk-choose'), x = section();
+    opts.hidden = !(tabs.length || x);
+    say.hidden = !tabs.length;
+    choose.hidden = !tabs.length || !look;
+    if (x) opts.innerHTML = [true, false].map(v => `<button type="button" class="btn" data-variant="outline" data-agree="${v}" aria-pressed="${(p.state().agree[at] !== false) === v}">${v ? UI_ICON.check : UI_ICON.close}<span>${v ? 'Agree' : 'Disagree'}</span></button>`).join('');
+    if (!tabs.length) return;
+    opts.innerHTML = tabs.map((t, i) => `<button type="button" class="btn" data-variant="outline" data-look="${esc(t.code)}" aria-pressed="${t.code === look}">${t.code && t.code === picked ? UI_ICON.circleCheck : t.code ? `<kbd class="fe-dp-num">${i + (tabs[0].code ? 1 : 0)}</kbd>` : ''}<span>${esc(nameOf(t.label))}</span></button>`).join('');
+    const open = opts.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (open) opts.scrollLeft = open.offsetLeft - (opts.clientWidth - open.offsetWidth) / 2;
+    const t = tabs.find(y => y.code === look)!, parts = choiceParts(t.label), why = decision()?.options.find(o => o.code === look)?.why ?? '';
+    say.innerHTML = `${esc([parts.rest || parts.key, why].filter(Boolean).join('. '))}${t.rec ? ' <span class="badge" data-size="sm" data-tone="quiet">Recommended</span>' : ''}`;
+    choose.innerHTML = look === picked ? `${UI_ICON.check}<span>Chosen</span>` : `<span>Choose ${esc(nameOf(t.label))}</span>`;
+    choose.setAttribute('aria-pressed', String(look === picked));
+  };
+  function paint(): void {
+    if (!on) return;
+    box.querySelectorAll<HTMLElement>('.fe-desk-tabs [data-go]').forEach(b => {
+      const flag = p.flag(b.dataset.go!), here = b.dataset.go === at;
+      b.setAttribute('aria-current', String(here)); b.classList.toggle('on', here);
+      if (flag) b.dataset.flag = flag; else delete b.dataset.flag;
+    });
+    if (at) paintOptions(); else q('.fe-desk-opts').hidden = q('.fe-desk-say').hidden = q('.fe-desk-choose').hidden = true;
+    const n = notes?.count() ?? 0, pill = box.querySelector('.fe-desk-note > span'), next = q<HTMLButtonElement>('[data-desk="next"]');
+    if (pill) pill.textContent = n ? `${n} note${n === 1 ? '' : 's'}` : 'Note';
+    const last = at === ids[ids.length - 1];
+    next.innerHTML = at ? `${last ? 'All' : 'Next'}${UI_ICON.next}` : UI_ICON.send + esc(submit.textContent!.trim());
+    next.disabled = !at && submit.disabled;
+  }
+  const show = (id: string) => {
+    if (notes?.open() && id !== at) notes.settle();
+    const fresh = id !== at || box.dataset.desk !== (id ? 'card' : 'home');
+    if (!at && on) listTop = layout.scrollTop;
+    at = id;
+    box.dataset.desk = id ? 'card' : 'home';
+    if (fresh) {
+      delete box.dataset.full;
+      const d = decision(), with_ = stage.load(id ? card()! : null);
+      box.toggleAttribute('data-pics', with_.length > 0);
+      tabs = d && with_.length ? [...card()!.querySelectorAll<HTMLElement>('.fe-dp-opt')].map(o => ({ code: o.dataset.code!, label: o.dataset.mediaName!, rec: 'mediaRec' in o.dataset })) : [];
+      if (tabs.length && with_.includes('') && with_.length > 1) tabs.unshift({ code: '', label: 'Now', rec: false });
+      look = tabs.length ? p.state().picks[id] ?? tabs[0].code : '';
+      stage.look(look);
+      layout.scrollTop = id ? 0 : listTop;
+    }
+    paint(); notes?.sync();
+    box.querySelector('.fe-desk-tabs [aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  };
+  const open = (id: string) => { show(id); p.go(id); };
+  const note = (open: boolean) => { notes?.show(open); box.toggleAttribute('data-noting', open); delete box.dataset.full; paint(); };
+  const full = () => { if (box.dataset.full === undefined) { if (notes?.open()) note(false); box.dataset.full = ''; } else delete box.dataset.full; };
+
+  // In the list, a picture, the note button and the question itself open that question; its answers still answer.
+  box.addEventListener('click', e => {
+    const t = e.target as HTMLElement, c = t.closest<HTMLElement>('.fe-dp-card');
+    if (!on || at || !c) return;
+    const noted = t.closest('.fe-dp-addnote'), picture = t.closest('.fe-dv-media');
+    if (!noted && !picture && !t.closest('.fe-dp-q')) return;
+    e.preventDefault(); e.stopPropagation();
+    open(c.dataset.id!);
+    const of = picture?.closest<HTMLElement>('[data-media-choice]')?.dataset.mediaChoice;
+    if (of) { look = of; stage.look(of); paint(); }
+    if (noted) note(true);
+  }, true);
+  box.addEventListener('click', e => {
+    if (!on) return;
+    const t = e.target as HTMLElement, to = t.closest<HTMLElement>('[data-go]')?.dataset.go, eye = t.closest<HTMLElement>('[data-look]'), ok = t.closest<HTMLElement>('[data-agree]');
+    const act = t.closest<HTMLElement>('[data-desk]:not(#fe-dp)')?.dataset.desk;
+    if (to) open(to);
+    else if (eye) { look = eye.dataset.look!; stage.look(look); paint(); notes?.sync(); }
+    else if (ok) { const sw = card()?.querySelector<HTMLInputElement>('.fe-dp-agree-sw'); if (sw && String(sw.checked) !== ok.dataset.agree) sw.click(); }
+    else if (t.closest('.fe-desk-slide') || act === 'full') full();
+    else if (act === 'home') { if (notes?.open()) note(false); show(''); }
+    else if (act === 'study') open(ids[0]);
+    else if (act === 'note') note(!notes?.open());
+    else if (act === 'choose') card()?.querySelector<HTMLInputElement>(`.fe-dp-opt[data-code="${CSS.escape(look)}"] input`)?.click();
+    else if (act === 'next') {
+      if (notes?.open()) note(false);
+      if (!at) submit.click(); else if (at === ids[ids.length - 1]) show(''); else open(ids[ids.indexOf(at) + 1]);
+    }
+  });
+  new MutationObserver(paint).observe(submit, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+  return {
+    // In the list, touching a card only marks it.
+    follow: id => { if (on && at && id !== at) show(id); },
+    sync: () => { if (on) { paint(); notes?.sync(); } },
+    set(v) {
+      if (v === on) return;
+      on = v;
+      if (v) show(''); else { if (notes?.open()) note(false); at = ''; box.removeAttribute('data-pics'); delete box.dataset.desk; delete box.dataset.full; }
+    },
+  };
+}

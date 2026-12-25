@@ -5,6 +5,7 @@ import { isLaidOut } from '../src/dp-cards';
 import { tallyOf, type Kept } from '../src/dp-capture-cards';
 import { mediaOf, marksOf, mediaHtml } from '../src/docview-media';
 import { shotsOf, nearest, flips } from '../src/docview-stage';
+import { pointsOf, noteOf } from '../src/dp-desk-notes';
 
 describe('what a picture shows, read from its file name', () => {
   const screens = (names: string[]) => shotsOf(names).map(s => s.screen);
@@ -160,5 +161,16 @@ describe('boxes that ask for a recording, a file or words', () => {
     expect(tallyOf(read, { takes: [take('read', 1, { line: 0 }), take('read', 4, { line: 2 }), take('talk', 1)], texts: {} })).toBe('2/3');
     expect(tallyOf(read, { takes: [take('read', 1, { line: 0 }), take('read', 2, { kind: 'image' })], texts: {} })).toBe('2');
     expect(tallyOf(talk, { takes: [take('talk', 1)], texts: { talk: 'x' } })).toBe('2');
+  });
+});
+
+describe('a note as a list of points', () => {
+  it('a line that starts with an option is about it, and every other line stays as written', () => {
+    const note = 'Scroll: easier to compare\nNote: keep both\n\nDeck';
+    expect(pointsOf(note, ['Deck', 'Scroll'])).toEqual([{ about: 'Scroll', text: 'easier to compare' }, { about: '', text: 'Note: keep both' }, { about: '', text: 'Deck' }]);
+    expect(noteOf(pointsOf(note, ['Deck', 'Scroll']))).toBe('Scroll: easier to compare\nNote: keep both\nDeck');
+  });
+  it('a point never spreads over lines, and an empty one is dropped', () => {
+    expect(noteOf([{ about: 'Deck', text: 'one\n two ' }, { about: 'Deck', text: ' ' }])).toBe('Deck: one two');
   });
 });

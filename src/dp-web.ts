@@ -27,6 +27,7 @@ import { dressWindow } from './theme';
 import { getSettings } from './storage';
 import { placeOf } from './file-links';
 import { openSite } from './nav';
+import { fitScreen } from './screen-fit';
 
 /** The keys a decision page answers, as the key map lists them, plus the help and theme keys. */
 export const pageKeys = () => KEYMAP.filter(d => d.group === 'Decision page' || d.id === 'keys');
@@ -110,7 +111,7 @@ async function ears(slug: string, ask: Record<string, unknown>): Promise<Record<
 }
 
 async function start(): Promise<void> {
-  document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1">');
+  document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">');
   const style = document.createElement('style');
   style.textContent = CSS + UI_CSS + SHELL_CSS + WEB_CSS;
   document.head.appendChild(style);
@@ -120,6 +121,7 @@ async function start(): Promise<void> {
   const kanbanPref = textPref('kanban-theme');
   const kanbanTheme = (): 'dark' | 'light' | null => { const t = kanbanPref.get(); return t === 'dark' || t === 'light' ? t : null; };
   dressWindow(fe, getSettings());
+  fitScreen(fe);
   initTooltips(document.body);
   initGrips(fe);
   // Nothing chosen yet: follow the system, as a page met for the first time should.
