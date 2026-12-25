@@ -11,18 +11,22 @@ import { nameOf, notesHtml, wireNotes, type NoteHome } from './dp-desk-notes';
 import { askYesNo } from './ask-yes-no';
 import { draftedState, type DpConfig, type DpState } from './dp-form';
 import { choiceParts } from './docview-card';
-import { onStepOut, stepIn, stepOut } from './nav';
+import { backCloses, mayCover } from './back-steps';
+import { stepOut } from './nav';
+import { PHONE } from './screen-fit';
 import { esc } from './utils';
 
 export interface DeskParts {
   state(): DpState;
   flag(id: string): 'changed' | 'noted' | null;
+  /** Say what was done, with a way to take it back. */
+  undo(said: string, run: () => void): void;
   /** Make a card the page's current one. */
   go(id: string): void;
   /** Keep pictures for a note, and give back a link to each. */
   keep(id: string | null, files: File[]): Promise<string[]>;
 }
-export interface Desk { follow(id: string): void; sync(): void; set(on: boolean): void }
+export interface Desk { follow(id: string): void; sync(): void; set(on: boolean): void; /** Ask, then send; false when this is not a phone. */ send(): boolean }
 
 const btn = (act: string, icon: string, title: string) => `<button type="button" class="btn" data-icon data-desk="${act}" title="${title}" aria-label="${title}">${icon}</button>`;
 const topHtml = (ids: string[]) => `<nav class="fe-desk-top fe-desk-row" aria-label="Questions">${btn('home', UI_ICON.list, 'Every question')}<span class="fe-desk-tabs">${ids.map(id => `<button type="button" class="btn" data-go="${esc(id)}">${esc(id)}</button>`).join('')}</span></nav>`;
@@ -41,7 +45,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
   layout.insertAdjacentHTML('afterend', deskStageHtml() + footHtml(notesOn));
   const q = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
   const submit = q<HTMLButtonElement>('#fe-dp-submit');
-  let at = '', look = '', on = false, listTop = 0, tabs: { code: string; label: string; rec: boolean }[] = [];
+  let at = '', look = '', on = false, optionPics = false, listTop = 0, tabs: { code: string; label: string; rec: boolean }[] = [];
 
   const drafts = draftedState(cfg).notes;
   let shown = 0;   // when the view last changed; Submit comes up where Next was, and a tap meant for Next must not send
@@ -49,7 +53,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
   const card = () => cards.find(c => c.dataset.id === at);
   const decision = () => cfg.decisions?.find(d => d.id === at);
   const section = () => cfg.sections?.find(s => s.id === at);
-  const stage = wireDeskStage(box, () => box.closest<HTMLElement>('[data-theme]')?.dataset.theme === 'light' ? 'light' : 'dark', () => full(), by => past(by));
+  const stage = wireDeskStage(box, () => box.closest<HTMLElement>('[data-theme]')?.dataset.theme === 'light' ? 'light' : 'dark', () => { if (!notes?.open()) full(); }, by => past(by), t => list?.tone(t));
   let list: ReturnType<typeof mountList> | null = null;   // built the first time this is a phone
   const homeOf = (id: string | null, ta: HTMLTextAreaElement | null | undefined): NoteHome | null => ta ? { id, box: ta, draft: (id && drafts[id]) || '', names: id === null ? [] : decision()?.options.map(o => nameOf(o.label)) ?? [] } : null;
   const notes = notesOn ? wireNotes({
@@ -57,7 +61,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
     question: () => at ? homeOf(at, card()?.querySelector<HTMLTextAreaElement>('textarea[data-note]')) : null,
     page: () => homeOf(null, box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes')),
     lookAt: name => { const t = tabs.find(x => x.code && nameOf(x.label) === name); if (t) { look = t.code; stage.look(look); paint(); } },
-    keep: p.keep, changed: () => paint(),
+    keep: p.keep, undo: p.undo, changed: () => paint(),
   }) : null;
 
   const paintOptions = () => {
@@ -101,6 +105,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
       delete box.dataset.full;
       const d = decision(), with_ = stage.load(id ? card()! : null);
       box.toggleAttribute('data-pics', with_.length > 0);
+      optionPics = with_.some(Boolean);
       tabs = d && with_.length ? [...card()!.querySelectorAll<HTMLElement>('.fe-dp-opt')].map(o => ({ code: o.dataset.code!, label: o.dataset.mediaName!, rec: 'mediaRec' in o.dataset })) : [];
       if (tabs.length && with_.includes('') && with_.length > 1) tabs.unshift({ code: '', label: 'Now', rec: false });
       look = tabs.length ? p.state().picks[id] ?? tabs[0].code : '';
@@ -110,7 +115,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
     paint(); notes?.sync();
     box.querySelector('.fe-desk-tabs [aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   };
-  const open = (id: string) => { if (!at) stepIn(); show(id); p.go(id); };
+  const open = (id: string) => { show(id); p.go(id); mayCover(); };
   // Writing keeps the picture at its full width above the box, since the keyboard leaves too little height for all of it.
   const fill = () => stage.fill(box.hasAttribute('data-noting') || (box.dataset.full !== undefined && innerHeight > innerWidth));
   const note = (open: boolean) => { notes?.show(open); box.toggleAttribute('data-noting', open); delete box.dataset.full; fill(); paint(); };
@@ -118,19 +123,20 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
 
   /** A swipe past the last picture goes on to the next option, and after the last option to the next question. */
   const past = (by: 1 | -1) => {
-    const t = tabs[tabs.findIndex(x => x.code === look) + by], q = ids[ids.indexOf(at) + by];
+    // Pictures of the question itself say nothing about its options, so a swipe leaves those alone.
+    const t = optionPics ? tabs[tabs.findIndex(x => x.code === look) + by] : undefined, q = ids[ids.indexOf(at) + by];
     if (t) { look = t.code; stage.look(look, by > 0 ? 'first' : 'last'); paint(); notes?.sync(); } else if (q && !notes?.open()) open(q);
   };
   // Back is heard a moment later, so a second tap before then must not step out of the page.
   let leaving = false;
-  const home = () => { if (leaving) return; leaving = true; if (notes?.open()) note(false); delete box.dataset.full; stepOut(); };
-  // Back closes what is on top first: the full picture, then the notes, then the question.
-  onStepOut(() => {
-    leaving = false;
-    if (!on || !at) return;
-    if (box.dataset.full !== undefined) full(); else if (notes?.open()) note(false); else { show(''); return; }
-    stepIn();
-  });
+  const home = () => { if (leaving) return; leaving = true; if (notes?.open()) note(false); delete box.dataset.full; stage.whole(); stepOut(); };
+  // Back comes out of what is on top first: the notes, a picture looked at closely, one that fills the page, the question.
+  backCloses([
+    { over: 18, open: () => on && !!at && stage.close(), close: () => stage.whole() },
+    { over: 17, open: () => on && box.dataset.full !== undefined, close: () => full() },
+    { over: 19, open: () => on && !!at && !!notes?.open(), close: () => note(false) },
+    { over: 16, open: () => on && !!at, close: () => { leaving = false; show(''); } },
+  ], () => matchMedia(PHONE).matches);
 
   const send = async () => {
     if (Date.now() - shown < 700) return;
@@ -149,11 +155,14 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
   box.addEventListener('click', e => {
     const t = e.target as HTMLElement, c = t.closest<HTMLElement>('.fe-dp-card');
     if (!on || at || !c) return;
-    const noted = t.closest('.fe-dp-addnote'), picture = t.closest<HTMLElement>('.fe-dv-media,[data-thumb]');
+    // A tile that is mostly off the edge comes into view first; nobody can mean to open or choose what they cannot read.
+    const tile = t.closest<HTMLElement>('.fe-desk-tile'), r = tile?.getBoundingClientRect();
+    if (tile && r && Math.min(r.right, innerWidth) - Math.max(r.left, 0) < r.width * .6) { e.preventDefault(); e.stopPropagation(); tile.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); return; }
+    const noted = t.closest('.fe-dp-addnote'), picture = t.closest<HTMLElement>('.fe-dv-media,[data-thumb],[data-thumb-of]');
     if (!noted && !picture && !t.closest('.fe-dp-q')) return;
     e.preventDefault(); e.stopPropagation();
     open(c.dataset.id!);
-    const of = picture?.dataset.thumb ?? picture?.closest<HTMLElement>('[data-media-choice]')?.dataset.mediaChoice;
+    const of = picture?.dataset.thumb ?? picture?.dataset.thumbOf ?? picture?.closest<HTMLElement>('[data-media-choice]')?.dataset.mediaChoice;
     if (of !== undefined) { if (tabs.length) look = of; stage.look(of, picture?.dataset.screen); paint(); }
     if (noted) note(true);
   }, true);
@@ -182,6 +191,7 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
     // In the list, touching a card only marks it.
     follow: id => { if (on && at && id !== at) show(id); },
     sync: () => { if (on) { paint(); notes?.sync(); } },
+    send: () => { if (on) void send(); return on; },
     set(v) {
       if (v === on) return;
       on = v;

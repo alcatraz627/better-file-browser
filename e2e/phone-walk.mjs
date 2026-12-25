@@ -183,6 +183,11 @@ try {
   await page.evaluate(() => document.querySelector('#fe-tbody a[href$="pic.png"]').closest('tr').scrollIntoView({ block: 'center' }));
   await page.tap('#fe-tbody tr[data-idx]:has(a[href$="pic.png"]) .fe-name, #fe-tbody tr[data-idx]:has(a[href$="pic.png"]) a'); await sleep(700);
   const viewer = () => page.evaluate(() => !!document.getElementById('fe-qlook')?.checkVisibility() && !!document.querySelector('.fe-ql-imgstage'));
+  const near = await page.$eval('#fe-ql-step', s => s.checkVisibility() && document.getElementById('fe-ql-at').textContent);
+  await page.tap('#fe-ql-more'); await sleep(400);
+  const rest = await page.$$eval('.fe-ctx-item', l => l.map(x => x.textContent.trim()));
+  await page.keyboard.press('Escape'); await sleep(300);
+  check(/^\d+ of \d+$/.test(near) && ['Zoom in', 'Rename this file'].every(w => rest.includes(w)), `the viewer steps to the files around it, and its tools are named rows behind one button: ${near}, ${rest.length} rows`);
   const inFolder = () => new URL(page.url()).pathname.endsWith('/'), pic = await viewer() && inFolder();
   await page.evaluate(() => history.back()); await sleep(600);
   check(pic && inFolder() && !await viewer(), `a tapped picture opens in bfb's viewer and Back closes it: ${JSON.stringify({ pic, at: page.url() })}`);
@@ -195,6 +200,25 @@ try {
   await page.tap('#fe-rail-places'); await sleep(400);
   await step();
   check(menuGone && page.url() === here && !await page.$eval('#fe-side', s => s.classList.contains('fe-drawer-open')), 'Back closes a menu, then a tab\'s sheet, and stays on the folder');
+
+  await page.tap('#bfb-pages-btn'); await sleep(500);
+  const risen = await page.$eval('#fe-tabbar', t => ({ shows: t.offsetHeight, holds: t.scrollHeight }));
+  await step();
+  check(risen.shows >= risen.holds - 2, `the open pages rise as tall as their list: ${JSON.stringify(risen)}`);
+  // The same for what a folder can have open: Select, Sort and words in the search.
+  const top = async () => page.evaluate(() => ({ picking: document.getElementById('fe').classList.contains('fe-selecting'), sort: document.getElementById('fe-sg-btn').getAttribute('aria-expanded') === 'true', words: document.getElementById('fe-search').value }));
+  const kept = [];
+  for (const [name, open, isOpen] of [
+    ['Select', () => page.evaluate(() => document.getElementById('bfb-select-btn').click()), t => t.picking],
+    ['Sort', () => page.evaluate(() => document.getElementById('fe-sg-btn').click()), t => t.sort],
+    ['a search', () => page.type('#fe-search', 'read'), t => !!t.words],
+  ]) {
+    await open(); await sleep(600);
+    const was = isOpen(await top());
+    await step();
+    if (!was || isOpen(await top()) || new URL(page.url()).pathname !== new URL(here).pathname) kept.push(name);
+  }
+  check(!kept.length, `Back closes Select, the Sort strip and a search, and stays in the folder: ${JSON.stringify(kept)}`);
 
   // The preview and Settings take the screen, each with its Close in reach.
   const box = sel => page.$eval(sel, b => { const r = b.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) }; });
@@ -272,13 +296,15 @@ try {
   await fan('Contents');
   const heads = await page.$eval('#fe-toc-rail', t => { const r = t.getBoundingClientRect(), f = document.getElementById('bfb-fan').getBoundingClientRect(); return { shows: t.checkVisibility(), over: r.bottom <= f.top + 1 }; });
   check(heads.shows && heads.over, `Contents rises above the floating bar: ${JSON.stringify(heads)}`);
-  await fan('Contents');
+  const backInFile = async () => { await page.evaluate(() => history.back()); await sleep(600); return page.url().endsWith('/readme.md'); };
+  const tocGone = await backInFile() && !await page.$eval('#fe-toc-rail', t => t.checkVisibility());
+  check(tocGone, 'Back closes Contents and stays in the file');
   await fan('Find');
   await page.keyboard.type('the');
   await page.screenshot({ path: join(SHOTS, 'phone-file-find.png') });
   check(await page.$eval('#fe-ff-next', b => b.checkVisibility()), 'Find opens its box, with the arrows to step');
-  await page.tap('#bfb-find-done'); await sleep(200);
-  check(!(await page.$eval('#fe-fp-bar', b => b.checkVisibility())), 'closing Find puts its box away');
+  const findGone = await backInFile() && !(await page.$eval('#fe-fp-bar', b => b.checkVisibility()));
+  check(findGone, 'Back puts Find\'s box away and stays in the file');
 
   // A comment by touch: select words, tap Comment, type, post. It lands beside the doc.
   await page.evaluate(() => {

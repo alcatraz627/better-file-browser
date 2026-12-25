@@ -56,8 +56,9 @@ export interface ListState { q: string; type: string; sort: SortId; opened: Read
 const wordsIn = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
 const leaf = (e: Entry) => e.name.split('/').pop()!;
 // The folder's own rows carry `/a/b.md` and those read from below `file:///a/b.md`; a file is known by the long form.
+// On the phone's pages the folder has a web address, and its files are under that.
 const long = new WeakMap<Entry, string>();
-const addr = (e: Entry): string => { let a = long.get(e); if (!a) long.set(e, a = new URL(e.href, 'file:///').href); return a; };
+const addr = (e: Entry): string => { let a = long.get(e); if (!a) long.set(e, a = new URL(e.href, source?.root ?? 'file:///').href); return a; };
 const pathIn = (e: Entry, root: string) => { const a = addr(e), p = a.startsWith(root) ? a.slice(root.length) : a; try { return decodeURIComponent(p); } catch { return p; } };
 
 /** The rows to draw: the folder with its opened subfolders, or every match under it, flat, while there are words to find. */

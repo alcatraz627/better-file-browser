@@ -63,6 +63,7 @@ try:
     for name in ('p.html', 'pic.svg'):
         rule = ask('GET', urllib.parse.quote(f'{ok_dir}/{name}'))[1].get('Content-Security-Policy', '')
         check(rule.startswith('sandbox') and 'allow-same-origin' not in rule, f'{name} opens with an origin of its own: {rule}')
+    check(ask('GET', urllib.parse.quote(f'{ok_dir}/pic.svg'), Sec_Fetch_Dest='image')[1]['Content-Type'] == 'image/svg+xml', 'an SVG asked for as a picture is sent as one')
     check('Content-Security-Policy' not in ask('GET', urllib.parse.quote(ok_dir) + '/')[1] and 'Content-Security-Policy' not in ask('GET', urllib.parse.quote(ok_dir) + '/a.md')[1],
           'the app keeps its own origin on a folder and a text file')
     check(native(origin='null', op='home')[0] == 403, 'a page kept apart cannot reach the Mac')

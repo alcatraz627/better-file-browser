@@ -14,7 +14,7 @@ const MOCK_W = 1280;   // the width a mock page is laid out at, as in docview-me
 export const deskStageHtml = (): string => `<section class="fe-desk-stage" hidden aria-label="Pictures"><div class="fe-desk-strip"></div>
     <div class="fe-desk-row fe-desk-cap"><span class="fe-desk-screens" role="group" aria-label="Screen"></span><span class="fe-desk-vars" role="group" aria-label="Look"></span></div></section>`;
 
-export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark', tap: () => void, past: (by: 1 | -1) => void): { load(card: HTMLElement | null): string[]; look(of: string, screen?: string | 'first' | 'last'): void; fill(width: boolean): void } {
+export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark', tap: () => void, past: (by: 1 | -1) => void, toned: (t: 'light' | 'dark') => void): { /** Whether the picture is looked at closely. */ close(): boolean; /** Show the whole picture again. */ whole(): void; load(card: HTMLElement | null): string[]; look(of: string, screen?: string | 'first' | 'last'): void; fill(width: boolean): void } {
   const el = root.querySelector<HTMLElement>('.fe-desk-stage')!, strip = el.querySelector<HTMLElement>('.fe-desk-strip')!;
   let pics: Pic[] = [], shots: Shot[] = [], of = '', at = 0, theme: Shot['theme'] = '', size = '';
   const screensOf = (o: string) => [...new Set(shots.filter(s => s.of === o).map(s => s.screen))];
@@ -71,10 +71,11 @@ export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark', t
     const t = e.target as Element, get = (k: string) => t.closest<HTMLElement>(`[data-${k}]`)?.getAttribute(`data-${k}`);
     const screen = get('screen'), tone_ = get('tone-pick'), wide = get('size-set');
     if (screen) go(Number(screen));
-    else if (tone_) { theme = tone_ as Shot['theme']; draw(); }
+    else if (tone_) { theme = tone_ as Shot['theme']; draw(); toned(tone_ as 'light' | 'dark'); }
     else if (wide) { size = wide; draw(); }
   });
   return {
+    close: () => zoom.near(), whole: () => zoom.reset(filled),
     /** Take a card's pictures; the options that have some come back, '' standing for the question's own. */
     load(card) {
       pics = [...card?.querySelectorAll<HTMLElement>('.fe-dv-media') ?? []].map(f => ({ of: f.closest<HTMLElement>('[data-media-choice]')?.dataset.mediaChoice ?? '', src: f.dataset.src!, name: f.dataset.name!, html: f.dataset.kind === 'html', marks: f.dataset.marks ?? '' }));

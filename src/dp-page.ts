@@ -23,6 +23,7 @@ import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
 import { wireLook } from './dp-look';
 import { mountDesk } from './dp-desk';
+import type { Toast } from './toast';
 import { PHONE } from './screen-fit';
 import { captureGroup } from './dp-capture-cards';
 import { wireNotePictures } from './dp-note-pictures';
@@ -154,7 +155,7 @@ export const decisionPageView: DocView<DpCtx> = {
  * row, and the page's keys act on the focused card. The answer panel, Copy and
  * Submit hear about every change (dp-answer.ts).
  */
-function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, base: string, path: string, toast: (m: string) => void): void {
+function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, base: string, path: string, toast: Toast): void {
   const key = stateKey(cfg);
   const saved = jsonPref<Partial<DpState> | null>(key, null, v => v === null || typeof v === 'object');
   const editedAt = jsonPref<number>(key.replace('bfb-dp-answers:', 'bfb-dp-edited:'), 0, v => typeof v === 'number');
@@ -414,7 +415,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   bind('dp-theme', () => runCommand('theme'), live);
   bind('dp-panel', () => answer?.togglePanel(), live);
   bind('dp-copy', () => void answer?.copy(), live);
-  bind('dp-submit', () => void answer?.submit(), live);
+  bind('dp-submit', () => { if (!desk?.send()) void answer?.submit(); }, live);
   // Esc shrinks grown pictures first, then leaves a note for its card.
   const typingNote = () => !!(document.activeElement as HTMLElement | null)?.closest('#fe-dp textarea');
   bind('dp-esc', () => {
@@ -427,7 +428,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   paint();
   // A page with many pictures opens one card at a time where there is room, until the person says otherwise.
   // The view is still hidden here, so the room is its pane's.
-  desk = mountDesk(cfg, box, { state: () => state, flag: id => flagOf(cfg, state, id), keep: pictures.keep, go: id => { const c = card(id); if (c) setCurrent(c); } });
+  desk = mountDesk(cfg, box, { state: () => state, flag: id => flagOf(cfg, state, id), keep: pictures.keep, undo: (said, run) => toast(said, 6000, { label: 'Undo', run }), go: id => { const c = card(id); if (c) setCurrent(c); } });
   small.addEventListener('change', fitScreen);
   const heavy = [...box.querySelectorAll('.fe-dv-stage')].filter(s => s.querySelectorAll('.fe-dv-media').length > 2).length > 1;
   setOne(onePref.get() === 'on' || (onePref.get() === 'auto' && heavy && (box.parentElement?.clientWidth ?? 0) >= 1000));

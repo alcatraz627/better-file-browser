@@ -6,9 +6,16 @@ export const TABS_H = 'var(--tabs-h)';
 const FOOT = `calc(var(--below,0px) + ${TABS_H} + env(safe-area-inset-bottom)`;
 
 export const PHONE_NAV_CSS = `
-#bfb-fan,#bfb-title,#bfb-up,#bfb-more,.bfb-sw,#bfb-find-done{display:none}
+#bfb-fan,#bfb-title,#bfb-up,#bfb-more,.bfb-sw,#bfb-find-done,#fe-ql-more{display:none}
 @media (max-width:760px),(max-height:500px) and (pointer:coarse){
   .bfb-web #fe{--tabs-h:58px;--tap:44px}
+  /* A file in the viewer: its name, the ones around it, one "…" and Close. */
+  .bfb-web #fe-qlook #fe-ql-hdr{--tap-w:44px;--tap-h:44px;flex-wrap:nowrap;gap:0}
+  .bfb-web #fe-qlook #fe-ql-hdr > :not(#fe-ql-icon,#fe-ql-name,#fe-ql-step,#fe-ql-modes,#fe-ql-more,#fe-ql-close){display:none}
+  .bfb-web #fe-qlook:not(.gal) #fe-ql-step:not([hidden]){display:inline-flex}
+  .bfb-web #fe-qlook #fe-ql-more{display:inline-flex}
+  html.bfb-web #fe #fe-qlook #fe-ql-hdr > #fe-ql-name{flex:1 1 0;max-width:none}
+  .bfb-web #fe-qlook #fe-ql-at{font-size:var(--fs-sm);color:var(--mt);white-space:nowrap}
   .bfb-web #fe.fe-file-page,.bfb-web #fe:has(#fe-dp:not([hidden])){--tabs-h:0px}
   .bfb-web #fe[data-fit]{bottom:auto;height:var(--seen-h)}
 

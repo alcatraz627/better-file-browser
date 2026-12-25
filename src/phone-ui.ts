@@ -6,8 +6,8 @@
 // step aside. Taps stay at least 44px, but padding is kept tight so a screen
 // still shows a useful amount of the folder.
 import { runCommand } from './commands';
-import { closeLayer, onLayers, sheetsWhile, topmost } from './layer';
-import { onStepOut, stepIn, stepOut } from './nav';
+import { closeLayer, sheetsWhile } from './layer';
+import { backCloses, mayCover, type Cover } from './back-steps';
 import { UI_ICON } from './control-icons';
 import { PHONE_NAV_CSS, TABS_H } from './css/phone';
 import { floatingBar, folderTitle, nameTabs, segment, tabOf, topBar } from './phone-nav';
@@ -16,7 +16,8 @@ import { notes } from './notes';
 import { archivedPref } from './dp-lens';
 import { forMe } from './docs-lens';
 import { openPages } from './home-model';
-import { closePreview, watchPreview } from './preview';
+import { closePreview } from './preview';
+import { phoneViewer } from './phone-viewer';
 
 const BAR = TABS_H;
 const SHEETS = '#fe-ctx,.fe-ctx,#fe-crumb-menu,.fe-pmenu';
@@ -85,7 +86,7 @@ const PHONE_CSS = `
   .bfb-web #fe-phone-btn{display:none}
   .bfb-web #bfb-pages-btn{display:inline-flex;min-width:36px;padding:0 6px;font-variant-numeric:tabular-nums;font-weight:600}
   .bfb-web #bfb-pages-btn span{min-width:20px;height:20px;padding:0 4px;border:1.5px solid currentColor;border-radius:5px;font-size:12px;line-height:17px;text-align:center}
-  html.bfb-web #fe-tabbar{position:fixed;left:4px;right:4px;bottom:calc(var(--below,0px) + 4px + env(safe-area-inset-bottom));z-index:465;flex-direction:column;align-items:stretch;
+  html.bfb-web #fe-tabbar{position:fixed;left:4px;right:4px;bottom:calc(var(--below,0px) + 4px + env(safe-area-inset-bottom));z-index:465;height:auto;flex-direction:column;align-items:stretch;
     max-height:calc(var(--seen-h,100dvh) * .7);overflow-y:auto;padding:4px 4px 6px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);
     transform:translateY(calc(100% + 40px));transition:transform var(--t-base) var(--ease)}
   html.bfb-web #fe-tabbar::before{content:'';display:block;width:36px;height:4px;margin:2px auto 6px;border-radius:2px;background:var(--bd2);flex:none}
@@ -147,6 +148,8 @@ const PHONE_CSS = `
 
   .bfb-web #fe-toc-rail:not([hidden]){position:fixed!important;left:0;right:0;bottom:calc(var(--below,0px) + ${BAR} + env(safe-area-inset-bottom));top:auto;width:auto!important;height:min(calc(var(--seen-h,100dvh) * .7),600px);
     z-index:470;border-radius:14px 14px 0 0;border:1px solid var(--bd);background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);padding-bottom:env(safe-area-inset-bottom)}
+  /* Writing a comment, the panel is only as tall as what is in it, so the words it is about stay in sight. */
+  .bfb-web [data-typing] #fe-toc-rail:not([hidden]):has(.fe-cm-new){bottom:var(--below,0px);height:auto;max-height:60%}
   .bfb-web #fe-qlook{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;z-index:420}
   .bfb-web #fe-page .fe-md{padding:14px 14px 72px}
   .bfb-web #fe-fp-column{display:none!important}
@@ -160,13 +163,8 @@ const PHONE_CSS = `
   .bfb-web #fe-ff:not(:has(#fe-ff-q:placeholder-shown)) ~ .fe-fp-panes{display:none}
   /* Settings, Help and the preview take the screen; there is no side to dock to and no size to pick. */
   html.bfb-web #fe .fe-dlg-box,html.bfb-web #fe #fe-ql-dialog{--scr-w:calc(100vw - 12px);--scr-h:calc(var(--seen-h,100dvh) - 12px);min-width:var(--scr-w);max-width:var(--scr-w);min-height:var(--scr-h);max-height:var(--scr-h)}
-  /* The preview's bar: the name and Close first, its tools on a row of their own. */
-  .bfb-web #fe-qlook #fe-ql-hdr{--tap-w:32px;flex-wrap:wrap;gap:0;padding:var(--sp-2)}
-  html.bfb-web #fe #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-size,.bar-sep,#fe-ql-meta),html.bfb-web #fe #fe-ql-app-group > .bar-sep{display:none}
+  .bfb-web #fe-qlook #fe-ql-hdr{padding:var(--sp-2)}
   .bfb-web #fe-ql-hdr > #fe-ql-name{flex:1 1 0;min-width:0;max-width:none;padding-left:var(--sp-3)}
-  .bfb-web #fe-ql-hdr > #fe-ql-close{order:1}
-  .bfb-web #fe-ql-hdr::before{content:'';order:2;flex:0 0 100%}
-  .bfb-web #fe-ql-hdr > :not(#fe-ql-icon,#fe-ql-name,#fe-ql-close){order:3}
   html.bfb-web #fe .fe-dlg-acts > :is(.fe-dlg-place,[id$="-size"]){display:none}
   .bfb-web .fe-dv-view-box{inset:0!important;width:100vw!important;height:var(--seen-h,100dvh)!important;max-width:none!important;border-radius:0!important}
 }
@@ -194,7 +192,7 @@ const narrow = () => matchMedia(NARROW).matches;
 function pages(open: boolean): void {
   document.getElementById('fe-tabbar')?.classList.toggle('bfb-pages-open', open);
   document.querySelector('.fe-drawer-scrim')?.classList.toggle('on', open || isOpen());
-  opened();
+  mayCover();
 }
 
 function addPagesButton(): void {
@@ -223,37 +221,32 @@ function drawer(open: boolean): void {
   if (!side) return;
   side.classList.toggle('fe-drawer-open', open);
   document.querySelector('.fe-drawer-scrim')?.classList.toggle('on', open);
-  opened();
+  mayCover();
   // The bar lights the tab whose sheet is up, and Files while none is: the page behind is a folder.
   const on = document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens ?? '', here = open ? tabOf(on) : 'places';
   for (const b of document.querySelectorAll<HTMLElement>('#fe-rail .fe-rail-btn')) b.classList.toggle('fe-lit', b.dataset.lens === here);
 }
 
-// Back closes what is open over the page before it leaves the page. Opening something adds one step to Back. A step
-// whose sheet was closed some other way stays, and is passed over when Back reaches it, since going back by script
-// there could stop a link that is on its way.
+// Everything that Back closes before it leaves a folder or a file.
 const pagesOpen = () => !!document.getElementById('fe-tabbar')?.classList.contains('bfb-pages-open');
-const over = () => { const l = topmost(); return l && l.kind !== 'hovercard' ? l : null; };
-// A decision page steps through its own views (dp-desk.ts).
-const ownSteps = () => !!document.querySelector('#fe-dp[data-desk="card"]:not([hidden])');
-const looking = () => !!document.querySelector('#fe-qlook:not(.gal)')?.checkVisibility();
-let stepped = false;
-function opened(): void {
-  if (stepped || !narrow() || ownSteps() || !(over() || looking() || isOpen() || pagesOpen())) return;
-  stepped = true;
-  stepIn();
-}
-function backCloses(): void {
-  onLayers(opened);
-  watchPreview(opened);
-  onStepOut(() => {
-    if (!stepped || ownSteps()) return;
-    stepped = false;
-    const l = over();
-    if (l) l.close('esc'); else if (looking()) closePreview(); else if (pagesOpen()) pages(false); else if (isOpen()) drawer(false); else { stepOut(); return; }
-    opened();
-  });
-}
+const shows = (sel: string) => !!document.querySelector<HTMLElement>(sel)?.checkVisibility();
+const press = (sel: string) => document.querySelector<HTMLElement>(sel)?.click();
+/** A box with words in it: Back takes them out, as Esc does. */
+const typed = (sel: string, over: number): Cover => ({
+  over, open: () => !!document.querySelector<HTMLInputElement>(sel)?.value,
+  close: () => { const b = document.querySelector<HTMLInputElement>(sel)!; b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); b.blur(); },
+});
+const COVERS: Cover[] = [
+  { over: 90, open: () => shows('#fe-qlook:not(.gal)'), close: closePreview },
+  { over: 80, open: pagesOpen, close: () => pages(false) },
+  { over: 70, open: isOpen, close: () => drawer(false) },
+  { over: 60, open: () => shows('#fe-toc-rail.peek'), close: () => press(document.getElementById('fe-toc-rail')!.dataset.tab === 'cm' ? '#fe-fp-cm' : '#fe-fp-toc') },
+  { over: 50, open: () => shows('#fe.fe-file-editing #fe-fe'), close: () => press('#fe-fe-bar [data-act="done"]') },
+  { over: 40, open: () => shows('#fe.fe-selecting'), close: () => runCommand('select-mode') },
+  { over: 30, open: () => document.getElementById('fe-filter-btn')?.classList.contains('on') === true && shows('#fe-filter-bar'), close: () => press('#fe-filter-btn') },
+  { over: 30, open: () => document.getElementById('fe-sg-btn')?.getAttribute('aria-expanded') === 'true', close: () => press('#fe-sg-btn') },
+  typed('#fe-search', 20), { over: 20, open: () => shows('#bfb-find-done'), close: () => press('#bfb-find-done') },
+];
 
 // On a narrow screen the rail (the bottom bar) and the tab strip (a sheet) sit
 // directly in the page, because the sidebar and the main pane each pin fixed
@@ -413,6 +406,7 @@ whenBuilt(() => {
   addPagesButton();
   noteEditorSwitch();
   selectMode();
+  phoneViewer();
   nameTabs();
   waitingCount();
   const fileMode = document.getElementById('fe')!.classList.contains('fe-file-page');
@@ -444,7 +438,7 @@ whenBuilt(() => {
   swipeToClose('#fe-side', () => drawer(false));
   swipeToClose('#fe-tabbar', () => pages(false));
   sheetsWhile(matchMedia(NARROW), SHEETS);
-  backCloses();
+  backCloses(COVERS, narrow);
   swipeToClose('[data-sheet]', el => closeLayer(el, 'outside'));
 });
 

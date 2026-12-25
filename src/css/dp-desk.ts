@@ -17,8 +17,9 @@ export const DP_DESK_CSS = `
 #fe-dp[data-desk="home"]>.fe-dp-layout{padding:var(--sp-2) var(--sp-4) 25vh}
 #fe-dp[data-desk="home"] .fe-dp-head{padding:0 var(--sp-3)}
 #fe-dp[data-desk="home"] .fe-desk-jump{display:flex;min-width:0;margin-right:auto;overflow-x:auto;scrollbar-width:none}
-.fe-desk-jump>.btn{flex:none}
-.fe-desk-jump>[data-chosen]{color:var(--ac);font-weight:600;background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.fe-desk-jump>.btn{position:relative;flex:1 1 0;max-width:var(--tap)}
+.fe-desk-jump>[data-chosen]{color:var(--ac);font-weight:600}
+.fe-desk-jump>[data-chosen]::after{content:'';position:absolute;bottom:var(--sp-2);width:var(--sp-5);height:var(--sp-1);border-radius:var(--r-full);background:var(--ac)}
 #fe-dp[data-desk="home"] .fe-dp-titlebar{align-items:flex-start;gap:var(--sp-2);margin-right:calc(var(--sp-4) * -1)}
 #fe-dp[data-desk="home"] .fe-desk-more{display:inline-flex;flex:none}
 #fe-dp[data-desk] .fe-dp-title{padding-top:var(--sp-4);font-size:calc(var(--words) * 1.3)}
@@ -44,7 +45,7 @@ export const DP_DESK_CSS = `
 .fe-desk-thumb>.fe-desk-mock{height:30vh;border-radius:0}
 .fe-desk-named{padding:var(--sp-3) var(--sp-4);font-size:var(--small);color:var(--mt)}
 .fe-desk-pick{flex:1;display:flex;align-items:flex-start;gap:var(--sp-3);min-height:var(--tap);padding:var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;line-height:1.4;text-align:left}
-.fe-desk-mark{flex:none;display:grid;place-items:center;min-width:var(--sp-7,24px);color:var(--ac)}
+.fe-desk-take{margin:0 var(--sp-4) var(--sp-4)}
 .fe-desk-about{display:block;font-size:var(--small);color:var(--mt)}
 #fe-dp[data-desk="home"] .fe-dp-agree{min-height:var(--tap);font-size:var(--small)}
 /* The questions along the top. */

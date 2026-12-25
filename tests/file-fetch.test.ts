@@ -53,6 +53,16 @@ describe('fetchFileText relay', () => {
     expect(err.message).toBe('ENOENT');
   });
 
+  it('does not take the words of a 404 for a missing file\'s text', async () => {
+    (globalThis as any).XMLHttpRequest = class {
+      status = 404; responseText = 'Not found\n'; onload: (() => void) | null = null;
+      open() {}
+      send() { queueMicrotask(() => this.onload?.()); }
+    };
+    fakeRuntime([{ ok: false, error: '404' }]);
+    expect((await fetchFileText('http://localhost/a.txt').catch(e => e)).code).toBe('read-failed');
+  });
+
   it('reports context-invalidated when chrome.runtime.id is gone', async () => {
     const send = fakeRuntime([{ ok: true, text: 'never' }], null);
     const err = await fetchFileText('file:///a.txt').catch(e => e);

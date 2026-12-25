@@ -30,6 +30,7 @@ export interface NotesParts {
   lookAt(name: string): void;
   keep(id: string | null, files: File[]): Promise<string[]>;
   changed(): void;
+  undo(said: string, run: () => void): void;
 }
 type Scope = 'question' | 'option' | 'page';
 
@@ -116,7 +117,11 @@ export function wireNotes(p: NotesParts): { show(on: boolean): void; open(): boo
       ta.focus();
     } else if (act === 'add') { add(); ta.focus(); }
     else if (act === 'pic') pick.click();
-    else if (act === 'drop' && li) { points.splice(Number(li.dataset.at), 1); save(); paint(); }
+    else if (act === 'drop' && li) {
+      const i = Number(li.dataset.at), [gone] = points.splice(i, 1), of = home?.box;
+      save(); paint();
+      p.undo('Note removed', () => { if (home?.box !== of || el.hidden) return; points.splice(i, 0, gone); save(); paint(); });
+    }
     else if (t.closest('.fe-desk-point') && li && !t.closest('a')) edit(li);
   });
   pick.addEventListener('change', () => { const files = [...pick.files ?? []]; pick.value = ''; void p.keep(home?.id ?? null, files).then(links => { if (links.length) add(links.join(' ')); }); });

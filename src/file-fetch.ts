@@ -17,7 +17,8 @@ function xhrDirect(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', url);
-    xhr.onload  = () => resolve(xhr.responseText);
+    // Over http a missing file answers too, with a page that says so. A file:// read has no status.
+    xhr.onload  = () => xhr.status >= 400 ? reject(new Error(`${xhr.status}`)) : resolve(xhr.responseText);
     xhr.onerror = () => reject(new Error('XHR error'));
     xhr.send();
   });

@@ -27,10 +27,12 @@ export function goSpot(hash: string): void {
   location.hash = hash;
 }
 
-/** Take a step into this page without changing its address, so the phone's Back comes out of it again. */
-export function stepIn(): void {
-  history.pushState(history.state, '');
+/** Take a step into this page without changing its address, so the phone's Back comes out of it again. `n` counts them. */
+export function stepIn(n: number): void {
+  history.pushState({ ...history.state, steps: n }, '');
 }
+/** How many steps in this page is. */
+export const stepsIn = (): number => (history.state as { steps?: number } | null)?.steps ?? 0;
 /** Come out of the last step, as Back does. */
 export function stepOut(): void {
   history.back();

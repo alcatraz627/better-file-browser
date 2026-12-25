@@ -78,6 +78,9 @@ try {
   await reach('the list'); await shot('list');
   const first_ = await tab.evaluate(() => { const t = document.querySelector('.fe-desk-tile').getBoundingClientRect(), i = document.querySelector('.fe-desk-thumb').getBoundingClientRect(); return { picture: Math.round(i.top), seen: window.visualViewport.height, tiles: document.querySelectorAll('.fe-desk-tile').length, next: t.right < innerWidth }; });
   check(first_.tiles === 2 && first_.next && first_.picture < first_.seen / 2, `the first question's pictures start in the upper half, and the next option shows at the edge: ${JSON.stringify(first_)}`);
+  const edge = await tab.evaluate(() => { const t = document.querySelectorAll('.fe-desk-tile')[1].getBoundingClientRect(); return { x: innerWidth - 8, y: t.bottom - 30 }; });
+  await tab.touchscreen.tap(edge.x, edge.y); await sleep(500);
+  check(await picked() === 'a' && await tab.$eval('#fe-dp', b => b.dataset.desk) === 'home', 'a tap on the sliver of the next option brings it into view and chooses nothing');
   await tap('[data-choose="b"]');
   check(await picked() === 'b' && await tab.$eval('[data-to-tile="b"]', b => b.hasAttribute('data-chosen')), 'a tile chooses its option, and its number says so');
   await tap('[data-to-tile="a"]'); await sleep(400); await tap('[data-choose="a"]');
@@ -120,6 +123,9 @@ try {
   check(await close() !== near && (await showing()).startsWith('deck-chat'), `a finger moves the close picture and not the row: ${await close()}`);
   await twice();
   check(/scale\(1\)/.test(await close()), `a second double tap shows the whole picture: ${await close()}`);
+  await twice();
+  await tab.evaluate(() => history.back()); await sleep(400);
+  check(/scale\(1\)/.test(await close()) && await tab.$eval('#fe-dp', b => b.dataset.desk) === 'card', `Back shows the whole picture and stays on the question: ${await close()}`);
   await tap('[data-look="b"]');
   const fills = async () => { await tap('.fe-desk-slide'); await sleep(350); };
   await fills();
@@ -172,9 +178,15 @@ try {
   check(await tab.$eval('.fe-dp-card.current', c => c.dataset.id) === 'D2', 'Next goes to the next question');
   await reach('a question with no pictures');
   await tab.evaluate(() => { const b = document.querySelector('[data-desk="next"]'); b.click(); b.click(); });
+  await sleep(250);
+  await tab.evaluate(() => document.querySelector('[data-desk="next"]').click());
   await sleep(300);
   check(await tab.$eval('#fe-dp', b => b.dataset.desk) === 'home' && !await tab.$('.fe-yesno'), 'a second tap where Next was does not start to send');
   await sleep(700);
+  await tab.keyboard.press('s'); await sleep(400);
+  const keyed = !!await tab.$('.fe-yesno'), here = tab.url();
+  await tab.evaluate(() => history.back()); await sleep(400);
+  check(keyed && !await tab.$('.fe-yesno') && tab.url() === here && !existsSync(join(page, '.answer.json')), 'the key for Submit asks first, and Back answers no and stays on the page');
   await tap('[data-desk="next"]');
   const asked = await tab.$eval('#fe-yesno-n', n => n.textContent);
   check(asked === 'D1 Scroll, D2 Today, 2 notes' && !existsSync(join(page, '.answer.json')), `Submit first says what would go: ${asked}`);

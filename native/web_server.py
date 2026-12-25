@@ -284,6 +284,9 @@ class Handler(BaseHTTPRequestHandler):
         ctype = 'text/plain; charset=utf-8' if text and (raw or ext not in RENDERED) else (mimetypes.guess_type(path)[0] or 'application/octet-stream')
         if ext in RENDERED and not raw:
             ctype = mimetypes.guess_type(path)[0] or ctype
+        # An SVG sent as text never draws as a picture.
+        if raw and ext == '.svg':
+            ctype = 'image/svg+xml'
         # What a search or a copy reads in passing names the most it will take.
         most = self.headers.get('X-Bfb-Max', '')
         if most.isdigit() and os.path.getsize(path) > int(most):

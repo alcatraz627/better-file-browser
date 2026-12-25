@@ -29,6 +29,8 @@ export interface TouchZoom {
   apply(): void;
   /** Start again: the whole picture, or its full width from the top. `keep` holds a place already looked at closely. */
   reset(width: boolean, keep?: boolean): void;
+  /** Whether the picture is larger than it starts at. */
+  near(): boolean;
 }
 
 /** Make the picture `pic()` gives, inside `frame`, readable by touch. `step` hears a swipe past a picture that has no more to show sideways. */
@@ -118,5 +120,5 @@ export function wireTouchZoom(frame: HTMLElement, o: { pic(): HTMLElement | null
     waiting = window.setTimeout(o.tap, AGAIN);
   });
   frame.addEventListener('touchcancel', () => { last = null; });
-  return { apply, reset(width, keep = false) { cancelAnimationFrame(glide); byWidth = width; touched = keep && touched && at.k > 1.05; apply(); } };
+  return { apply, near: () => touched && at.k > least * 1.05, reset(width, keep = false) { cancelAnimationFrame(glide); byWidth = width; touched = keep && touched && at.k > 1.05; apply(); } };
 }

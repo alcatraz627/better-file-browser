@@ -125,6 +125,7 @@
     "src/css/dp-desk.ts",
     "src/screen-fit.ts",
     "src/touch-zoom.ts",
+    "src/back-steps.ts",
     "src/button-sheet.ts",
     "src/toast.ts",
     "src/css/listing.ts"
@@ -347,6 +348,7 @@
    "set": "web",
    "when": [
     "src/phone*.ts",
+    "src/back-steps.ts",
     "src/button-sheet.ts",
     "src/listing-input.ts",
     "src/css/phone.ts",
@@ -690,7 +692,7 @@
    "name": "flipping an option on a phone keeps the spot looked at closely",
    "file": "src/dp-desk-stage.ts",
    "find": "place(); zoom.apply(); caption();",
-   "replace": "place(); caption();",
+   "replace": "place(); zoom.reset(filled); caption();",
    "suite": "page: decision, served"
   },
   {
@@ -698,7 +700,15 @@
    "file": "src/dp-form.ts",
    "find": "  s.notes[id] = now.filter(l => !seed.includes(l)).join('\\n');\n",
    "replace": "",
-   "suite": "unit"
+   "suite": "unit",
+   "notices": "a drafted note leaves with the drafted answer"
+  },
+  {
+   "name": "Back on a phone closes what is open and stays on the page",
+   "file": "src/back-steps.ts",
+   "find": "open[0].close();",
+   "replace": "stepOut();",
+   "suite": "page: phone"
   },
   {
    "name": "a tap on a file on a phone opens the file",
