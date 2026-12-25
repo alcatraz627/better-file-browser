@@ -339,6 +339,24 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   const noted = await page.evaluate(() => { const c = document.querySelector('.fe-dp-card[data-id="D3"]'); return { text: c.querySelector('textarea[data-note]').value, shown: !c.querySelector('.fe-dp-note').hidden, marked: c.classList.contains('has-note'), meter: document.getElementById('fe-dp-progress').textContent }; });
   check(noted.text === 'Prefer this one' && noted.shown && noted.marked, `a note typed under the picture is the card's note: ${JSON.stringify(noted)}`);
   await shot(page, 'dp-focus-pick');
+  // A picture goes in from here too, by pasting and from the button, and typing carries on under the picture.
+  const dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const noteHas = async n => page.waitForFunction(n => {
+    const mine = document.querySelector('.fe-dv-view-note textarea'), card = document.querySelector('.fe-dp-card[data-id="D3"] textarea[data-note]');
+    return mine.value === card.value && mine.value.includes(`captures/note-D3/${n}.png`) && document.activeElement === mine;
+  }, { timeout: 8000 }, n).then(() => true, () => false);
+  await page.evaluate(b64 => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'p.png', { type: 'image/png' }));
+    document.querySelector('.fe-dv-view-note textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, dot);
+  const pasted = await noteHas(1);
+  writeFileSync(join(h.fixture, 'dot.png'), Buffer.from(dot, 'base64'));
+  const [chooser] = await Promise.all([page.waitForFileChooser(), page.click('.fe-dv-view-note [data-note-pic]')]);
+  await chooser.accept([join(h.fixture, 'dot.png')]);
+  const picked = await noteHas(2);
+  check(pasted && picked, `the note under a picture takes pictures, pasted and picked: ${JSON.stringify({ pasted, picked })}`);
+  await shot(page, 'dp-focus-note-picture');
   await page.evaluate(() => { const t = document.querySelector('.fe-dv-view-note textarea'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('.fe-dv-thumb[data-at="1"]');
   await wait(300);

@@ -3226,6 +3226,8 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-note{margin-top:var(--sp-4)}
 .fe-dp-note textarea{min-height:calc(var(--sp-9) * 2);max-height:40vh}
 .fe-dv-view-note textarea{max-height:30vh}
+.fe-dv-view-note [data-note-pic]{display:flex;margin:var(--sp-1) 0 0 auto}
+.fe-dv-view-note [data-note-pic][hidden]{display:none}
 :is(.fe-dp-note,.fe-dv-view-note) textarea{field-sizing:content;padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5;color:var(--tx)}
 .fe-dp-note textarea:focus,.fe-dv-view-note textarea:focus{border-color:var(--ac)}
 .fe-dp-end textarea,:is(.fe-dp-note,.fe-dv-view-note)>textarea{width:100%;box-sizing:border-box}

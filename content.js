@@ -22237,7 +22237,7 @@ ${t}`)) say2("Note title saved");
     if (!source2) return;
     const box3 = document.createElement("label");
     box3.className = "fe-dv-view-note";
-    box3.innerHTML = `<textarea class="tb" rows="1" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
+    box3.innerHTML = `<textarea class="tb" rows="1" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}${pictureButton(source2.dataset.note)}`;
     main.append(box3);
     const note2 = box3.querySelector("textarea");
     note2.value = source2.value;
@@ -22250,7 +22250,33 @@ ${t}`)) say2("Note title saved");
       source2.dispatchEvent(new Event("input", { bubbles: true }));
     });
     source2.addEventListener("input", () => {
-      if (document.activeElement !== note2) note2.value = source2.value;
+      if (note2.value === source2.value) return;
+      note2.value = source2.value;
+      note2.setSelectionRange(source2.selectionStart, source2.selectionEnd);
+    });
+    givePictures(box3, note2, source2, card5);
+  }
+  function givePictures(box3, note2, source2, card5) {
+    const samePlace3 = () => source2.setSelectionRange(note2.selectionStart, note2.selectionEnd);
+    const theirs = card5.querySelector("[data-note-pic]"), mine2 = box3.querySelector("[data-note-pic]");
+    if (mine2) mine2.hidden = !theirs || theirs.hidden;
+    mine2?.addEventListener("click", (e) => {
+      e.preventDefault();
+      samePlace3();
+      theirs?.click();
+    });
+    const pass2 = (e, dt, copy) => {
+      if (!dt?.files.length) return;
+      samePlace3();
+      if (!source2.dispatchEvent(copy)) e.preventDefault();
+    };
+    note2.addEventListener("paste", (e) => pass2(e, e.clipboardData, new ClipboardEvent("paste", { clipboardData: e.clipboardData, bubbles: true, cancelable: true })));
+    note2.addEventListener("dragover", (e) => {
+      if (theirs && !theirs.hidden && e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    });
+    note2.addEventListener("drop", (e) => pass2(e, e.dataTransfer, new DragEvent("drop", { dataTransfer: e.dataTransfer, bubbles: true, cancelable: true })));
+    source2.addEventListener("focus", () => {
+      if (note2.isConnected) note2.focus();
     });
   }
 
@@ -32136,6 +32162,8 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-note{margin-top:var(--sp-4)}
 .fe-dp-note textarea{min-height:calc(var(--sp-9) * 2);max-height:40vh}
 .fe-dv-view-note textarea{max-height:30vh}
+.fe-dv-view-note [data-note-pic]{display:flex;margin:var(--sp-1) 0 0 auto}
+.fe-dv-view-note [data-note-pic][hidden]{display:none}
 :is(.fe-dp-note,.fe-dv-view-note) textarea{field-sizing:content;padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5;color:var(--tx)}
 .fe-dp-note textarea:focus,.fe-dv-view-note textarea:focus{border-color:var(--ac)}
 .fe-dp-end textarea,:is(.fe-dp-note,.fe-dv-view-note)>textarea{width:100%;box-sizing:border-box}

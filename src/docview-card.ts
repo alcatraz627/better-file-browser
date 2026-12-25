@@ -6,6 +6,7 @@
 import { esc } from './utils';
 import { onKeys } from './docview';
 import { gripHtml } from './grow-box';
+import { pictureButton } from './dp-note-pictures';
 import type { MediaCategory } from './docview-media';
 
 /** The longest name a choice keeps when its label has no natural end to the name. */
@@ -61,7 +62,7 @@ export function linkToCard(rail: HTMLElement, main: HTMLElement, card: HTMLEleme
   if (!source) return;
   const box = document.createElement('label');
   box.className = 'fe-dv-view-note';
-  box.innerHTML = `<textarea class="tb" rows="1" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
+  box.innerHTML = `<textarea class="tb" rows="1" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}${pictureButton(source.dataset.note!)}`;
   main.append(box);
   const note = box.querySelector('textarea')!;
   note.value = source.value;
@@ -71,5 +72,28 @@ export function linkToCard(rail: HTMLElement, main: HTMLElement, card: HTMLEleme
     if (note.value.trim()) card.querySelector<HTMLElement>('.fe-dp-note')?.removeAttribute('hidden');
     source.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  source.addEventListener('input', () => { if (document.activeElement !== note) note.value = source.value; });
+  source.addEventListener('input', () => {
+    if (note.value === source.value) return;
+    note.value = source.value;
+    note.setSelectionRange(source.selectionStart, source.selectionEnd);
+  });
+  givePictures(box, note, source, card);
+}
+
+/** Pictures given to the note under a large picture go in through the card's own note, at the same place in the words. */
+function givePictures(box: HTMLElement, note: HTMLTextAreaElement, source: HTMLTextAreaElement, card: HTMLElement): void {
+  const samePlace = () => source.setSelectionRange(note.selectionStart, note.selectionEnd);
+  const theirs = card.querySelector<HTMLButtonElement>('[data-note-pic]'), mine = box.querySelector<HTMLButtonElement>('[data-note-pic]');
+  if (mine) mine.hidden = !theirs || theirs.hidden;
+  mine?.addEventListener('click', e => { e.preventDefault(); samePlace(); theirs?.click(); });
+  const pass = (e: Event, dt: DataTransfer | null, copy: Event) => {
+    if (!dt?.files.length) return;
+    samePlace();
+    if (!source.dispatchEvent(copy)) e.preventDefault();
+  };
+  note.addEventListener('paste', e => pass(e, e.clipboardData, new ClipboardEvent('paste', { clipboardData: e.clipboardData, bubbles: true, cancelable: true })));
+  note.addEventListener('dragover', e => { if (theirs && !theirs.hidden && e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  note.addEventListener('drop', e => pass(e, e.dataTransfer, new DragEvent('drop', { dataTransfer: e.dataTransfer, bubbles: true, cancelable: true })));
+  // The card is behind the picture, so typing carries on here.
+  source.addEventListener('focus', () => { if (note.isConnected) note.focus(); });
 }
