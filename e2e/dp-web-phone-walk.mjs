@@ -100,7 +100,9 @@ try {
   await tap(`[data-tone-pick="${THEME === 'light' ? 'dark' : 'light'}"]`);
   const other = await showing();
   // A swipe past the last picture goes on to the next option.
-  const flick = async dx => { await tab.touchscreen.touchStart(200, 300); for (let i = 1; i <= 6; i++) { await tab.touchscreen.touchMove(200 + dx * i / 6, 300); await sleep(16); } await tab.touchscreen.touchEnd(); await sleep(500); };
+  // The row at rest: on a busy Mac a swipe takes longer to settle, and the next one must not start before.
+  const still = async () => { for (let was = -1, same = 0, i = 0; same < 4 && i < 60; i++) { await sleep(100); const at = await tab.$eval('.fe-desk-strip', s => s.scrollLeft); same = at === was ? same + 1 : 0; was = at; } };
+  const flick = async dx => { await tab.touchscreen.touchStart(200, 300); for (let i = 1; i <= 6; i++) { await tab.touchscreen.touchMove(200 + dx * i / 6, 300); await sleep(16); } await tab.touchscreen.touchEnd(); await still(); };
   await flick(260); await flick(260);
   const went = await showing(), chosen = await picked();
   check(went.startsWith('deck') && chosen === 'a', `a swipe before the first picture goes to the option before: ${went}`);
