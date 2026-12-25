@@ -20,6 +20,7 @@ import { upgradeControls, type ValuedEl } from './controls';
 import { carrier } from './comment-anchor';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
+import { NARROW } from './screen-fit';
 import { watch } from './watch';
 import { lineDiffHtml } from './line-diff';
 import { frontSlips } from './front-keys';
@@ -169,7 +170,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   const saved = modePref.get() as Mode;
   let mode: Mode = fmt && saved && MODES.some(m => m.value === saved) ? saved : 'raw';
   // Two panes side by side do not fit a phone, so it opens on the text alone.
-  if (mode === 'split' && matchMedia('(max-width:760px)').matches) mode = 'raw';
+  if (mode === 'split' && matchMedia(NARROW).matches) mode = 'raw';
   let diags: Diagnostic[] = [];
   let checkTimer = 0;
   const sheet = sourceSheet(box, ta, tw, big, {

@@ -274,6 +274,14 @@ try:
 except S.DocsError as e: again = e.code
 check(bad_state == 'docs_bad_args' and got['state'] == 'rejected' and got.get('decidedAt') and again == 'docs_bad_args' and stamp(plan) == before,
       f'decide records a rejection once, refuses a second decision and an unknown state, and leaves the document alone: {got}')
+# Undo of a delete: the page sends the words back, and an undelete of a comment that is still there changes nothing.
+S.write(plan, [{'op': 'delete', 'thread': sug_t['id'], 'comment': sug_c['id']}], owner)
+wiped = next(c for x in json.load(open(comp))['comments']['threads'] for c in x['comments'] if c['id'] == sug_c['id'])
+for words in ('softer', 'something else'):
+    S.write(plan, [{'op': 'undelete', 'thread': sug_t['id'], 'comment': sug_c['id'], 'text': words}], owner)
+back = next(c for x in json.load(open(comp))['comments']['threads'] for c in x['comments'] if c['id'] == sug_c['id'])
+check(wiped['text'] == '' and wiped['deleted'] and back['text'] == 'softer' and 'deleted' not in back and back['author'] == wiped['author'],
+      f'a deleted comment comes back with its words and its author, once: {back["text"]!r}')
 second = put(os.path.join(repo, 'other.md'), 'Another doc with words.\n')
 jcli('comments', 'new', second, '--quote', 'Another doc', 'hi')
 check(open(os.path.join(repo, '.git', 'info', 'exclude')).read().count('*.bfb*.json') == 1, 'a second companion does not add the line again')

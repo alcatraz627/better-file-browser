@@ -650,6 +650,15 @@ def apply(data, op, text, author, base_text):
             c['text'] = ''; c['deleted'] = True
         c['updated'] = t['updated'] = ts
         return {'thread': t['id'], 'comment': c['id']}
+    if kind == 'undelete':
+        # The words went with the delete, so the page that took them brings them back.
+        c = next((c for c in t['comments'] if c['id'] == op['comment']), None)
+        if not c:
+            raise DocsError('docs_missing_comment', f'no comment {op["comment"]}')
+        if c.pop('deleted', None):
+            c['text'] = op['text']
+            c['updated'] = t['updated'] = ts
+        return {'thread': t['id'], 'comment': c['id']}
     if kind == 'deleteThread':
         t['deleted'] = True
         t['updated'] = ts

@@ -1,7 +1,6 @@
 // Ask: a chat about this file or folder with a model (local, or one on the
 // web when picked). The same chat shows in the sidebar and in a window; every
 // chat is kept, and can be found and renamed from the list.
-import { askYesNo } from './ask-yes-no';
 import { editTitle, mountChatList, type ChatListParts } from './ask-list';
 import { chatWindow } from './ask-window';
 import { carriedTo, carryChat, chatDock, dropCarried } from './ask-dock';
@@ -12,7 +11,7 @@ import type { Entry } from './types';
 import { el } from './el';
 import { esc, fileHref, getExt, whenText, copyToClipboard, spotOf } from './utils';
 import { IMG_EXTS, PI } from './icons';
-import { allChats, chatsFor, chatsUnder, deleteChat, renameChat, chatMarkdown, starChat, type AskChat, type AskTurn } from './ask-history';
+import { allChats, chatsFor, chatsUnder, renameChat, chatMarkdown, starChat, type AskChat, type AskTurn } from './ask-history';
 import { createFree } from './notes';
 import { emptyHtml } from './empty-state';
 import { errorText } from './errors';
@@ -24,6 +23,7 @@ import { placeOf } from './file-links';
 import { notesFolder } from './storage';
 import { GLYPH, UI_ICON, line } from './control-icons';
 import { ddHtml, upgradeControls } from './controls';
+import { chatRemover } from './ask-remove';
 import { nameOf, chatThread, type ChatNow } from './ask-turns';
 import { askModel } from './ask-model';
 import { askFiles } from './ask-files';
@@ -132,7 +132,7 @@ export function initAsk(app: App): void {
     place: s => s === now.key ? '' : now.isFolder() && s.startsWith(now.key) ? s.slice(now.key.length).replace(/^\//, '') : nameOf(s),
     current: () => now.chatId,
     open: (s, id) => openAny(s, id),
-    changed: (_s, id, how) => { if (how === 'deleted' && id === now.chatId) { now.cancel?.(); newChat(); } else chatChanged(); },
+    changed: () => chatChanged(), remove: chatRemover(app, now, { newChat: () => newChat(), openChat: c => openChat(c), chatChanged: () => chatChanged() }),
   };
   const histList = mountChatList(hist, listParts);
   // Set while the chat stands beside a file in the preview; `leave` puts it back.
@@ -213,7 +213,7 @@ export function initAsk(app: App): void {
       else if (i === 1) saveToNotes(chatMarkdown(chatSubject(), now.turns, title()), title() ?? now.turns[0].q);
       else if (i === 2) rename();
       else if (i === 3) { starChat(now.key, now.chatId, !starred()); chatChanged(); }
-      else void askYesNo({ title: 'Delete chat?', yes: 'Delete chat', icon: UI_ICON.trash, danger: true, lasting: true }).then(yes => { if (yes) { now.cancel?.(); deleteChat(now.key, now.chatId); newChat(); } });
+      else listParts.remove(now.key, now.chatId);
     });
   });
   thread.addEventListener('click', e => {

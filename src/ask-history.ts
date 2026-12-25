@@ -55,7 +55,7 @@ type Store = Record<string, AskChat[]>;
 
 const HISTORY_KEY = 'bfb-ask-history-v1';
 const historyPref = jsonPref<Store>(HISTORY_KEY, {}, v => !!v && typeof v === 'object');
-// Chats the person deleted, by id, with when. An answer still on its way for one is not filed, and a copy of one
+// Chats the person deleted, by id: when that was, or minus when it was undone. An answer still on its way for one is not filed, and a copy of one
 // coming back from another tab or the Mac stays out of sight.
 const deletedPref = jsonPref<Record<string, number>>('bfb-ask-deleted-v1', {}, v => !!v && typeof v === 'object' && !Array.isArray(v));
 const DELETED_KEPT = 300;
@@ -64,7 +64,7 @@ const ANSWER_MAX = 20_000;
 function read(): Store {
   const gone = deletedPref.get(), store = historyPref.get();
   for (const [subject, list] of Object.entries(store)) {
-    const left = list.filter(c => !gone[c.id]);
+    const left = list.filter(c => !((gone[c.id] ?? 0) > 0));
     if (left.length !== list.length) { if (left.length) store[subject] = left; else delete store[subject]; }
   }
   return store;
@@ -91,7 +91,7 @@ function write(store: Store, subject: string, chatId: string): void {
   historyPref.set(store);
 }
 /** Whether the person deleted this chat. */
-export const chatDeleted = (chatId: string): boolean => !!deletedPref.get()[chatId];
+export const chatDeleted = (chatId: string): boolean => (deletedPref.get()[chatId] ?? 0) > 0;
 
 /** Every chat about every file or folder, newest first, with what it is about. */
 export function allChats(): { subject: string; chat: AskChat }[] {
@@ -201,12 +201,24 @@ export function chatModel(c: AskChat): string {
   return [...c.turns].reverse().find(t => t.model && t.model !== 'stopped')?.model ?? '';
 }
 
-/** Delete a chat for good: an answer it is still waiting for is not kept either. */
-export function deleteChat(subject: string, chatId: string): void {
-  const gone = Object.entries({ ...deletedPref.get(), [chatId]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, DELETED_KEPT);
-  deletedPref.set(Object.fromEntries(gone));
+function markDeleted(chatId: string, when: number): void {
+  const marks = Object.entries({ ...deletedPref.get(), [chatId]: when }).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, DELETED_KEPT);
+  deletedPref.set(Object.fromEntries(marks));
+}
+/** Delete a chat, and an answer it is still waiting for. What it held comes back, for `undeleteChat`. */
+export function deleteChat(subject: string, chatId: string): AskChat | undefined {
+  const chat = chatsFor(subject).find(c => c.id === chatId);
+  markDeleted(chatId, Date.now());
   mine = null;
   historyPref.set(read());
+  return chat;
+}
+/** Undo that: the chat is back as it was. */
+export function undeleteChat(subject: string, chat: AskChat): void {
+  markDeleted(chat.id, -Date.now());
+  const store = read();
+  store[subject] = capChats([...(store[subject] ?? []).filter(c => c.id !== chat.id), chat]);
+  write(store, subject, chat.id);
 }
 
 /** A follow-up question carrying the chat so far, last few turns only, so the

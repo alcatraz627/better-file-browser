@@ -9,7 +9,7 @@ import { chmodSync, mkdtempSync, writeFileSync, existsSync, readFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { findChrome, makeFixture, makeNotesDir, SHOTS } from './harness.mjs';
+import { findChrome, makeFixture, makeNotesDir, phoneHome, SHOTS } from './harness.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const results = [];
@@ -50,7 +50,7 @@ elif args[:1] == ['q']:
 `);
 chmodSync(fakeLm, 0o755);
 
-const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_PHONE_ORPHANS: orphans, BFB_LM_BIN: fakeLm } });
+const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, ...phoneHome(tmp), BFB_PHONE_SEED: seed, BFB_PHONE_ORPHANS: orphans, BFB_LM_BIN: fakeLm } });
 const port = await new Promise((res, rej) => {
   server.stdout.on('data', d => { const m = /127\.0\.0\.1:(\d+)/.exec(String(d)); if (m) res(m[1]); });
   server.on('exit', c => rej(new Error(`server exited ${c}`)));

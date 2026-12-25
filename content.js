@@ -17480,7 +17480,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
           return apply2(anim);
         }
         const w = stage2.clientWidth, k = Math.max(READ_FLOOR, Math.min(1, (w - 32) / els2.W));
-        const top2 = matchMedia("(pointer: coarse)").matches ? 52 : 16;
+        const top2 = matchMedia("(pointer: coarse)").matches ? 68 : 16;
         const h = Math.min(Math.round(els2.H * k + top2 + 16), Math.round(innerHeight * 0.7));
         root2.style.setProperty("--dl-height", `${h + $(".dl-top").offsetHeight + 2}px`);
         cam.k = k;
@@ -17760,6 +17760,10 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
 .dl-compact .dl-act.dl-icon, .dl-compact .dl-seg button { width: 26px; }
 .dl-compact .dl-menu-btn { width: auto; }
 .dl-compact .dl-zoom { top: 8px; right: 8px; }
+/* Under a finger every button is a fingertip. */
+@media (pointer: coarse) {
+  .dl-compact :is(.dl-seg button, .dl-act, .dl-zoom button) { width: auto; min-width: 44px; height: 44px; }
+}
 .dl-float[hidden] { display: none; }
 /* Not a flowchart: mermaid draws it as it is, so the flowchart controls go. */
 .dl-plain :is(.dl-opts, .dl-modes, .dl-find, .dl-legend, [data-act="reset"]) { display: none; }
@@ -19568,42 +19572,6 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
     });
   }
 
-  // src/ask-yes-no.ts
-  function askYesNo({ title: title2, yes, icon: icon3, note: note2 = "", danger = false, lasting = false }) {
-    return new Promise((resolve) => {
-      const root2 = document.createElement("div");
-      root2.className = "fe-dlg fe-yesno";
-      const more = [note2, lasting ? "This cannot be undone." : ""].filter(Boolean).join(" ");
-      root2.innerHTML = `<div class="fe-dlg-bg scrim"></div>
-      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${more ? ' aria-describedby="fe-yesno-n"' : ""} tabindex="-1">
-        <div class="fe-yesno-head"><span class="fe-dlg-tile" style="--tone:var(${danger ? "--tone-danger" : "--ac"})" aria-hidden="true">${icon3}</span>
-          <div><b id="fe-yesno-t">${esc(title2)}</b>${more ? `<p id="fe-yesno-n">${esc(more)}</p>` : ""}</div></div>
-        <div class="fe-yesno-acts">
-          <button type="button" class="btn" data-a="no">${UI_ICON.close}Cancel</button>
-          <button type="button" class="btn" data-variant="solid"${danger ? ' data-tone="danger"' : ""} data-a="yes">${icon3}${esc(yes)}</button>
-        </div>
-      </div>`;
-      (document.getElementById("fe") ?? document.body).append(root2);
-      let answer2 = false;
-      const layer4 = openLayer(root2, {
-        kind: "dialog",
-        place: "none",
-        backdrop: root2.querySelector(".fe-dlg-bg"),
-        focus: root2.querySelector('[data-a="no"]'),
-        onClose: () => {
-          root2.remove();
-          resolve(answer2);
-        }
-      });
-      root2.addEventListener("click", (e) => {
-        const a = e.target.closest("[data-a]")?.dataset.a;
-        if (!a) return;
-        answer2 = a === "yes";
-        layer4.close("pick");
-      });
-    });
-  }
-
   // src/watch.ts
   var EVERY_MS = 2e3;
   var STALE_TICKS = 3;
@@ -20578,9 +20546,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "del") {
-          const thread = ui.active;
-          void askYesNo({ title: "Delete comment?", yes: "Delete comment", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
-            if (yes) void write3([{ op: "delete", thread, comment: v }], "Delete");
+          const thread = ui.active, text2 = t?.comments.find((c) => c.id === v)?.text ?? "";
+          const back = () => void write3([{ op: "undelete", thread, comment: v, text: text2 }], "Comment").then((r) => {
+            if (r) focusThread(thread);
+          });
+          void write3([{ op: "delete", thread, comment: v }], "Delete").then((r) => {
+            if (r) o.toast?.("Comment deleted", 8e3, { label: "Undo", run: back });
           });
           return;
         }
@@ -20909,6 +20880,41 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
   }
 
+  // src/ask-yes-no.ts
+  function askYesNo({ title: title2, yes, icon: icon3, note: note2 = "", danger = false }) {
+    return new Promise((resolve) => {
+      const root2 = document.createElement("div");
+      root2.className = "fe-dlg fe-yesno";
+      root2.innerHTML = `<div class="fe-dlg-bg scrim"></div>
+      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${note2 ? ' aria-describedby="fe-yesno-n"' : ""} tabindex="-1">
+        <div class="fe-yesno-head"><span class="fe-dlg-tile" style="--tone:var(${danger ? "--tone-danger" : "--ac"})" aria-hidden="true">${icon3}</span>
+          <div><b id="fe-yesno-t">${esc(title2)}</b>${note2 ? `<p id="fe-yesno-n">${esc(note2)}</p>` : ""}</div></div>
+        <div class="fe-yesno-acts">
+          <button type="button" class="btn" data-a="no">${UI_ICON.close}Cancel</button>
+          <button type="button" class="btn" data-variant="solid"${danger ? ' data-tone="danger"' : ""} data-a="yes">${icon3}${esc(yes)}</button>
+        </div>
+      </div>`;
+      (document.getElementById("fe") ?? document.body).append(root2);
+      let answer2 = false;
+      const layer4 = openLayer(root2, {
+        kind: "dialog",
+        place: "none",
+        backdrop: root2.querySelector(".fe-dlg-bg"),
+        focus: root2.querySelector('[data-a="no"]'),
+        onClose: () => {
+          root2.remove();
+          resolve(answer2);
+        }
+      });
+      root2.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-a]")?.dataset.a;
+        if (!a) return;
+        answer2 = a === "yes";
+        layer4.close("pick");
+      });
+    });
+  }
+
   // src/note-tools.ts
   var button = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-act="${act3}" title="${title2}" aria-label="${title2.replace(/ \(.*$/, "")}">${icon3}</button>`;
   function formatButtons(o) {
@@ -21168,6 +21174,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     };
   }
+
+  // src/screen-fit.ts
+  var NARROW = "(max-width:760px),(max-height:500px) and (pointer:coarse)";
+  var PHONE = "(max-width:760px) and (pointer:coarse),(max-height:500px) and (pointer:coarse)";
+  var phoneLayout = () => document.documentElement.classList.contains("bfb-web") && matchMedia(NARROW).matches;
 
   // src/front-keys.ts
   var FRONT_KEYS = [
@@ -22196,7 +22207,7 @@ and ${diags.length - 12} more` : "");
     } });
     const saved = modePref.get();
     let mode = fmt && saved && MODES.some((m) => m.value === saved) ? saved : "raw";
-    if (mode === "split" && matchMedia("(max-width:760px)").matches) mode = "raw";
+    if (mode === "split" && matchMedia(NARROW).matches) mode = "raw";
     let diags = [];
     let checkTimer = 0;
     const sheet2 = sourceSheet(box3, ta, tw, big, {
@@ -26078,9 +26089,6 @@ ${t}`)) say2("Note title saved");
     for (const what of ["click", "input"]) document.addEventListener(what, soon, true);
     onStepOut(steppedOut);
   }
-
-  // src/screen-fit.ts
-  var PHONE = "(max-width:760px) and (pointer:coarse), (max-height:500px) and (pointer:coarse)";
 
   // src/dp-desk.ts
   var btn = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-desk="${act3}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
@@ -42679,7 +42687,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (!sel.selectable(i3)) return;
       sel.setSel(i3);
       if (gallery) return;
-      const phone = matchMedia(PHONE).matches;
+      const phone = phoneLayout();
       if (!canPreview(en) || app2.settings.clickOpens === "go" || phone && hasText(en) && isMapped(getExt(en))) {
         go(en.href);
         return;
@@ -45737,7 +45745,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   function read2() {
     const gone = deletedPref.get(), store6 = historyPref.get();
     for (const [subject, list5] of Object.entries(store6)) {
-      const left = list5.filter((c) => !gone[c.id]);
+      const left = list5.filter((c) => !((gone[c.id] ?? 0) > 0));
       if (left.length !== list5.length) {
         if (left.length) store6[subject] = left;
         else delete store6[subject];
@@ -45763,7 +45771,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     }
     historyPref.set(store6);
   }
-  var chatDeleted = (chatId) => !!deletedPref.get()[chatId];
+  var chatDeleted = (chatId) => (deletedPref.get()[chatId] ?? 0) > 0;
   function allChats() {
     return Object.entries(read2()).flatMap(([subject, list5]) => list5.map((chat) => ({ subject, chat }))).sort((a, b) => b.chat.at - a.chat.at);
   }
@@ -45850,11 +45858,22 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   function chatModel(c) {
     return [...c.turns].reverse().find((t) => t.model && t.model !== "stopped")?.model ?? "";
   }
+  function markDeleted(chatId, when2) {
+    const marks = Object.entries({ ...deletedPref.get(), [chatId]: when2 }).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, DELETED_KEPT);
+    deletedPref.set(Object.fromEntries(marks));
+  }
   function deleteChat(subject, chatId) {
-    const gone = Object.entries({ ...deletedPref.get(), [chatId]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, DELETED_KEPT);
-    deletedPref.set(Object.fromEntries(gone));
+    const chat = chatsFor(subject).find((c) => c.id === chatId);
+    markDeleted(chatId, Date.now());
     mine = null;
     historyPref.set(read2());
+    return chat;
+  }
+  function undeleteChat(subject, chat) {
+    markDeleted(chat.id, -Date.now());
+    const store6 = read2();
+    store6[subject] = capChats([...(store6[subject] ?? []).filter((c) => c.id !== chat.id), chat]);
+    write2(store6, subject, chat.id);
   }
   function withHistory(turns, question, maxChars = 4e3) {
     if (!turns.length) return question;
@@ -46340,22 +46359,18 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       if (!row4) return;
       const subject = row4.dataset.subject, id = row4.dataset.chat;
       if (t.closest(".fe-ask-h-del")) {
-        void askYesNo({ title: "Delete chat?", yes: "Delete chat", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
-          if (!yes) return;
-          deleteChat(subject, id);
-          p.changed(subject, id, "deleted");
-          paint3();
-        });
+        p.remove(subject, id);
+        paint3();
       } else if (t.closest(".fe-ask-h-star")) {
         starChat(subject, id, !("star" in row4.dataset));
-        p.changed(subject, id, "starred");
+        p.changed();
         paint3();
       } else if (t.closest(".fe-ask-h-name")) {
         const open2 = row4.querySelector(".fe-ask-h-open");
         editTitle(open2, open2.dataset.title, (title2) => {
           if (title2 !== null && title2 !== open2.dataset.title) {
             renameChat(subject, id, title2);
-            p.changed(subject, id, "renamed");
+            p.changed();
           }
           paint3();
         });
@@ -46470,7 +46485,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         const want2 = widths.get()[at2()] ?? WIDTH[at2()];
         side2.style.width = `min(${want2}px, 60%)`;
       };
-      const room = matchMedia("(max-width:760px)");
+      const room = matchMedia(NARROW);
       const narrow = () => room.matches;
       room.addEventListener("change", () => {
         if (layer4) paintSide2();
@@ -46806,6 +46821,23 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
   function closeOpenFence(text2) {
     const fences = text2.match(/^\s*```/gm)?.length ?? 0;
     return fences % 2 ? text2 + "\n```" : text2;
+  }
+
+  // src/ask-remove.ts
+  function chatRemover(app2, now2, shown3) {
+    return (subject, id) => {
+      const here2 = id === now2.chatId;
+      if (here2) now2.cancel?.();
+      const chat = deleteChat(subject, id);
+      if (here2) shown3.newChat();
+      else shown3.chatChanged();
+      if (!chat) return;
+      app2.toast("Chat deleted", 8e3, { label: "Undo", run: () => {
+        undeleteChat(subject, chat);
+        if (here2 && !now2.chatId && subject === now2.key) shown3.openChat(chat);
+        else shown3.chatChanged();
+      } });
+    };
   }
 
   // src/ask-edit-sum.ts
@@ -48305,12 +48337,8 @@ ${rows2.join("\n")}`, name: name2 };
       place: (s) => s === now2.key ? "" : now2.isFolder() && s.startsWith(now2.key) ? s.slice(now2.key.length).replace(/^\//, "") : nameOf8(s),
       current: () => now2.chatId,
       open: (s, id) => openAny(s, id),
-      changed: (_s, id, how) => {
-        if (how === "deleted" && id === now2.chatId) {
-          now2.cancel?.();
-          newChat();
-        } else chatChanged();
-      }
+      changed: () => chatChanged(),
+      remove: chatRemover(app2, now2, { newChat: () => newChat(), openChat: (c) => openChat(c), chatChanged: () => chatChanged() })
     };
     const histList = mountChatList(hist, listParts);
     let beside = null;
@@ -48443,13 +48471,7 @@ ${rows2.join("\n")}`, name: name2 };
         else if (i3 === 3) {
           starChat(now2.key, now2.chatId, !starred());
           chatChanged();
-        } else void askYesNo({ title: "Delete chat?", yes: "Delete chat", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
-          if (yes) {
-            now2.cancel?.();
-            deleteChat(now2.key, now2.chatId);
-            newChat();
-          }
-        });
+        } else listParts.remove(now2.key, now2.chatId);
       });
     });
     thread.addEventListener("click", (e) => {

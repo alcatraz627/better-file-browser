@@ -15,6 +15,7 @@ import { openLayer, type Layer } from './layer';
 import { wireSize } from './panel-size';
 import { parseListing } from './parse';
 import { resizable } from './resize';
+import { NARROW } from './screen-fit';
 import { flagPref, jsonPref, textPref } from './storage';
 import { esc, fileHref } from './utils';
 
@@ -127,7 +128,7 @@ export function chatWindow(p: ChatWindowParts): ChatWindow {
       side.style.width = `min(${want}px, 60%)`;
     };
     // A narrow window has room for one of the two, so the side lies over the chat, starts away and leaves once a chat is picked.
-    const room = matchMedia('(max-width:760px)');
+    const room = matchMedia(NARROW);
     const narrow = () => room.matches;
     room.addEventListener('change', () => { if (layer) paintSide(); });
     const paintSide = () => {

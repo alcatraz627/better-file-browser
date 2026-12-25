@@ -198,9 +198,12 @@ try {
     await p.waitForSelector('.fe-ask-h-del');
     await p.$eval('.fe-ask-h-del', b => b.click());
     await wait(200);
-    const asked = await p.evaluate(() => [...document.querySelectorAll('.fe-dlg,[role="dialog"],[role="alertdialog"]')].filter(d => d.checkVisibility()).map(d => d.textContent).join(' '));
-    check(/Delete chat[?]/.test(asked), 'deleting a chat asks first');
-    await p.keyboard.press('Escape');
+    const gone = await p.$$eval('#fe-ask-thread .fe-ask-turn', t => t.length) === 0;
+    if (shots) await p.screenshot({ path: join(shots, `ask-chat-deleted-${THEME}.png`) });
+    await p.click('#fe-toast .fe-toast-act');
+    await wait(300);
+    const back = await p.$$eval('#fe-ask-thread .fe-ask-q', l => l.map(x => x.textContent));
+    check(gone && back.length > 0, `a deleted chat goes at once, and Undo brings it back on screen: ${JSON.stringify({ gone, back })}`);
     await p.close();
   });
 

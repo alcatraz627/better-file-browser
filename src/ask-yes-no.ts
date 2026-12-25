@@ -4,19 +4,18 @@ import { esc } from './utils';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
 
-/** What is asked. The title names the action and the thing ("Delete chat?"), and `yes` repeats them. `note` is the one
- *  fact that matters before saying yes; `lasting` adds that it cannot be undone, so it is set only where that is true. */
-export interface YesNo { title: string; yes: string; icon: string; note?: string; danger?: boolean; lasting?: boolean }
+/** What is asked. The title names the action and the thing ("Replace answer?"), and `yes` repeats them. `note` is the one
+ *  fact that matters before saying yes. Where a thing can be brought back, do it at once and offer Undo instead. */
+export interface YesNo { title: string; yes: string; icon: string; note?: string; danger?: boolean }
 
-export function askYesNo({ title, yes, icon, note = '', danger = false, lasting = false }: YesNo): Promise<boolean> {
+export function askYesNo({ title, yes, icon, note = '', danger = false }: YesNo): Promise<boolean> {
   return new Promise(resolve => {
     const root = document.createElement('div');
     root.className = 'fe-dlg fe-yesno';
-    const more = [note, lasting ? 'This cannot be undone.' : ''].filter(Boolean).join(' ');
     root.innerHTML = `<div class="fe-dlg-bg scrim"></div>
-      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${more ? ' aria-describedby="fe-yesno-n"' : ''} tabindex="-1">
+      <div class="panel fe-yesno-box" role="alertdialog" aria-labelledby="fe-yesno-t"${note ? ' aria-describedby="fe-yesno-n"' : ''} tabindex="-1">
         <div class="fe-yesno-head"><span class="fe-dlg-tile" style="--tone:var(${danger ? '--tone-danger' : '--ac'})" aria-hidden="true">${icon}</span>
-          <div><b id="fe-yesno-t">${esc(title)}</b>${more ? `<p id="fe-yesno-n">${esc(more)}</p>` : ''}</div></div>
+          <div><b id="fe-yesno-t">${esc(title)}</b>${note ? `<p id="fe-yesno-n">${esc(note)}</p>` : ''}</div></div>
         <div class="fe-yesno-acts">
           <button type="button" class="btn" data-a="no">${UI_ICON.close}Cancel</button>
           <button type="button" class="btn" data-variant="solid"${danger ? ' data-tone="danger"' : ''} data-a="yes">${icon}${esc(yes)}</button>

@@ -21,7 +21,7 @@ import { placeOf } from './file-links';
 import { runTreeTool } from './tree-tools';
 import { rowTip } from './row-tip';
 import { listingMenu } from './listing-menu';
-import { PHONE } from './screen-fit';
+import { phoneLayout } from './screen-fit';
 import { isMapped } from './file-view';
 
 export function initListingInput(app: App, listing: Listing): void {
@@ -105,7 +105,7 @@ export function initListingInput(app: App, listing: Listing): void {
     if (gallery) return;
     // A phone has no room for a window over the list, so a tap goes to a file bfb draws as a page. Any other kind, a
     // picture or a PDF, would open bare in the browser there, so it keeps the window, which fills the phone.
-    const phone = matchMedia(PHONE).matches;
+    const phone = phoneLayout();
     if (!canPreview(en) || app.settings.clickOpens === 'go' || (phone && hasText(en) && isMapped(getExt(en)))) { go(en.href); return; }
     if (phone) { openPreview(en); return; }
     // The panel waits out the double-click interval, or its scrim would

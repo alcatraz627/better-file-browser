@@ -159,6 +159,19 @@ describe('one answer watched from two tabs', () => {
     h.addTurn('/a.md', 'c2', turn('Other', 2));
     expect(h.chatsFor('/a.md').map(c => c.id)).toEqual(['c2']);
   });
+  it('a deleted chat comes back whole, and stays back when an older copy still says deleted', async () => {
+    const h = await fresh(), { joinGone } = await import('../src/ask-merge');
+    h.addTurn('/a.md', 'c1', turn('Why?', 1));
+    const chat = h.deleteChat('/a.md', 'c1')!, was = JSON.parse(localStorage.getItem('bfb-ask-deleted-v1')!);
+    h.undeleteChat('/a.md', chat);
+    expect(h.chatsFor('/a.md')[0].turns.map(t => t.q)).toEqual(['Why?']);
+    h.addTurn('/a.md', 'c1', turn('And then?', 2));
+    expect(h.chatsFor('/a.md')[0].turns.length).toBe(2);
+    const marks = JSON.parse(localStorage.getItem('bfb-ask-deleted-v1')!);
+    expect(marks.c1).toBeLessThan(0);
+    const undone = { c1: -(was.c1 + 5) };
+    for (const joined of [joinGone(undone, was), joinGone(was, undone)]) expect(joined.c1).toBeLessThan(0);
+  });
 });
 
 describe('asking', () => {

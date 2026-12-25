@@ -1,7 +1,15 @@
 // Keep the app inside the part of a phone's screen that can be seen. A mobile
 // browser may lay a page out taller than what shows, behind its own address
 // bar or the keyboard, and the foot of the app is then out of reach.
-export const PHONE = '(max-width:760px) and (pointer:coarse), (max-height:500px) and (pointer:coarse)';
+
+/** Little room: the page takes the phone's layout, whatever points at it. */
+export const NARROW = '(max-width:760px),(max-height:500px) and (pointer:coarse)';
+/** A finger points at it: controls are a fingertip high. */
+export const TOUCH = '(pointer:coarse)';
+/** Both, so a phone: its keyboard takes half the screen, and its browser covers the foot of the page. */
+export const PHONE = '(max-width:760px) and (pointer:coarse),(max-height:500px) and (pointer:coarse)';
+/** Whether the page is in the phone's layout now. Only the phone's own page has one. */
+export const phoneLayout = (): boolean => document.documentElement.classList.contains('bfb-web') && matchMedia(NARROW).matches;
 
 /** Hold `el`, which is fixed to the window, to the visible height for as long as this is a phone. */
 export function fitScreen(el: HTMLElement): void {

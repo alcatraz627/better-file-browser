@@ -12,12 +12,10 @@ import { pageMarks } from './comment-marks';
 import { commentStore } from './comment-store';
 import { selectionTools } from './comment-words';
 import { openSendMenu, type SendParts } from './comment-send';
-import { askYesNo } from './ask-yes-no';
 import type { DocThread, CommentAuthor } from './notes';
 import { spotOf, withSpot } from './utils';
 import { copyWithCheck } from './copy-done';
 import { growFrom, pulse, reduced } from './motion';
-import { UI_ICON } from './control-icons';
 import { visibleOf, sourceSpan, rawSpan } from './comment-anchor';
 import { watch } from './watch';
 import { linkPage, type PageLink, type PagePlace } from './page-link';
@@ -266,8 +264,9 @@ export function mountComments(o: CommentsHost): CommentsPanel {
       if (a === 'untag') { void write([{ op: 'untag', thread: ui.active, tags: [v] }], 'Tag'); return; }
       if (a === 'undue') { void write([{ op: 'due', thread: ui.active }], 'Due date'); return; }
       if (a === 'del') {
-        const thread = ui.active;
-        void askYesNo({ title: 'Delete comment?', yes: 'Delete comment', icon: UI_ICON.trash, danger: true, lasting: true }).then(yes => { if (yes) void write([{ op: 'delete', thread, comment: v }], 'Delete'); });
+        const thread = ui.active, text = t?.comments.find(c => c.id === v)?.text ?? '';
+        const back = () => void write([{ op: 'undelete', thread, comment: v, text }], 'Comment').then(r => { if (r) focusThread(thread); });
+        void write([{ op: 'delete', thread, comment: v }], 'Delete').then(r => { if (r) o.toast?.('Comment deleted', 8000, { label: 'Undo', run: back }); });
         return;
       }
       if (a === 'edit') { startEdit(v); return; }

@@ -44,6 +44,10 @@ offset. Text is `--type-ui` (13px). The `hidden` attribute hides a button.
 | Bar and toolbar buttons, Ask tools, Settings icon buttons (`.fe-ibtn`), dialog and preview close | `md` |
 | Dialog actions (Keys, Export, Import), lens add buttons | `lg` |
 
+On a phone every one of these is 44, whatever its size says: `src/css/phone.ts` points the sizes at one
+fingertip, `--tap`. What has to look small (a switch, a filter chip) answers over 44 around it. The walk
+`e2e/phone-taps-walk.mjs` measures each control on each screen.
+
 These follow the owner's Appendix B table in docs/plan/component-system.md.
 
 ## Narrow

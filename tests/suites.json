@@ -573,6 +573,35 @@
  ],
  "breaks": [
   {
+   "name": "a deleted chat can be brought back",
+   "file": "src/ask-remove.ts",
+   "find": "      undeleteChat(subject, chat);\n",
+   "replace": "",
+   "suite": "page: chat"
+  },
+  {
+   "name": "a deleted comment can be brought back",
+   "file": "src/comments-ui.ts",
+   "find": "{ label: 'Undo', run: back }",
+   "replace": "undefined",
+   "suite": "page: comments"
+  },
+  {
+   "name": "a chat brought back on one device stays back on the other",
+   "file": "src/ask-merge.ts",
+   "find": "Math.abs(when) > Math.abs(out[at] ?? 0)",
+   "replace": "when > (out[at] ?? 0)",
+   "suite": "unit",
+   "notices": "a deleted chat comes back whole, and stays back when an older copy still says deleted"
+  },
+  {
+   "name": "a phone's controls are big enough for a finger",
+   "file": "src/css/phone.ts",
+   "find": "--btn-h:var(--tap);",
+   "replace": "",
+   "suite": "page: phone"
+  },
+  {
    "name": "Chrome never loads a build older than its source",
    "file": "src/toast.ts",
    "find": "ms = 2400",

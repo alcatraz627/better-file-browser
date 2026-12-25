@@ -5,7 +5,7 @@
 // browser's localStorage, file reads are plain requests to the server, and the
 // native hosts are reached through the server's /_bfb/native route.
 import { setFileBase } from './utils';
-import { mergeAskHistory } from './ask-merge';
+import { joinGone, mergeAskHistory, type Gone } from './ask-merge';
 import { SAVED_DIRTY_KEY, seedKeepsOwn } from './saved-keys';
 import { readForSearch, imageReply, searchLimit, IMAGE_MAX } from './bounded-read';
 
@@ -183,9 +183,9 @@ function port(name: string) {
   return p;
 }
 
-const joinJson = (a: unknown, b: unknown): string => {
-  const obj = (x: unknown) => { try { const v = typeof x === 'string' ? JSON.parse(x) : x; return v && typeof v === 'object' ? v as object : {}; } catch { return {}; } };
-  return JSON.stringify({ ...obj(a), ...obj(b) });
+const joinDeleted = (a: unknown, b: unknown): string => {
+  const obj = (x: unknown) => { try { const v = typeof x === 'string' ? JSON.parse(x) : x; return v && typeof v === 'object' ? v as Gone : {}; } catch { return {}; } };
+  return JSON.stringify(joinGone(obj(a), obj(b)));
 };
 
 /**
@@ -203,7 +203,7 @@ export async function seedFromMac(): Promise<void> {
       if (seedKeepsOwn(k, unsent)) continue;
       // Chats asked on the phone are not in the Mac's copy: join the two rather than replace.
       // So are the chats deleted on it, which would otherwise come back from the Mac.
-      const value = k === ASK_HISTORY ? mergeAskHistory(v, read('local', k)) : k === 'bfb-ask-deleted-v1' ? joinJson(v, read('local', k)) : v;
+      const value = k === ASK_HISTORY ? mergeAskHistory(v, read('local', k)) : k === 'bfb-ask-deleted-v1' ? joinDeleted(v, read('local', k)) : v;
       try { localStorage.setItem(keyOf('local', k), JSON.stringify(value)); } catch { /* this browser's storage is full: skip the rest of the big ones */ }
     }
   } catch { /* no seed yet: the phone starts with defaults */ }

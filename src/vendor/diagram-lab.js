@@ -988,7 +988,7 @@
       }
       const w = stage.clientWidth, k = Math.max(READ_FLOOR, Math.min(1, (w - 32) / els.W));
       // On a touch screen the drawing cannot be moved down from under the zoom buttons, so it starts below them.
-      const top = matchMedia('(pointer: coarse)').matches ? 52 : 16;
+      const top = matchMedia('(pointer: coarse)').matches ? 68 : 16;
       const h = Math.min(Math.round(els.H * k + top + 16), Math.round(innerHeight * 0.7));
       root.style.setProperty('--dl-height', `${h + $('.dl-top').offsetHeight + 2}px`);
       cam.k = k; cam.x = Math.max(16, (w - els.W * k) / 2); cam.y = top;

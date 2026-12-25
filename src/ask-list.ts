@@ -2,8 +2,7 @@
 // and down the side of the chat window. It lists the chats about this file or
 // folder, or every chat there is, and each can be opened, renamed or deleted
 // from its row.
-import { askYesNo } from './ask-yes-no';
-import { allChats, chatModel, deleteChat, renameChat, starChat, type AskChat } from './ask-history';
+import { allChats, chatModel, renameChat, starChat, type AskChat } from './ask-history';
 import { segHtml, upgradeControls, type ValuedEl } from './controls';
 import { UI_ICON } from './control-icons';
 import { emptyHtml } from './empty-state';
@@ -22,7 +21,9 @@ export interface ChatListParts {
   /** The chat on screen. */
   current(): string;
   open(subject: string, id: string): void;
-  changed(subject: string, id: string, how: 'renamed' | 'deleted' | 'starred'): void;
+  changed(): void;
+  /** Delete a chat, with a way back. */
+  remove(subject: string, id: string): void;
 }
 export interface ChatList { paint(): void }
 
@@ -124,20 +125,16 @@ export function mountChatList(host: HTMLElement, p: ChatListParts): ChatList {
     if (!row) return;
     const subject = row.dataset.subject!, id = row.dataset.chat!;
     if (t.closest('.fe-ask-h-del')) {
-      void askYesNo({ title: 'Delete chat?', yes: 'Delete chat', icon: UI_ICON.trash, danger: true, lasting: true }).then(yes => {
-        if (!yes) return;
-        deleteChat(subject, id);
-        p.changed(subject, id, 'deleted');
-        paint();
-      });
+      p.remove(subject, id);
+      paint();
     } else if (t.closest('.fe-ask-h-star')) {
       starChat(subject, id, !('star' in row.dataset));
-      p.changed(subject, id, 'starred');
+      p.changed();
       paint();
     } else if (t.closest('.fe-ask-h-name')) {
       const open = row.querySelector<HTMLElement>('.fe-ask-h-open')!;
       editTitle(open, open.dataset.title!, title => {
-        if (title !== null && title !== open.dataset.title) { renameChat(subject, id, title); p.changed(subject, id, 'renamed'); }
+        if (title !== null && title !== open.dataset.title) { renameChat(subject, id, title); p.changed(); }
         paint();
       });
     } else if (t.closest('.fe-ask-h-open')) p.open(subject, id);

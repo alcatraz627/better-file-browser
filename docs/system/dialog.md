@@ -41,14 +41,14 @@ small window and the docked pane share one set of rules.
 
 ## Asking yes or no
 
-`askYesNo({ title, yes, icon, note?, danger?, lasting? })` in `src/ask-yes-no.ts` is the only one.
+`askYesNo({ title, yes, icon, note?, danger? })` in `src/ask-yes-no.ts` is the only one.
 
 | Part | Rule |
 |---|---|
-| Title | The action and the thing: "Delete chat?". The action's icon leads it |
+| Title | The action and the thing: "Replace answer?". The action's icon leads it |
 | Line | One fact that matters first, or none |
-| `lasting` | Adds "This cannot be undone.", only where that is true |
-| Main button | The title's words and icon again: "Delete chat", never "Yes" or "Delete" |
+| When | Only for what has no way back, or acts outside bfb. Where Undo can bring a thing back, do it at once and offer Undo in the message |
+| Main button | The title's words and icon again: "Replace answer", never "Yes" or "Replace" |
 | Cancel | Quiet, holds the keyboard. Esc and a click away also cancel |
 | `danger` | Red, for what removes something. Sending and replacing stay in the accent |
 

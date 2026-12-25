@@ -85,8 +85,6 @@ try {
   await page.click('#fe-ask-hist-btn');
   await page.hover('#fe-ask-hist .fe-ask-h');
   await page.click('#fe-ask-hist .fe-ask-h-del');
-  await page.waitForSelector('.fe-yesno [data-a="yes"]');
-  await page.click('.fe-yesno [data-a="yes"]');
   await new Promise(r => setTimeout(r, 150));
   check(await page.$$eval('#fe-ask-hist .fe-ask-h', r => r.length) === 0 && await page.$eval('#fe-ask-hist-n', n => n.textContent) === '', 'a chat can be deleted');
   // Only the Settings switch keeps a model loaded; asking, the lens and the

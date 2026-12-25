@@ -8,7 +8,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { findChrome, makeFixture, makeNotesDir, SHOTS } from './harness.mjs';
+import { findChrome, makeFixture, makeNotesDir, phoneHome, SHOTS } from './harness.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const HIDDEN = 96;   // what a phone browser's own bar covers at the foot of the page
@@ -29,7 +29,7 @@ writeFileSync(launcher, `import json, struct, sys\nn = struct.unpack('<I', sys.s
 writeFileSync(scale, `#!/bin/sh\nif [ "$1" = status ]; then echo '{"Self":{"UserID":1}}'; else echo '{"UserProfile":{"ID":1}}'; fi\n`);
 chmodSync(scale, 0o755);
 
-const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TRASH_DIR: bin, BFB_CHAT_FILES: join(fixture, '.chat-files'), BFB_TAILSCALE_BIN: scale } });
+const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, ...phoneHome(tmp), BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TRASH_DIR: bin, BFB_CHAT_FILES: join(fixture, '.chat-files'), BFB_TAILSCALE_BIN: scale } });
 const port = await new Promise((res, rej) => {
   server.stdout.on('data', d => { const m = /127\.0\.0\.1:(\d+)/.exec(String(d)); if (m) res(m[1]); });
   server.on('exit', c => rej(new Error(`server exited ${c}`)));
@@ -153,6 +153,7 @@ try {
   check(await page.evaluate(() => window.copied) === `${fixture}/`, `the top bar copies this folder's path on the Mac: ${await page.evaluate(() => window.copied)}`);
   for (const [name, want] of [['Open in Zed', { action: 'open_with', target: 'zed' }], ['Open in Finder', { action: 'open_with', target: 'finder' }], ['Open in terminal', { action: 'open_terminal' }], ['Run with bash', { action: 'run_with', cmd: 'bash' }], ['Add to VS Code', { action: 'run_with', cmd: 'code --add' }]]) {
     const before = opened().length;
+    await page.$eval('#fe-tbody tr[data-idx]:has(a[href$="readme.md"])', r => r.scrollIntoView({ block: 'center' }));   // clear of the tabs, which a tap would land on
     await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(400);
     const row = await page.evaluateHandle(n => [...document.querySelectorAll('#fe-ctx .fe-ctx-item')].find(r => r.textContent.trim() === n && r.checkVisibility()), name);
     await row.asElement()?.tap();

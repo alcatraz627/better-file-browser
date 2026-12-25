@@ -334,6 +334,13 @@ export const COMPOSER = join(ROOT, 'e2e', 'dp-composer.ts');
 const dpRegistry = profile => join(profile, 'decision-pages');
 // Where the host and a walk's own bfb-docs calls keep comment state for one run.
 const docsHome = profile => join(profile, 'bfb-docs-state');
+/** What the phone server is told, so a walk reads none of the owner's notes, pages, goals or pictures. */
+export function phoneHome(dir) {
+  const at = n => { const d = join(dir, n); mkdirSync(d, { recursive: true }); return d; };
+  writeFileSync(join(dir, 'finder.json'), '[]');
+  return { HOME: at('home'), BFB_DOCS_HOME: join(dir, 'home'), BFB_DP_REGISTRY: at('pages'), BFB_DP_BIN: '/usr/bin/true', BFB_GOALS_DIR: at('goals'), BFB_DIRECTIONS_ROOTS: at('repos'),
+    BFB_BACKUP_DIR: at('backups'), BFB_TRASH_DIR: join(dir, 'bin'), BFB_CHAT_FILES: join(dir, 'chat-files'), BFB_FINDER_PLACES: join(dir, 'finder.json') };
+}
 export const SHOTS = join(ROOT, 'e2e', 'shots');
 mkdirSync(SHOTS, { recursive: true });   // git ignores it, so a fresh copy has none
 

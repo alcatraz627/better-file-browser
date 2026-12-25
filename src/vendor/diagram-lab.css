@@ -241,6 +241,10 @@
 .dl-compact .dl-act.dl-icon, .dl-compact .dl-seg button { width: 26px; }
 .dl-compact .dl-menu-btn { width: auto; }
 .dl-compact .dl-zoom { top: 8px; right: 8px; }
+/* Under a finger every button is a fingertip. */
+@media (pointer: coarse) {
+  .dl-compact :is(.dl-seg button, .dl-act, .dl-zoom button) { width: auto; min-width: 44px; height: 44px; }
+}
 .dl-float[hidden] { display: none; }
 /* Not a flowchart: mermaid draws it as it is, so the flowchart controls go. */
 .dl-plain :is(.dl-opts, .dl-modes, .dl-find, .dl-legend, [data-act="reset"]) { display: none; }

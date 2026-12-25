@@ -373,23 +373,20 @@ const beta = 2;
   const draftBack = await page.$eval('.fe-cm-new textarea', x => x.value).catch(() => null);
   check(draftBack === 'new words kept', `a new comment survives leaving the doc and Back: ${JSON.stringify(draftBack)}`);
 
-  // Deleting asks first, and a thread with nothing left in it does not linger.
+  // Deleting is done at once with a way back, and a thread with nothing left in it does not linger.
   await page.focus('.fe-cm-new textarea');
   await page.click('.fe-cm-new [data-a="post"]');
   await page.waitForFunction(() => !document.querySelector('#fe-cm .fe-cm-new'), { timeout: 5000 });
   const mine = byTextIn(keep, 'new words kept');
   await page.waitForSelector(`#fe-cm .fe-cm-th.on[data-id="${mine}"] [data-a="del"]`, { timeout: 4000 }).catch(() => openThread(mine));
   await page.click(`#fe-cm .fe-cm-th[data-id="${mine}"] [data-a="del"]`);
-  await page.waitForSelector('.fe-yesno-box', { timeout: 2000 });
-  await page.click('.fe-yesno-box [data-a="no"]');
-  await sleep(300);
-  check(byTextIn(keep, 'new words kept') === mine, 'Cancel on the delete question keeps the comment');
-  await page.click(`#fe-cm .fe-cm-th[data-id="${mine}"] [data-a="del"]`);
-  await page.waitForSelector('.fe-yesno-box', { timeout: 2000 });
-  await page.click('.fe-yesno-box [data-a="yes"]');
   await sleep(700);
   const afterDel = await page.evaluate(id => ({ card: !!document.querySelector(`#fe-cm .fe-cm-th[data-id="${id}"]`), words: /Deleted/.test(document.querySelector('#fe-cm').innerText), toast: document.getElementById('fe-toast')?.textContent }), mine);
   check(!afterDel.card && !afterDel.words, `deleting a thread's only comment removes its card: ${JSON.stringify(afterDel)}`);
+  await page.screenshot({ path: join(SHOTS, `comment-deleted${sfx}.png`) });
+  await page.click('#fe-toast .fe-toast-act');
+  const restored = await page.waitForFunction(id => /new words kept/.test(document.querySelector(`#fe-cm .fe-cm-th.on[data-id="${id}"]`)?.innerText ?? ''), { timeout: 5000 }, mine).then(() => true, () => false);
+  check(restored && byTextIn(keep, 'new words kept') === mine, 'Undo brings the comment back, words and all, in the file and on screen');
 } finally {
   console.log(results.join('\n'));
   await h.close();

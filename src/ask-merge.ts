@@ -11,7 +11,8 @@ const CHATS_PER_SUBJECT = 20, SUBJECTS = 100;
 /** Turns taken back, by when they were asked: when that was, or minus when it was undone. The later of the two counts. */
 export type Gone = Record<string, number>;
 export const isGone = (gone: Gone | undefined, at: number): boolean => (gone?.[at] ?? 0) > 0;
-function joinGone(a: Gone = {}, b: Gone = {}): Gone {
+/** Both copies' marks, the later one of each. */
+export function joinGone(a: Gone = {}, b: Gone = {}): Gone {
   const out = { ...a };
   for (const [at, when] of Object.entries(b)) if (Math.abs(when) > Math.abs(out[at] ?? 0)) out[at] = when;
   return out;
