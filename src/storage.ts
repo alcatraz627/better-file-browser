@@ -493,6 +493,8 @@ export function jsonPref<T>(id: string, init: T, valid: (v: unknown) => boolean 
 export const numberPref = (id: string, init: number, ok: (n: number) => boolean = Number.isFinite): Pref<number> =>
   makePref(id, r => { const n = parseInt(r ?? ''); return ok(n) ? n : init; }, v => String(v));
 
+/** Links to the pictures of comments being written in this tab (comment-pictures.ts). */
+export const commentPicturesPref = jsonPref<string[]>('bfb-cm-pictures', [], Array.isArray, 'tab');
 export const viewPref = textPref(VIEW_KEY, 'details');
 export const palettePref = choicePref(PALETTE_KEY, [RANDOM, ...PALETTES], 'slate');
 /** Where the window's three glows sit, and which colours they take. */

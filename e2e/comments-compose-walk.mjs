@@ -134,6 +134,26 @@ const beta = 2;
   check(byText('Following up.')?.comments.length === 2, 'a reply from the page lands on the thread');
   const shape = await page.evaluate(i => { const c = [...document.querySelectorAll(`#fe-cm .fe-cm-th[data-id="${i}"] .fe-cm-tx`)].pop(); return { li: c?.querySelectorAll('li').length, p: c?.querySelector('p')?.textContent }; }, id);
   check(shape.li === 2 && shape.p === 'Following up.', `a reply keeps its lines and its list: ${JSON.stringify(shape)}`);
+  // A picture goes into a reply, pasted and from the button, and shows in the thread.
+  const dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const links = n => page.waitForFunction(n => document.querySelector('#fe-cm .fe-cm-th.on > .fe-cm-box textarea').value === ['Like this', '[picture 1]', '[picture 2]'].slice(0, n + 1).join(' '), { timeout: 8000 }, n).then(() => true, () => false);
+  await page.click('#fe-cm .fe-cm-th.on > .fe-cm-box textarea');
+  await page.keyboard.type('Like this');
+  await page.evaluate(b64 => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'my shot (1).png', { type: 'image/png' }));
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, dot);
+  const pasted = await links(1);
+  writeFileSync(join(h.fixture, 'dot.png'), Buffer.from(dot, 'base64'));
+  const [chooser] = await Promise.all([page.waitForFileChooser(), page.click('#fe-cm .fe-cm-th.on > .fe-cm-tools [data-a="picture"]')]);
+  await chooser.accept([join(h.fixture, 'dot.png')]);
+  const picked = await links(2);
+  await page.screenshot({ path: join(SHOTS, `comment-picture-reply${sfx}.png`) });
+  await cmd('Enter');
+  const drawn = await page.waitForFunction(() => { const i = [...document.querySelectorAll('#fe-cm .fe-cm-th.on .fe-cm-tx img')]; return i.length === 2 && i.every(x => x.naturalWidth === 1); }, { timeout: 8000 }).then(() => true, () => false);
+  await page.screenshot({ path: join(SHOTS, `comment-picture-shown${sfx}.png`) });
+  check(pasted && picked && drawn, `a reply takes pictures, pasted and picked, and shows them: ${JSON.stringify({ pasted, picked, drawn, text: byText('Like this')?.comments.at(-1).text })}`);
   // Edit the owner's own comment.
   await page.hover(`#fe-cm .fe-cm-th.on .fe-cm-c`);
   await page.click(`#fe-cm .fe-cm-th.on .fe-cm-c [data-a="edit"]`);

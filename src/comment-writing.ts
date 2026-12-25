@@ -7,6 +7,7 @@ import type { commentStore } from './comment-store';
 import type { selectionTools } from './comment-words';
 import type { CommentsHost } from './comments-ui';
 import type { CommentOp } from './notes';
+import { asSaved, asWritten } from './comment-pictures';
 import { collapseOut, riseIn } from './motion';
 
 /** What the host is told about a place: the words, the spot on a page, or the whole document. */
@@ -89,7 +90,7 @@ export function commentWriting(o: CommentsHost, ui: CommentsState, d: WritingPar
     if (!ui.draft) return;
     const d = ui.draft;
     const ta = o.box.querySelector<HTMLTextAreaElement>('textarea[data-for="new"]');
-    const text = (ta?.value ?? '').trim();
+    const text = asSaved((ta?.value ?? '').trim());
     if (!text) { ta?.focus(); return; }
     const r = await write([{ op: 'new', ...placeOp(d), text }], 'Comment');
     if (!r) return;
@@ -102,7 +103,7 @@ export function commentWriting(o: CommentsHost, ui: CommentsState, d: WritingPar
     const t = store.threads.find(x => x.id === id);
     if (!t) return;
     const ta = o.box.querySelector<HTMLTextAreaElement>(`textarea[data-for="${CSS.escape(id)}"]`);
-    const text = (ta?.value ?? '').trim();
+    const text = asSaved((ta?.value ?? '').trim());
     const ops: CommentOp[] = [];
     const wasOpen = t.status !== 'done';
     if (close) ops.push({ op: t.status === 'done' ? 'reopen' : 'done', thread: id, text });
@@ -115,7 +116,7 @@ export function commentWriting(o: CommentsHost, ui: CommentsState, d: WritingPar
     const leaving = close && wasOpen && (ui.filter === 'open' || ui.filter === 'me') ? o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"]`) : null;
     // It folds first: the write repaints the list, which would cut the fold short.
     if (leaving) await collapseOut(leaving);
-    if (!(await write(ops, 'Reply'))) { typed.set(id, text); paint(); return; }
+    if (!(await write(ops, 'Reply'))) { typed.set(id, asWritten(text)); paint(); return; }
     const fresh = store.threads.find(x => x.id === id)?.comments.filter(c => !seen.has(c.id)) ?? [];
     for (const c of fresh) { const el = o.box.querySelector<HTMLElement>(`.fe-cm-c[data-c="${CSS.escape(c.id)}"]`); if (el) riseIn(el); }
     // A thread marked done leaves the open list; it must not stay expanded in
@@ -140,7 +141,7 @@ export function commentWriting(o: CommentsHost, ui: CommentsState, d: WritingPar
   const cancelEdit = () => { typed.delete('edit:' + ui.editing); ui.editing = ''; paint(); };
   const saveEdit = async (cid: string) => {
     const ta = o.box.querySelector<HTMLTextAreaElement>(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
-    const text = (ta?.value ?? '').trim();
+    const text = asSaved((ta?.value ?? '').trim());
     if (!text) { ta?.focus(); return; }
     if (await write([{ op: 'edit', thread: ui.active, comment: cid, text }], 'Edit')) { typed.delete('edit:' + cid); ui.editing = ''; paint(); }
   };

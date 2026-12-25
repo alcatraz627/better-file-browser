@@ -40,6 +40,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 .fe-cm-who time{font-size:var(--fs-sm);color:var(--dm)}
 .fe-cm-tx{font-size:var(--fs-md);line-height:1.5;color:var(--tx);overflow-wrap:anywhere}
 .fe-cm-tx code{font-size:.92em}
+.fe-cm-tx img{display:block;max-width:100%;max-height:28vh;margin:var(--sp-2) 0;border:1px solid var(--bd);border-radius:var(--row-r);cursor:zoom-in}
 .fe-cm-tx p{margin:0}
 .fe-cm-tx p + p,.fe-cm-tx ul + p,.fe-cm-tx p + ul{margin-top:.45em}
 .fe-cm-tx ul{margin:.15em 0;padding-left:1.15em}

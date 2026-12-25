@@ -2,6 +2,7 @@
 // Custom Highlight API adds no elements, so find and copy still work), a count
 // beside each block that has some, and a small preview of a comment when the
 // pointer rests on its words. A web page in a frame has its own (page-link.ts).
+import { withoutPictures } from './comment-pictures';
 import type { DocThread, ThreadPlace } from './notes';
 import { rangeFor, rawRange, visibleOf, type SourceSpan } from './comment-anchor';
 import { ago, who } from './comment-card';
@@ -105,9 +106,9 @@ export function pageMarks(p: MarksParts) {
     if (!t || !r || id === p.active()) return;
     const first = t.comments.find(c => !c.deleted);
     if (!first) return;
-    const more = t.comments.filter(c => !c.deleted).length - 1;
+    const more = t.comments.filter(c => !c.deleted).length - 1, said = withoutPictures(first.text || '');
     peekEl.innerHTML = `<div class="fe-cm-who"><b class="${first.author.kind}">${first.author.kind === 'agent' ? UI_ICON.ai : ''}${esc(who(first.author))}</b><time>${esc(ago(first.created))}</time></div>`
-      + `<div class="fe-cm-peek-tx">${esc((first.text || '').slice(0, 220))}${(first.text || '').length > 220 ? '…' : ''}</div>`
+      + `<div class="fe-cm-peek-tx">${esc(said.slice(0, 220))}${said.length > 220 ? '…' : ''}</div>`
       + (more > 0 ? `<div class="fe-cm-peek-more">${more} more repl${more === 1 ? 'y' : 'ies'}</div>` : '');
     peekEl.dataset.id = id;
     peekEl.hidden = false;

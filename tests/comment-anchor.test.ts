@@ -192,6 +192,9 @@ describe('commentHtml', () => {
   it('keeps line breaks and draws dash lines as a list', () => {
     expect(commentHtml('- one\n- two\nOh also\nthis')).toBe('<ul><li>one</li><li>two</li></ul><p>Oh also<br>this</p>');
   });
+  it('draws a kept picture from its place on the disk', () => {
+    expect(commentHtml('See ![picture](/Users/a/My%20Files/shot%20%281%29.png)')).toContain('<img src="file:///Users/a/My%20Files/shot%20%281%29.png"');
+  });
   it('a blank line starts a new paragraph', () => expect(commentHtml('a\n\nb')).toBe('<p>a</p><p>b</p>'));
 });
 

@@ -184,6 +184,16 @@ try {
   check(!!await until(async () => saved().length === 5), 'a comment can be made there too');
   await sleep(600);
   await shot(alone, 'page-comments-alone');
+  // A picture in a reply shows here too, though this panel is a page of the extension, where a bare path means nothing.
+  await panel.evaluate(b64 => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'quay.png', { type: 'image/png' }));
+    document.querySelector('.fe-cm-th.on > .fe-cm-box textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, readFileSync(quay).toString('base64'));
+  await until(() => panel.$eval('.fe-cm-th.on > .fe-cm-box textarea', a => a.value === '[picture 1]'));
+  await panel.click('.fe-cm-th.on > .fe-cm-tools [data-a="reply"]');
+  check(!!await until(() => panel.evaluate(() => [...document.querySelectorAll('.fe-cm-tx img')].some(i => i.naturalWidth === 600))), 'a reply there takes a picture and shows it');
+  await shot(alone, 'page-comments-reply-picture');
   // Picking ends with Esc or its own button, and the panel stays.
   const open = () => alone.frames().includes(panel);
   const armed = () => panel.$eval('#fe-cmp-add', inAccent);

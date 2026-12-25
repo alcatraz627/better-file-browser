@@ -156,7 +156,7 @@ const PHONE_CSS = `
   .bfb-web .fe-act-more{display:inline-flex;min-width:36px;min-height:36px;color:var(--dm)}
   .bfb-web .fe-tile .fe-acts{position:absolute;top:2px;right:2px;bottom:auto;left:auto;width:auto}
 
-  .bfb-web #fe-toc-rail:not([hidden]){position:fixed!important;left:0;right:0;bottom:0;top:auto;width:auto!important;height:min(70vh,600px);
+  .bfb-web #fe-toc-rail:not([hidden]){position:fixed!important;left:0;right:0;bottom:calc(${BAR} + env(safe-area-inset-bottom));top:auto;width:auto!important;height:min(70vh,600px);
     z-index:470;border-radius:14px 14px 0 0;border:1px solid var(--bd);background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);padding-bottom:env(safe-area-inset-bottom)}
   .bfb-web #fe-qlook{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;z-index:420}
   .bfb-web #fe-page .fe-md{padding:14px 14px 72px}

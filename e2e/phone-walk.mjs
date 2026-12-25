@@ -27,7 +27,7 @@ writeFileSync(launcher, `import json, struct, sys\nn = struct.unpack('<I', sys.s
 writeFileSync(scale, `#!/bin/sh\nif [ "$1" = status ]; then echo '{"Self":{"UserID":1}}'; else echo '{"UserProfile":{"ID":1}}'; fi\n`);
 chmodSync(scale, 0o755);
 
-const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TRASH_DIR: bin, BFB_TAILSCALE_BIN: scale } });
+const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TRASH_DIR: bin, BFB_CHAT_FILES: join(fixture, '.chat-files'), BFB_TAILSCALE_BIN: scale } });
 const port = await new Promise((res, rej) => {
   server.stdout.on('data', d => { const m = /127\.0\.0\.1:(\d+)/.exec(String(d)); if (m) res(m[1]); });
   server.on('exit', c => rej(new Error(`server exited ${c}`)));
@@ -230,6 +230,17 @@ try {
   await sleep(1500);
   check(!existsSync(sent), 'naming an agent in a comment sends it nothing');
   await page.screenshot({ path: join(SHOTS, 'phone-comment.png') });
+  // A picture from the phone goes into a reply, is kept on the Mac, and shows in the thread.
+  const photo = join(fixture, 'photo.png');
+  writeFileSync(photo, await page.screenshot());
+  const [chooser] = await Promise.all([page.waitForFileChooser(), page.tap('#fe-cm .fe-cm-th.on > .fe-cm-tools [data-a="picture"]')]);
+  await chooser.accept([photo]);
+  const named = await page.waitForFunction(() => document.querySelector('#fe-cm .fe-cm-th.on > .fe-cm-box textarea').value === '[picture 1]', { timeout: 8000 }).then(() => true, () => false);
+  await page.tap('#fe-cm .fe-cm-th.on > .fe-cm-tools [data-a="reply"]');
+  const shows = await page.waitForFunction(() => [...document.querySelectorAll('#fe-cm .fe-cm-tx img')].some(i => i.naturalWidth > 100), { timeout: 8000 }).then(() => true, () => false);
+  check(named && shows, `a reply on the phone takes a picture and shows it: ${JSON.stringify({ named, shows })}`);
+  await sleep(500);
+  await page.screenshot({ path: join(SHOTS, 'phone-comment-picture.png') });
 
   // Send: pick the agent, and the thread reaches it with how to answer.
   await page.tap('#fe-cm .fe-cm-th.on [data-a="send-agent"]');

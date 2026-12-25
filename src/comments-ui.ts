@@ -25,6 +25,7 @@ import { readable } from './page-anchor';
 import { commentList, type Filter, type CommentsState } from './comment-list';
 import { commentKeys, commentWriting } from './comment-writing';
 import { commentPlacing } from './comment-placing';
+import { wireCommentPictures } from './comment-pictures';
 
 /** What a page link calls back with: a place to comment on, a thread to open, and picking starting or stopping. */
 export interface LinkHands { comment: (p: PagePlace) => void; open: (id: string) => void; picking: (on: boolean) => void }
@@ -231,6 +232,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
     if (s) ui.held = s.span;
   });
 
+  wireCommentPictures(o.box, typed, o.status);
   commentKeys(o, ui, writing, { complete, stopPick, paint, redraw, focusThread });
 
   o.box.addEventListener('submit', e => { e.preventDefault(); void post(); });

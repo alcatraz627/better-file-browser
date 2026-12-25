@@ -8,6 +8,7 @@ import type { PageSpot } from './page-anchor';
 import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
 import { mdInline } from './markdown';
+import { asWritten, withPictureAddresses } from './comment-pictures';
 import { esc, whenText } from './utils';
 
 /** What a comment is put on: a span of the file, a spot on a web page drawn from it, or both. No span is a start of -1. */
@@ -58,7 +59,7 @@ export function commentHtml(text: string): string {
   const flush = () => { if (list.length) { out.push(`<ul>${list.map(l => `<li>${l}</li>`).join('')}</ul>`); list = []; } };
   let para: string[] = [];
   const end = () => { if (para.length) { out.push(`<p>${para.join('<br>')}</p>`); para = []; } };
-  for (const line of text.split('\n')) {
+  for (const line of withPictureAddresses(text).split('\n')) {
     const item = /^\s*[-*]\s+(.*)$/.exec(line);
     if (item) { end(); list.push(mdInline(item[1], '', { html: false })); continue; }
     flush();
@@ -79,6 +80,7 @@ export const iconBtn = (a: string, icon: string, title: string, of = '') => `<bu
 
 // A suggested edit reads as a small diff: the words now, struck through, and
 // what would replace them. A pending one can be accepted or rejected here.
+const pictureBtn = (id: string) => iconBtn('picture', UI_ICON.image, 'Add a picture', id);
 const sugHtml = (v: CardView, t: DocThread, c: DocThread['comments'][number], on: boolean): string => {
   const s = c.suggestion!;
   const placed = t.place.offset !== null;
@@ -117,7 +119,7 @@ export function threadHtml(t: DocThread, v: CardView): string {
   const cs = t.comments.map(c => {
     const mine = on && c.author.kind === 'human' && !c.deleted;
     const body = v.editing === c.id
-      ? `${box(v, 'edit:' + c.id, 'Edit comment', '', c.text || '')}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
+      ? `${box(v, 'edit:' + c.id, 'Edit comment', '', asWritten(c.text || ''))}<div data-inset class="bar fe-cm-tools">${pictureBtn('edit:' + c.id)}<span class="fe-cm-grow"></span>
           <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
           <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (⌘↵)">${UI_ICON.check}Save</button></div>`
       : `<div class="fe-cm-tx">${c.deleted ? '<i>Deleted</i>' : commentHtml(c.text || '')}</div>`;
@@ -149,6 +151,7 @@ export function threadHtml(t: DocThread, v: CardView): string {
       ${v.dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? '')}">`
         : iconBtn('due', UI_ICON.clock, 'Set a due date')}
       ${iconBtn('link', UI_ICON.link, 'Copy a link to this thread')}
+      ${pictureBtn(t.id)}
       <span class="fe-cm-grow"></span>
       <span class="fe-cm-grp" role="group" aria-label="For an agent">
         ${iconBtn('brief', UI_ICON.bot, 'Copy as a brief for an agent')}
@@ -167,7 +170,7 @@ export const draftHtml = (v: CardView): string => v.draft ? `<form class="fe-cm-
     ${v.draft.whole ? wholeHtml : repick(v.draft.quote)}
     ${v.draft.block ? notice('On the whole block', 'These words could not be placed exactly, so the comment covers the whole block.') : ''}
     ${box(v, 'new', 'New comment', 'Comment… @ to mention, # to tag')}
-    <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
+    <div data-inset class="bar fe-cm-tools">${pictureBtn('new')}<span class="fe-cm-grow"></span>
       <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
       <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (⌘↵)">${UI_ICON.comment}Comment</button></div>
   </form>` : '';
