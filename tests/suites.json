@@ -57,7 +57,7 @@
     "native/protocol.json"
    ],
    "count": "(?m)^(\\d+)$",
-   "proves": "the phone writes only where the Mac allows, only your own devices act on the Mac, and no other site can ask"
+   "proves": "only your own devices are answered, the phone writes only where the Mac allows, and no other site can ask"
   },
   {
    "name": "loads",
@@ -464,8 +464,15 @@
   {
    "name": "the phone writes only where the Mac allows",
    "file": "native/web_server.py",
-   "find": "    if spec.get('writes'):\n",
-   "replace": "    if False:\n",
+   "find": "    if spec.get('writes') and not spec.get('own'):",
+   "replace": "    if False:",
+   "suite": "mac: phone server"
+  },
+  {
+   "name": "another person's device on the tailnet reads nothing",
+   "file": "native/web_server.py",
+   "find": "if not who or own_device.is_own(who):",
+   "replace": "if True:",
    "suite": "mac: phone server"
   },
   {

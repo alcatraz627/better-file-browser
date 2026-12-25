@@ -1674,8 +1674,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     fileStat: { args: {}, reply: "fstat", fields: { mtime: "number", size: "number" } },
     fileWrite: { args: { text: "string", expectMtime: "number" }, reply: "written", fields: { mtime: "number", backup: "string" }, writes: true },
     fileCreate: { args: { text: "string" }, reply: "written", fields: { mtime: "number" }, writes: true },
-    fileTrash: { args: { rels: "array" }, reply: "fileTrashed", fields: { moved: "array", left: "number" }, writes: true, desk: true },
-    fileUntrash: { args: { moved: "array" }, reply: "fileBack", fields: { paths: "array", left: "number" }, writes: true, desk: true },
+    fileTrash: { args: { rels: "array" }, reply: "fileTrashed", fields: { moved: "array", left: "number" }, writes: true, own: true },
+    fileUntrash: { args: { moved: "array" }, reply: "fileBack", fields: { paths: "array", left: "number" }, writes: true, own: true },
     commentsRead: { args: {}, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" } },
     commentsWrite: { args: { ops: "array" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" }, writes: true },
     suggestAccept: { args: { thread: "string", comment: "string", start: "number", end: "number", expectMtime: "number" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?", text: "string", mtime: "number" }, writes: true },
@@ -3939,7 +3939,7 @@ ${v}
     notes_conflict: "The file changed on disk since it was opened. Reload it, then try again.",
     notes_bad_reply: "The notes host and this page are different versions. Reload the extension and this page.",
     "no_captures": "Open this page in bfb to add to it.",
-    "phone_refused": "Only your own devices can do this. This one is not signed in to Tailscale as you.",
+    "phone_refused": "Open bfb at its tailnet address to do this.",
     "phone_folder": "Allow this folder on the Mac first: Settings, Editing.",
     "read-failed": "The file could not be read.",
     "write-failed": "The change could not be saved.",
@@ -41112,7 +41112,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   var justMoved = jsonPref("bfb-trashed-v1", null, (v) => v === null || typeof v === "object", "tab");
   var FRESH_MS = 15e3;
   var UNDO_MS = 1e4;
-  var canTrash = (en) => !en.isParent && !onPhone();
+  var canTrash = (en) => !en.isParent;
   var leaf3 = (p) => p.split("/").filter(Boolean).pop() ?? p;
   var named = (l) => l.length === 1 ? leaf3(l[0].name) : `${l.length} items`;
   async function moveToTrash(app2, listing, list5) {

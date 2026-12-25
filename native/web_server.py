@@ -10,6 +10,7 @@ there are more of them than its X-Bfb-Max.
 
     python3 web_server.py --port 5123
 
+Only devices signed in to Tailscale as the Mac's owner are answered, and programs on this Mac (own_device.py).
 It listens on 127.0.0.1 only. `tailscale serve` puts it on the tailnet; the
 bfb setting "Open on my phone" runs both (see phone_ctl in notes_host.py).
 Requests must name localhost or a *.ts.net host, and a POST must come from a
@@ -19,7 +20,7 @@ DNS rebinding.
 A document from the disk is served with an origin of its own, so it is no such page.
 The notes host is asked only what protocol.json lists, and writes only in folders
 the Mac allows. What acts on the Mac itself (its apps, the person's own commands, a kept
-file) is only for devices signed in as the Mac's owner (own_device.py).
+file, the Trash) needs one of the owner's devices by name, so a program on this Mac cannot ask for it here.
 
 Routes:
   GET  /<any absolute path>   the folder listing, the file page, or the raw file
@@ -61,7 +62,7 @@ HOSTS = {'com.better_file_browser.notes': os.path.join(HERE, 'notes_host.py'),
 # What the launcher may be asked for: open an app or a terminal, run one of the person's own commands
 # or look its program up for Settings, start a session.
 LAUNCHES = {'open_with', 'open_terminal', 'open_file', 'run_with', 'check_cmd', 'resume', 'answer'}
-NOT_YOURS = 'Only your own devices can do this. This one is not signed in to Tailscale as you.'
+NOT_YOURS = 'Open bfb at its tailnet address to do this.'
 HOST_OK = re.compile(r'^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(:\d+)?$', re.I)
 TEXT_LIMIT = 20 * 1024 * 1024
 # Chrome renders these itself; a phone gets the same.
@@ -118,7 +119,7 @@ def refusal(payload, own):
         return {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
     if spec.get('own') and not own():
         return {'ok': True, 'response': {'t': 'error', 'code': 'phone_refused', 'message': NOT_YOURS}}
-    if spec.get('writes'):
+    if spec.get('writes') and not spec.get('own'):   # the Trash takes a file from any folder, as it does on the Mac
         root = folder_path(payload.get('root'))
         root = os.path.realpath(root) if root else ''
         named = [payload[k] for k in ('rel', 'to', 'trashed') if isinstance(payload.get(k), str) and payload[k]]
@@ -234,11 +235,24 @@ class Handler(BaseHTTPRequestHandler):
         self.send(421, b'This server answers only on localhost and the tailnet.\n')
         return False
 
+    def caller(self):
+        """The address of the device asking, or '' for a program on this Mac."""
+        return own_device.caller(self.client_address[0], self.headers.get('X-Forwarded-For', ''),
+                                 {a.rpartition(':')[0] for a in OWN_ADDRESSES})
+
+    def welcome(self):
+        who = self.caller()
+        if not who or own_device.is_own(who):
+            return True
+        self.close_connection = True   # what a refused request carried is not read
+        self.send(403, b'Only devices signed in to Tailscale as the owner of this Mac can open it.\n')
+        return False
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
-        if not self.host_ok():
+        if not self.host_ok() or not self.welcome():
             return
         url = urllib.parse.urlsplit(self.path)
         path = urllib.parse.unquote(url.path)
@@ -312,7 +326,7 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     def do_POST(self):
-        if not self.host_ok():
+        if not self.host_ok() or not self.welcome():
             return
         origin = urllib.parse.urlsplit(self.headers.get('Origin', '')).netloc
         if origin not in (self.headers.get('Host', ''), *OWN_ADDRESSES) or self.headers.get('X-Bfb-Web') != '1':
@@ -328,8 +342,7 @@ class Handler(BaseHTTPRequestHandler):
         script = HOSTS.get(body.get('host'))
         payload = body.get('payload')
         payload = payload if isinstance(payload, dict) else {}
-        own = lambda: own_device.is_own(own_device.caller(self.client_address[0], self.headers.get('X-Forwarded-For', ''),
-                                                          {a.rpartition(':')[0] for a in OWN_ADDRESSES}))
+        own = lambda: own_device.is_own(self.caller())
         check = launch_refusal if body.get('host') == LAUNCHER else refusal
         if not script:
             reply = {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}

@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const fixture = makeFixture(), notesDir = makeNotesDir();
 const tmp = mkdtempSync(join(tmpdir(), 'bfb-phone-'));
-const seed = join(tmp, 'seed.json'), launched = join(tmp, 'launched.jsonl'), launcher = join(tmp, 'launcher.py'), scale = join(tmp, 'tailscale'), sent = join(tmp, 'sent.txt'), ipc = join(tmp, 'claude-ipc');
+const seed = join(tmp, 'seed.json'), launched = join(tmp, 'launched.jsonl'), launcher = join(tmp, 'launcher.py'), scale = join(tmp, 'tailscale'), sent = join(tmp, 'sent.txt'), bin = join(tmp, 'bin'), ipc = join(tmp, 'claude-ipc');
 writeFileSync(seed, JSON.stringify({ kv: { 'bfb-launch-v1': [{ cmd: 'bash', terminal: true }, { cmd: 'code --add', terminal: false }], 'bfb-settings-v1': JSON.stringify({ editableFolders: [fixture], notesRoot: notesDir }), 'bfb-saved-v1': JSON.stringify([{ path: fixture + '/nested/', label: 'Saved on the Mac' }]) } }));
 // A claude-ipc that lists one live agent and writes down what it is asked to send.
 writeFileSync(ipc, `#!/bin/sh\nif [ "$1" = peers ]; then echo '{"peers":[{"alias":"bfb","status":"live","cwd":"/tmp"}]}'; exit 0; fi\nprintf '%s\\n' "$@" > '${sent}'\n`);
@@ -27,7 +27,7 @@ writeFileSync(launcher, `import json, struct, sys\nn = struct.unpack('<I', sys.s
 writeFileSync(scale, `#!/bin/sh\nif [ "$1" = status ]; then echo '{"Self":{"UserID":1}}'; else echo '{"UserProfile":{"ID":1}}'; fi\n`);
 chmodSync(scale, 0o755);
 
-const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TAILSCALE_BIN: scale } });
+const server = spawn('python3', [join(ROOT, 'native/web_server.py'), '--port', '0'], { env: { ...process.env, BFB_PHONE_SEED: seed, BFB_CLAUDE_IPC: ipc, BFB_LAUNCHER: launcher, BFB_TRASH_DIR: bin, BFB_TAILSCALE_BIN: scale } });
 const port = await new Promise((res, rej) => {
   server.stdout.on('data', d => { const m = /127\.0\.0\.1:(\d+)/.exec(String(d)); if (m) res(m[1]); });
   server.on('exit', c => rej(new Error(`server exited ${c}`)));
@@ -140,6 +140,18 @@ try {
   const keyRow = await page.$eval('#fe-help-modal .fe-km-ud', e => Math.round(e.getBoundingClientRect().height));
   check(keyRow > 0 && keyRow <= 40, `the keyboard picture in Help keeps its rows one key tall: ${keyRow}px`);
   await page.tap('#fe-help-modal .fe-dlg-close'); await sleep(400);
+
+  // A file goes to the Trash from its menu, and Undo brings it back.
+  const bye = join(fixture, 'bye.txt');
+  writeFileSync(bye, 'x');
+  await page.goto(`${BASE}${fixture}/`, { waitUntil: 'networkidle0' });
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="bye.txt"]) .fe-act-more'); await sleep(400);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.tap('#fe-ctx [data-act="trash"]')]);
+  const went = !existsSync(bye) && existsSync(join(bin, 'bye.txt'));
+  await page.screenshot({ path: join(SHOTS, 'phone-trash.png') });
+  const undo = await page.evaluateHandle(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Undo' && b.checkVisibility()));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), undo.asElement().tap()]);
+  check(went && existsSync(bye), `Move to Trash works from the phone, and Undo brings the file back: went ${went}, back ${existsSync(bye)}`);
 
   // The inbox switch moves between its two lists.
   await page.tap('#fe-rail-decisions'); await sleep(400);

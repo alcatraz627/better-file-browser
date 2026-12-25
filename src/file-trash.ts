@@ -12,7 +12,6 @@ import { placeOf } from './file-links';
 import { listingShown } from './main-surface';
 import { reload } from './nav';
 import { notes, type Trashed } from './notes';
-import { onPhone } from './phone';
 import { jsonPref, textPref } from './storage';
 import { fullPath } from './utils';
 
@@ -20,8 +19,8 @@ import { fullPath } from './utils';
 const justMoved = jsonPref<{ at: number; folder: string; moved: Trashed[]; left: number; back?: string } | null>('bfb-trashed-v1', null, v => v === null || typeof v === 'object', 'tab');
 const FRESH_MS = 15_000, UNDO_MS = 10_000;
 
-/** The files a delete is about can be deleted from here. The phone cannot. */
-export const canTrash = (en: Entry): boolean => !en.isParent && !onPhone();
+/** Whether a row stands for something that can go to the Trash. */
+export const canTrash = (en: Entry): boolean => !en.isParent;
 
 const leaf = (p: string) => p.split('/').filter(Boolean).pop() ?? p;
 const named = (l: Entry[]) => l.length === 1 ? leaf(l[0].name) : `${l.length} items`;

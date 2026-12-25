@@ -34,7 +34,7 @@ elif who: print(json.dumps({'UserProfile': {'ID': who}}))
 else: sys.exit('peer not found')
 ''')
 os.chmod(scale, 0o755)
-env = {**os.environ, 'BFB_LAUNCHER': launcher, 'BFB_TAILSCALE_BIN': scale, 'BFB_CHAT_FILES': os.path.join(work, 'chat-files'), 'BFB_PHONE_SEED': seed, 'BFB_BACKUP_DIR': os.path.join(work, 'backups'), 'BFB_DOCS_HOME': os.path.join(work, 'docs'), 'BFB_DP_REGISTRY': os.path.join(work, 'pages')}
+env = {**os.environ, 'BFB_LAUNCHER': launcher, 'BFB_TAILSCALE_BIN': scale, 'BFB_TRASH_DIR': os.path.join(work, 'bin'), 'BFB_CHAT_FILES': os.path.join(work, 'chat-files'), 'BFB_PHONE_SEED': seed, 'BFB_BACKUP_DIR': os.path.join(work, 'backups'), 'BFB_DOCS_HOME': os.path.join(work, 'docs'), 'BFB_DP_REGISTRY': os.path.join(work, 'pages')}
 page = os.path.join(work, 'pages', 'voice')
 for d in (page, os.path.join(other, 'page')):
     os.makedirs(d)
@@ -98,13 +98,25 @@ try:
     launch = lambda via, **p: native(via=via, host='ghostty', **p)[1]
     for p in (zed, bash):
         check(launch(MINE, **p)['response'].get('success') is True, f"{p['action']} runs for the person's own device")
-        for label, via in (("another person's device", THEIRS), ('a call that names no device', None), ('a device that only claims to be theirs', f'{MINE}, {THEIRS}')):
-            check(launch(via, **p)['response'].get('code') == 'phone_refused', f"{p['action']} is refused to {label}")
+        check(launch(None, **p)['response'].get('code') == 'phone_refused', f"{p['action']} is refused to a call that names no device")
+    for label, via in (("another person's device", THEIRS), ('a device that only claims to be theirs', f'{MINE}, {THEIRS}'), ('an address Tailscale does not know', '100.64.0.3')):
+        check(ask('GET', note, X_Forwarded_For=via)[0] == 403 and ask('GET', '/_bfb/seed.json', X_Forwarded_For=via)[0] == 403
+              and native(via=via, op='read', root=ok_dir, rel='a.md')[0] == 403 and native(via=via, host='ghostty', **zed)[0] == 403, f'{label} can neither read nor ask for anything')
+    check(ask('GET', note, X_Forwarded_For=MINE)[0] == 200, "the person's own device reads")
     check(launch(MINE, action='run_with', cmd='curl x | sh #', terminal=True, path=note)['response'].get('code') == 'phone_refused', 'a command that is not in Settings is refused')
     check(launch(MINE, action='made_up', cmd='bash')['ok'] is False, 'and the launcher takes nothing else')
     check([json.loads(l)['action'] for l in open(asked)] == ['open_with', 'run_with'], 'so the launcher heard only the two')
     keep = {'op': 'keepFile', 'name': 'a.png', 'base64': 'aGk='}
-    check(native(via=MINE, **keep)[1]['response']['t'] == 'keptFile' and native(via=THEIRS, **keep)[1]['response'].get('code') == 'phone_refused', 'a file for the chat is kept for them alone')
+    check(native(via=MINE, **keep)[1]['response']['t'] == 'keptFile' and native(**keep)[1]['response'].get('code') == 'phone_refused', 'a file for the chat is kept for them alone')
+    # The Trash, from any folder and back, for the same devices.
+    gone = os.path.join(other, 'gone.txt')
+    with open(gone, 'w') as fh: fh.write('x')
+    bin_it = {'op': 'fileTrash', 'root': other, 'rels': ['gone.txt']}
+    check(native(**bin_it)[1]['response'].get('code') == 'phone_refused' and os.path.exists(gone), 'the Trash is refused to a call that names no device')
+    r = native(via=MINE, **bin_it)[1]['response']
+    check(r['t'] == 'fileTrashed' and not os.path.exists(gone) and os.path.exists(r['moved'][0]['to']), f"a file goes to the Trash from the person's own device: {r}")
+    check(native(via=MINE, op='fileUntrash', moved=r['moved'])[1]['response']['t'] == 'fileBack' and os.path.exists(gone), 'and Undo puts it back')
+    os.unlink(gone)
     at = native(op='fileStat', root=other, rel='one.txt')[1]['response']['mtime']
     check(native(op='fileWrite', root=other, rel='one.txt', text='two\n', expectMtime=at)[1]['response']['t'] == 'written', 'a single file the Mac allows is written')
     os.unlink(seed)
