@@ -3,8 +3,9 @@
 
     <page>/captures/<box>/<n>.<ext>   one file per take or attachment, never overwritten
     <page>/captures/index.json        what each file is, and the text typed in each box
+    <page>/captures/note-<id>/<n>.png a picture put in the note on a decision or an item; notes-end for the page's last note
 
-Only a box the page's config.json declares can hold anything. The folder is
+Only a box the page's config.json declares, or the note on one of its cards, can hold anything. The folder is
 readable by this user alone and tells git to ignore it, since it holds a
 person's voice. A deleted take goes to the macOS Trash.
 
@@ -36,13 +37,16 @@ class CaptureError(Exception):
 
 
 def boxes(root):
-    """The boxes this page declares, by id."""
+    """What on this page can hold something, by id: the boxes it declares, and its notes, which take pictures."""
     try:
         with open(os.path.join(root, 'config.json'), encoding='utf-8') as f:
-            declared = json.load(f).get('captures')
-    except (OSError, ValueError, AttributeError):
-        declared = None
-    return {c['id']: c for c in declared or [] if isinstance(c, dict) and isinstance(c.get('id'), str) and BOX.fullmatch(c['id'])}
+            page = json.load(f)
+        ids = lambda k: [c['id'] for c in page.get(k) or [] if isinstance(c, dict) and isinstance(c.get('id'), str)]
+        declared, cards = ids('captures'), ids('decisions') + ids('sections')
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}
+    notes = [] if page.get('notes') is False else ['notes-end', *(f'note-{i}' for i in cards)]
+    return {i: kinds for some, kinds in ((notes, ('image',)), (declared, KINDS)) for i in some if BOX.fullmatch(i)}
 
 
 def folder(root):
@@ -183,8 +187,11 @@ def act(root, msg):
     do = msg.get('do')
     if do != 'list':
         box = msg.get('id')
-        if box not in boxes(root):
+        takes = boxes(root).get(box) if isinstance(box, str) else None
+        if not takes:
             raise CaptureError('notes_bad_args', 'this page has no such box')
+        if do == 'add' and msg.get('kind') in KINDS and msg['kind'] not in takes:
+            raise CaptureError('notes_bad_args', 'a note takes pictures only')
         if do == 'add':
             add(root, box, msg)
         elif do == 'drop':

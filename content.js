@@ -22012,6 +22012,87 @@ ${t}`)) say2("Note title saved");
   };
   var dpIo = () => io;
 
+  // src/dp-note-pictures.ts
+  var MOST_MB = 45;
+  var noteBox = (id) => id === null ? "notes-end" : `note-${id}`;
+  var canHoldPictures = (id) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(noteBox(id));
+  var LINK = /!\[[^\]]*\]\((captures\/note[\w-]*\/[\w.-]+)\)/g;
+  var picturesIn = (text2) => [...text2.matchAll(LINK)].map((m) => m[1]);
+  var pictureButton = (id) => canHoldPictures(id) ? `<button type="button" class="btn" data-icon data-size="sm" data-note-pic title="Add a picture" aria-label="Add a picture">${UI_ICON.image}</button>` : "";
+  var picturesRow = `<div class="fe-dp-pics" hidden></div>`;
+  function wireNotePictures(cfg, root2, where2, open2, toast) {
+    const store6 = cfg.notes === false ? void 0 : dpIo().captures?.(where2);
+    const saving = /* @__PURE__ */ new Set();
+    const NOTE2 = "textarea[data-note], #fe-dp-endnotes";
+    const holder = (el3) => el3.closest(".fe-dp-card, .fe-dp-end");
+    const noteIn = (h) => h?.querySelector(NOTE2) ?? null;
+    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+    let picking = null;
+    root2.append(pick);
+    if (!store6) root2.querySelectorAll("[data-note-pic]").forEach((b) => {
+      b.hidden = true;
+    });
+    const paintOne = (ta) => {
+      const row4 = holder(ta)?.querySelector(".fe-dp-pics"), refs = picturesIn(ta.value);
+      if (!row4 || row4.dataset.refs === refs.join("|")) return;
+      row4.dataset.refs = refs.join("|");
+      row4.hidden = !refs.length;
+      row4.innerHTML = refs.map((r) => `<img src="${esc(where2.base + r)}" alt="">`).join("");
+    };
+    const add2 = async (ta, files2) => {
+      const id = ta.dataset.note ?? null, box3 = noteBox(id);
+      for (const f of files2) {
+        if (f.size > MOST_MB * 1024 * 1024) {
+          toast(`${f.name} is over ${MOST_MB} MB`);
+          continue;
+        }
+        try {
+          const kept3 = (await store6.add(box3, { kind: "image", base64: await toBase64(f), mime: f.type, name: f.name })).takes.filter((t) => t.id === box3).pop();
+          const gap = /\S$/.test(ta.value.slice(0, ta.selectionStart)) ? " " : "";
+          insertAtCursor(ta, `${gap}![picture](${kept3.file})`);
+        } catch (e) {
+          toast(errorText(e, "Adding the picture"));
+        }
+      }
+    };
+    const take = (ta, files2) => {
+      const work = add2(ta, files2).finally(() => saving.delete(work));
+      saving.add(work);
+    };
+    const images = (dt) => [...dt?.files ?? []].filter((f) => f.type.startsWith("image/"));
+    root2.addEventListener("click", (e) => {
+      const h = e.target.closest("[data-note-pic]") && holder(e.target);
+      if (!h) return;
+      if (h.matches(".fe-dp-card")) open2(h);
+      picking = noteIn(h);
+      pick.click();
+    });
+    pick.addEventListener("change", () => {
+      if (picking) take(picking, [...pick.files ?? []]);
+      pick.value = "";
+    });
+    root2.addEventListener("input", (e) => {
+      if (e.target.matches(NOTE2)) paintOne(e.target);
+    });
+    const given = (e, dt) => {
+      const t = e.target, ta = t.matches(NOTE2) ? t : null, files2 = images(dt);
+      if (!store6 || !ta || !files2.length || !canHoldPictures(ta.dataset.note ?? null) || e.type === "paste" && dt.types.includes("text/plain")) return;
+      e.preventDefault();
+      take(ta, files2);
+    };
+    root2.addEventListener("paste", (e) => given(e, e.clipboardData));
+    root2.addEventListener("drop", (e) => given(e, e.dataTransfer));
+    root2.addEventListener("dragover", (e) => {
+      if (e.target.matches(NOTE2) && e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    });
+    return {
+      settle: async () => {
+        while (saving.size) await Promise.allSettled(saving);
+      },
+      paint: () => root2.querySelectorAll(NOTE2).forEach(paintOne)
+    };
+  }
+
   // src/dp-form.ts
   function parseDpConfig(text2) {
     let c;
@@ -24471,8 +24552,10 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
   var noteHtml = (id, notes2) => notes2 ? `
   <div class="fe-dp-note" hidden>
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
+    ${picturesRow}
   </div>
   <div class="fe-dp-notefoot">
+    ${pictureButton(id)}
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : "";
   var labelHtml = (label) => {
@@ -24564,6 +24647,8 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
     if (notes2) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
+    ${picturesRow}
+    <div class="fe-dp-notefoot">${pictureButton(null)}</div>
   </section>`);
     return out.join("");
   }
@@ -25065,7 +25150,7 @@ ${added}`;
   };
 
   // src/dp-captures.ts
-  var MOST_MB = 45;
+  var MOST_MB2 = 45;
   var SILENT = 0.01;
   var part = (b, sel) => b.el.querySelector(sel);
   var isTake = (t, line2) => line2 !== null && t.line === line2 && t.kind === "audio";
@@ -25275,8 +25360,8 @@ ${added}`;
         say(b, `${f.name}: this box does not take that kind of file.`);
         continue;
       }
-      if (f.size > MOST_MB * 1024 * 1024) {
-        say(b, `${f.name} is over ${MOST_MB} MB.`);
+      if (f.size > MOST_MB2 * 1024 * 1024) {
+        say(b, `${f.name} is over ${MOST_MB2} MB.`);
         continue;
       }
       const line2 = voice ? nextLine(b, shelf) : null, replace = voice ? b.redo ?? shelf.of(b).find((t) => isTake(t, line2))?.n : void 0;
@@ -25983,6 +26068,7 @@ ${more}` : more;
       }
       const end = box3.querySelector("#fe-dp-endnotes");
       if (end) end.value = state2.endNotes;
+      pictures.paint();
       box3.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(notesOn.get()));
       tally();
       answer2?.changed();
@@ -26152,6 +26238,10 @@ ${more}` : more;
       editedAt.set(Date.now());
       paint3();
     });
+    const pictures = wireNotePictures(cfg, box3, { path, slug, base: base5 }, (c) => {
+      showNote(c, true);
+      setCurrent(c);
+    }, toast);
     const captures = wireCaptures(cfg, box3, { path, slug, base: base5 }, () => answer2?.changed());
     answer2 = wireAnswer(cfg, box3, slug, base5, {
       state: () => state2,
@@ -26163,7 +26253,10 @@ ${more}` : more;
       },
       editedAt: () => editedAt.get(),
       given: () => captures.given(),
-      settle: () => captures.settle()
+      settle: async () => {
+        await pictures.settle();
+        return captures.settle();
+      }
     }, toast);
     const endNotes = () => {
       const end = box3.querySelector("#fe-dp-endnotes");
@@ -30537,9 +30630,10 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* The form, in the box and inline on the feedback page. */
 .fe-bug-body{display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-bug-body textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
-.fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.fe-bug-pics[hidden]{display:none}
-.fe-bug-body .fe-bug-pics img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
+:is(.fe-bug-pics,.fe-dp-pics){display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+:is(.fe-bug-pics,.fe-dp-pics)[hidden]{display:none}
+.fe-dp-pics{margin-top:var(--sp-3)}
+:is(.fe-bug-body .fe-bug-pics,.fe-dp-pics) img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
 /* The last screenshots: a click picks one, which shows a ring and a tick; the eye at the corner opens it large. */
@@ -32034,7 +32128,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-slot{display:contents}
 .fe-dp-slot dt{font-size:var(--fs-xs);font-weight:650;letter-spacing:.06em;color:var(--dm)}
 .fe-dp-slot dd{min-width:0;margin:0;color:var(--tx)}
-.fe-dp-notefoot{display:flex;justify-content:flex-end;margin-top:var(--sp-2)}
+.fe-dp-notefoot{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
 .fe-dp-addnote{flex:none}
 .fe-dp-addnote svg:last-child{width:12px;height:12px;transition:transform var(--t-fast) var(--ease)}
 .fe-dp-addnote[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}

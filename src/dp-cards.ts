@@ -3,6 +3,7 @@
 // Each card leads with its question; long context folds to a few lines, and
 // the note field opens from a button in the card's head. Markup only;
 // dp-page.ts wires it to the answers.
+import { pictureButton, picturesRow } from './dp-note-pictures';
 import { noneCode, type DpConfig, type DpDecision, type DpSection, type DpOption } from './dp-form';
 import { esc } from './utils';
 import { renderMarkdown, linkText, homeInFull } from './markdown';
@@ -47,8 +48,10 @@ const mediaList = (images: ImageEntry[] | undefined, base: string): Media[] =>
 const noteHtml = (id: string, notes: boolean) => notes ? `
   <div class="fe-dp-note" hidden>
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
+    ${picturesRow}
   </div>
   <div class="fe-dp-notefoot">
+    ${pictureButton(id)}
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : '';
 
@@ -159,6 +162,8 @@ export function bodyHtml(cfg: DpConfig, base: string): string {
   if (notes) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
+    ${picturesRow}
+    <div class="fe-dp-notefoot">${pictureButton(null)}</div>
   </section>`);
   return out.join('');
 }

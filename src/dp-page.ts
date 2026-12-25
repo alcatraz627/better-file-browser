@@ -23,6 +23,7 @@ import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
 import { wireLook } from './dp-look';
 import { captureGroup } from './dp-capture-cards';
+import { wireNotePictures } from './dp-note-pictures';
 import { wireCaptures } from './dp-captures';
 import { saidHtml, speakBtnHtml, wireSpeak } from './dp-speak';
 import { answerBarHtml, answerPanelHtml, sentHtml, wireAnswer } from './dp-answer';
@@ -209,6 +210,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     }
     const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes');
     if (end) end.value = state.endNotes;
+    pictures.paint();
     box.querySelector('#fe-dp-notes')?.setAttribute('aria-pressed', String(notesOn.get()));
     tally();
     answer?.changed();
@@ -356,6 +358,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     editedAt.set(Date.now());
     paint();
   });
+  const pictures = wireNotePictures(cfg, box, { path, slug, base }, c => { showNote(c, true); setCurrent(c); }, toast);
   const captures = wireCaptures(cfg, box, { path, slug, base }, () => answer?.changed());
   answer = wireAnswer(cfg, box, slug, base, {
     state: () => state,
@@ -363,7 +366,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     replace: s => { state = s; saved.set(state); paint(); },
     editedAt: () => editedAt.get(),
     given: () => captures.given(),
-    settle: () => captures.settle(),
+    settle: async () => { await pictures.settle(); return captures.settle(); },
   }, toast);
 
   const endNotes = () => { const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes'); end?.scrollIntoView({ block: 'center' }); end?.focus(); };

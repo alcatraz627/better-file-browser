@@ -66,9 +66,10 @@ export const DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on t
 /* The form, in the box and inline on the feedback page. */
 .fe-bug-body{display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-bug-body textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
-.fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.fe-bug-pics[hidden]{display:none}
-.fe-bug-body .fe-bug-pics img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
+:is(.fe-bug-pics,.fe-dp-pics){display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+:is(.fe-bug-pics,.fe-dp-pics)[hidden]{display:none}
+.fe-dp-pics{margin-top:var(--sp-3)}
+:is(.fe-bug-body .fe-bug-pics,.fe-dp-pics) img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
 /* The last screenshots: a click picks one, which shows a ring and a tick; the eye at the corner opens it large. */

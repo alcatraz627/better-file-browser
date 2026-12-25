@@ -158,7 +158,7 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-dp-slot{display:contents}
 .fe-dp-slot dt{font-size:var(--fs-xs);font-weight:650;letter-spacing:.06em;color:var(--dm)}
 .fe-dp-slot dd{min-width:0;margin:0;color:var(--tx)}
-.fe-dp-notefoot{display:flex;justify-content:flex-end;margin-top:var(--sp-2)}
+.fe-dp-notefoot{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
 .fe-dp-addnote{flex:none}
 .fe-dp-addnote svg:last-child{width:12px;height:12px;transition:transform var(--t-fast) var(--ease)}
 .fe-dp-addnote[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}

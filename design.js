@@ -1783,9 +1783,10 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* The form, in the box and inline on the feedback page. */
 .fe-bug-body{display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-bug-body textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
-.fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.fe-bug-pics[hidden]{display:none}
-.fe-bug-body .fe-bug-pics img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
+:is(.fe-bug-pics,.fe-dp-pics){display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+:is(.fe-bug-pics,.fe-dp-pics)[hidden]{display:none}
+.fe-dp-pics{margin-top:var(--sp-3)}
+:is(.fe-bug-body .fe-bug-pics,.fe-dp-pics) img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
 /* The last screenshots: a click picks one, which shows a ring and a tick; the eye at the corner opens it large. */
@@ -3288,7 +3289,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-slot{display:contents}
 .fe-dp-slot dt{font-size:var(--fs-xs);font-weight:650;letter-spacing:.06em;color:var(--dm)}
 .fe-dp-slot dd{min-width:0;margin:0;color:var(--tx)}
-.fe-dp-notefoot{display:flex;justify-content:flex-end;margin-top:var(--sp-2)}
+.fe-dp-notefoot{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
 .fe-dp-addnote{flex:none}
 .fe-dp-addnote svg:last-child{width:12px;height:12px;transition:transform var(--t-fast) var(--ease)}
 .fe-dp-addnote[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}

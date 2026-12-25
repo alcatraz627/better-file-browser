@@ -230,7 +230,7 @@ check(r['t'] == 'error' and os.path.exists(os.path.join(pile, 'keep.txt')), f'on
 import base64 as b64, stat as st
 os.environ['BFB_TRASH_DIR'] = tempfile.mkdtemp(prefix='bfb-trash-')
 dp = tempfile.mkdtemp(prefix='bfb-dp-')
-with open(os.path.join(dp, 'config.json'), 'w') as fh: json.dump({'title': 'P', 'captures': [{'id': 'lines'}, {'id': 'talk'}]}, fh)
+with open(os.path.join(dp, 'config.json'), 'w') as fh: json.dump({'title': 'P', 'captures': [{'id': 'lines'}, {'id': 'talk'}], 'decisions': [{'id': 'D1'}, {'id': '../up'}]}, fh)
 voice = lambda s: b64.b64encode(s).decode()
 r = call({'op': 'captures', 'root': dp})
 check(r['takes'] == [] and not os.path.exists(os.path.join(dp, 'captures')), f'a page with nothing recorded lists nothing and gets no folder: {r}')
@@ -251,6 +251,9 @@ check(mode('') == 0o700 and mode('lines/2.webm') == 0o600 and open(os.path.join(
 for bad in ({'id': 'other'}, {'id': '../x'}, {'id': 'talk', 'base64': '!!'}, {'id': 'talk', 'base64': ''}, {'id': 'talk', 'kind': 'exe'}):
     r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'kind': 'file', 'base64': voice(b'x'), 'mime': 'x/y', **bad})
     check(r['t'] == 'error', f'refused: {bad}')
+pic = lambda i, kind='image': call({'op': 'captureSave', 'do': 'add', 'root': dp, 'id': i, 'kind': kind, 'base64': voice(b'png'), 'mime': 'image/png'})
+check([pic(i)['takes'][-1]['file'] for i in ('note-D1', 'notes-end')] == ['captures/note-D1/1.png', 'captures/notes-end/1.png'], "a card's note and the last note hold a picture")
+check([pic(*a).get('code') for a in (('note-D2',), ('note-../up',), ('note-D1', 'file'))] == ['notes_bad_args'] * 3, 'but not for a card the page lacks, a way out, or another kind of file')
 check(not os.path.exists(os.path.join(dp, 'captures', 'other')), 'a box the page does not declare gets no folder')
 r = call({'op': 'captureSave', 'do': 'text', 'root': dp, 'id': 'talk', 'text': 'Mine', 'was': 'Names'})
 check(r.get('code') == 'notes_conflict' and call({'op': 'captures', 'root': dp})['texts']['talk'] == 'Names: Ærø', f'words another tab changed meanwhile are not written over: {r}')

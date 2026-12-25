@@ -163,6 +163,24 @@ try {
   const asked = JSON.parse(readFileSync(h.dpCalls, 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(c => c.verb === 'compose' && c.slug === 'plain').at(-1).payload);
   check(!same.frame && same.text === 'plain:\nD1a\nall items: agree as drafted' && same.count === '1 decision' && !('captures' in asked), `a page without boxes loads no recorder and answers as before: ${JSON.stringify(same)}`);
 
+  // A note takes a picture: from the button, and pasted. It is kept with the page, and the answer names it.
+  const png = join(h.fixture, 'shot.png');
+  writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
+  const [chooser] = await Promise.all([page.waitForFileChooser(), page.click('.fe-dp-card[data-id="D1"] [data-note-pic]')]);
+  await chooser.accept([png]);
+  const noted = await until(() => /captures\/note-D1\/1\.png/.test(document.querySelector('[data-note="D1"]').value) && document.querySelector('[data-note="D1"]').checkVisibility());
+  const seen = await until(() => document.querySelector('.fe-dp-card[data-id="D1"] .fe-dp-pics img')?.naturalWidth === 1);
+  await page.evaluate(b64 => {
+    const ta = document.getElementById('fe-dp-endnotes'), dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'p.png', { type: 'image/png' }));
+    ta.focus(); ta.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, readFileSync(png).toString('base64'));
+  const last = await until(() => document.getElementById('fe-dp-endnotes').value.includes('captures/notes-end/1.png'));
+  check(noted && seen && last && existsSync(join(plain, 'captures/note-D1/1.png')) && existsSync(join(plain, 'captures/notes-end/1.png')), `a note takes a picture from its button and by pasting: ${JSON.stringify({ noted, seen, last })}`);
+  check(await until(() => document.getElementById('fe-dp-answer-text').textContent.includes('captures/note-D1/1.png')), 'and the answer names it');
+  await page.evaluate(() => document.querySelector('.fe-dp-card[data-id="D1"]').scrollIntoView({ block: 'center' }));
+  await shot(page, 'dp-note-picture');
+
   // Another file on the disk that frames the recorder gets nothing from it.
   writeFileSync(join(h.fixture, 'spy.html'), '<!doctype html><title>spy</title><body>');
   const id = new URL(h.sw.url()).host;
