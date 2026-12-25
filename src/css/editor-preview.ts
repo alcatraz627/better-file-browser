@@ -113,7 +113,9 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
 /* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
 #fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
-#fe-fe-bar > .btn[data-icon] > span{display:none}
+#fe-fe-bar .fe-ed-tools > .btn[data-icon] > span{display:none}
+/* The buttons between the bar's two ends: in line with them here, a row of their own on a phone. */
+.fe-ed-tools{display:contents}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -198,7 +200,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-meta{flex:4 1 0}
   #fe-qlook #fe-ql-pic{order:2;flex:1 0 100%}
 }
-#fe-qlook.side #fe-ed-bar > button > span{display:none}
+#fe-qlook.side #fe-ed-bar .fe-ed-tools > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
 #fe-ql-name:hover{color:var(--ac);text-decoration:underline}
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}

@@ -172,6 +172,12 @@ try {
   check(await note() === 'Scroll: Easier to compare\nKeep both ways', `a tapped note can be changed: ${JSON.stringify(await note())}`);
   await tap('[data-scope="page"]');
   await tab.keyboard.type('Good page');
+  // On its side a phone shows one row above its keyboard, and the box is that row.
+  await tab.setViewport({ width: 820, height: 390, isMobile: true, hasTouch: true }); await sleep(300);
+  await tab.setViewport({ width: 820, height: 82 + HIDDEN, isMobile: true, hasTouch: true }); await sleep(400);
+  const slim = await tab.evaluate(() => { const r = document.querySelector('.fe-desk-write textarea').getBoundingClientRect(), d = document.querySelector('.fe-desk-notes header [data-desk="note"]').getBoundingClientRect(); return { top: Math.round(r.top), foot: Math.round(r.bottom), wide: Math.round(r.width), done: Math.round(d.bottom) }; });
+  check(slim.top >= 0 && slim.foot <= 82 && slim.done <= 82 && slim.wide >= 240, `on its side with the keyboard up, the whole box and Done show: ${JSON.stringify(slim)}`);
+  await phone(507); await sleep(400);
   await tap('.fe-desk-notes header [data-desk="note"]');
   await phone(TALL); await sleep(400);
   check(await tab.$eval('#fe-dp-endnotes', t => t.value) === 'Good page', 'a note on the whole page is kept, typed but never added');

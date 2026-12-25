@@ -58,6 +58,10 @@ http.createServer((req, res) => {
         writeFileSync(join(dir, '.notify.json'), JSON.stringify({ state: 'requested', at: new Date().toISOString() }));
         return say(200, { ok: true, slug: api[2], routed: null });
       }
+      if (api[1] === 'captures') {
+        const r = spawnSync('python3', [join(ROOT, 'native/dp_captures.py')], { input: JSON.stringify({ ...JSON.parse(body), root: dir }), encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, BFB_TRASH_DIR: join(tmp, 'bin') } });
+        return say(r.status ? 400 : 200, r.stdout);
+      }
       if (api[1] === 'seen') return say(200, { ok: true });
     }
     say(404, { error: 'not served' });

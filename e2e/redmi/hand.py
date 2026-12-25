@@ -43,9 +43,10 @@ def front():
 
 
 def middle(sel):
-    """The middle of the first thing that shows and matches, in the page's own pixels, with how many screen pixels each is."""
+    """The middle of the first thing that shows and matches, in the page's own pixels, with how many screen pixels each is
+    and how far the camera pushes the page in when the phone is on its side."""
     got = json.loads(js(f'(()=>{{const e=[...document.querySelectorAll({json.dumps(sel)})].find(x=>x.checkVisibility());if(!e)return null;'
-                        'const at=()=>e.getBoundingClientRect(),hit=r=>e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));let r=at();if(!hit(r)){e.scrollIntoView({block:"center",inline:"center"});r=at()}return[r.x+r.width/2,r.y+r.height/2,devicePixelRatio,screen.height>screen.width?34:0]})()'))
+                        'const at=()=>e.getBoundingClientRect(),hit=r=>e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));let r=at();if(!hit(r)){e.scrollIntoView({block:"center",inline:"center"});r=at()}return[r.x+r.width/2,r.y+r.height/2,devicePixelRatio,screen.height>screen.width?0:34]})()'))
     if not got:
         sys.exit(f'nothing showing matches {sel}')
     return got
@@ -73,8 +74,8 @@ for step in sys.argv[1:]:
     if verb == 'tap':
         adb('shell', 'input', 'tap', *arg.split(','))
     elif verb == 'on':
-        x, y, dpr, bar = middle(arg)
-        adb('shell', 'input', 'tap', str(round(x * dpr)), str(round((y + bar) * dpr)))
+        x, y, dpr, cutout = middle(arg)
+        adb('shell', 'input', 'tap', str(round((x + cutout) * dpr)), str(round((y + 34) * dpr)))
     elif verb == 'twice':
         x, y = arg.split(',')
         adb('shell', f'input tap {x} {y} & sleep 0.12; input tap {x} {y}; wait')

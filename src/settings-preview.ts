@@ -9,6 +9,7 @@
 // shows, and takes the look (mode, palette, sky) from sitting inside #fe.
 import { applySort, buildGroups } from './sort-filter';
 import { flagPref } from './storage';
+import { PHONE } from './screen-fit';
 import { DIE, UI_ICON } from './control-icons';
 import { icoPath, PI, IMG_EXTS } from './icons';
 import { esc, getExt } from './utils';
@@ -27,7 +28,8 @@ const SLOTS: Record<Focus, Kind[]> = {
   reading: ['doc', 'code', 'dp', 'doc'],
 };
 const COUNT: Record<Kind, number> = { folder: FOLDERS.length, peek: FOLDERS.length, doc: DOCS.length, code: CODES.length, dp: DPS.length };
-export const shownPref = flagPref('bfb-set-preview-v1', true);
+/** Open to begin with, except on a phone, where it would take half the settings' room. */
+export const shownPref = flagPref('bfb-set-preview-v1', !globalThis.matchMedia?.(PHONE).matches);
 
 /** What the Settings controls say, read as the page shows them. */
 interface Read {

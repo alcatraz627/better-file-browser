@@ -45,8 +45,8 @@ try {
   check(['bold', 'italic', 'code', 'strike', 'heading', 'link', 'quote', 'olist', 'list', 'task', 'table', 'image'].every(a => mdActs.includes(a)), 'a Markdown file gets every format button');
   check(['versions', 'rename', 'delete'].every(a => mdActs.includes(a)), 'a Markdown file gets Versions, Rename and Delete');
   await page.mouse.move(700, 600); await wait(200);   // a hovered button lends its title to the tooltip
-  check(await page.$$eval('#fe-fe-bar > .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.innerText.trim())), 'every bar button is an icon with a tooltip');
-  check(await page.$$eval('#fe-fe-bar input[type="file"]', i => i.every(x => !x.checkVisibility())) && await page.$$eval('#fe-fe-bar > .btn', bs => bs.filter(b => b.id.startsWith('fe-fp-')).length) === 5, 'the file bar lends its five buttons, and no file input shows');
+  check(await page.$$eval('#fe-fe-bar .fe-ed-tools > .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.innerText.trim())), 'every bar button is an icon with a tooltip');
+  check(await page.$$eval('#fe-fe-bar input[type="file"]', i => i.every(x => !x.checkVisibility())) && await page.$$eval('#fe-fe-bar .fe-ed-tools > .btn', bs => bs.filter(b => b.id.startsWith('fe-fp-')).length) === 5, 'the file bar lends its five buttons, and no file input shows');
   // Done stands where Edit stood, and each group keeps the side it has while reading.
   const slots = await page.$$eval('#fe-fe-bar :is(.btn, .fe-seg)', bs => bs.filter(b => b.checkVisibility() && !b.closest('.fe-seg .btn')).map(b => b.id || b.dataset.act));
   const want = ['fe-fp-icon', 'done', 'fe-fe-modes', 'fe-fp-column', 'fe-fp-wrap', 'bold', 'image', 'fe-fp-keep', 'fe-fp-copy', 'fe-fp-export', 'versions', 'rename', 'delete', 'fe-fp-cm'];

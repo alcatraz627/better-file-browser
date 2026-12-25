@@ -76,6 +76,13 @@ export function initGallery(app: App, listing: Listing): void {
     if (en) go(en.href);
   });
 
+  // The stage always has a file to show: the first one, until the reader picks. A folder opened in this view lists its files a moment later.
+  const pickOne = () => {
+    if (ls.selIdx >= 0 && !ls.visible[ls.selIdx]?.isParent) return;
+    const first = ls.visible.findIndex((en, i) => !en.isDir && sel.selectable(i));
+    const any = ls.visible.findIndex((_, i) => sel.selectable(i));
+    if (first >= 0 || any >= 0) sel.setSel(first >= 0 ? first : any);
+  };
   // Entering the view puts the preview in the stage and picks a file when none is; leaving gives it back.
   let was = false;
   const sync = () => {
@@ -85,11 +92,7 @@ export function initGallery(app: App, listing: Listing): void {
     stage.hidden = grip.hidden = !now;
     if (now) {
       setPreviewHost(stage);
-      if (ls.selIdx < 0 || ls.visible[ls.selIdx]?.isParent) {
-        const first = ls.visible.findIndex((en, i) => !en.isDir && sel.selectable(i));
-        const any = ls.visible.findIndex((_, i) => sel.selectable(i));
-        if (first >= 0 || any >= 0) sel.setSel(first >= 0 ? first : any);
-      }
+      pickOne();
       show();
       paintThumbs();
     } else {
@@ -130,7 +133,7 @@ export function initGallery(app: App, listing: Listing): void {
   });
 
   // The tiles are drawn again on every sort, filter or refresh.
-  new MutationObserver(() => { if (on()) { paintThumbs(); show(); } }).observe(document.getElementById('fe-tiles')!, { childList: true });
+  new MutationObserver(() => { if (on()) { pickOne(); paintThumbs(); show(); } }).observe(document.getElementById('fe-tiles')!, { childList: true });
 }
 
 /** Put a first frame or the first lines of the file where the tile shows its icon. */

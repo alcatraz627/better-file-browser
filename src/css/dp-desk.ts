@@ -124,6 +124,14 @@ export const DP_DESK_CSS = `
 #fe-dp[data-aside] .fe-desk-say{height:1.4em}
 #fe-dp[data-aside][data-desk="card"][data-full] .fe-desk-stage:not([hidden]){grid-column:1 / 3}
 #fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot),#fe-dp[data-aside][data-full] .fe-desk-cap{display:none}
+/* On its side with the keyboard up there is room for one row: the box, then what it is about. The pictures come back after. */
+[data-typing] #fe-dp[data-aside][data-noting]{display:flex}
+[data-typing] #fe-dp[data-aside][data-noting] .fe-desk-stage,[data-typing] #fe-dp[data-aside] .fe-desk-notes:not(:has(li textarea))>.fe-desk-points,[data-typing] #fe-dp[data-aside] .fe-desk-points:has(textarea)>li:not(:has(textarea)){display:none}
+[data-typing] #fe-dp[data-aside][data-noting] .fe-desk-foot{flex:1;justify-content:center;padding:0 var(--sp-5);border:0}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes{flex-direction:row-reverse;align-items:center}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes>header{flex:0 1 45%;min-width:0}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes>:is(.fe-desk-write,.fe-desk-points){flex:1;height:auto}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes textarea{max-height:var(--tap)}
 #fe:has(#fe-dp[data-desk="card"]:not([hidden]))>#fe-bar{display:none}
 /* Over http the title and its "…" say all the top bar did. Its buttons stay in place for the "…" to press. */
 #fe.fe-dp-web:has(#fe-dp[data-desk="home"])>#fe-bar{position:absolute;inset:0 0 auto;visibility:hidden}

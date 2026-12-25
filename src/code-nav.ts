@@ -28,6 +28,8 @@ export interface CodeNavParts {
   text(): string;
   /** Open another file at a line. */
   open(path: string, line: number): void;
+  /** Whether a click at this point is for something else, such as a comment on the words. */
+  taken?(x: number, y: number): boolean;
 }
 export interface CodeNav {
   /** Read the file again and fill the symbol list; returns how many it has. */
@@ -141,7 +143,7 @@ export function mountCodeNav(p: CodeNavParts): CodeNav | null {
     const num = (e.target as Element).closest<HTMLElement>('.fe-cl-n');
     if (num) { goLine(Number(num.textContent), undefined, true); return; }
     // A drag or a double click selects text; only a plain click asks about a name.
-    if (e.button || e.detail > 1 || e.metaKey || e.altKey || e.shiftKey || getSelection()?.toString()) return;
+    if (e.button || e.detail > 1 || e.metaKey || e.altKey || e.shiftKey || getSelection()?.toString() || p.taken?.(e.clientX, e.clientY)) return;
     const w = wordAt(e.clientX, e.clientY), m = w && meaning(w);
     if (w && m) showCard(w, m);
   });

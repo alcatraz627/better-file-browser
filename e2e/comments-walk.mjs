@@ -165,6 +165,39 @@ This sentence will be removed before the page opens.
   // Contents is still one tab away and works.
   const toc = await page.evaluate(() => { document.getElementById('fe-fp-toc').click(); return { links: document.querySelectorAll('#fe-toc a').length, cmHidden: document.getElementById('fe-cm').hidden }; });
   check(toc.links === 3 && toc.cmHidden, `Contents is the other tab and still lists the headings: ${JSON.stringify(toc)}`);
+
+  // A code file takes comments on its lines. A click on commented words opens the comment, and on any other name what it means.
+  const src = join(h.fixture, 'tide.py');
+  writeFileSync(src, 'def level(hour):\n    rise = hour * 2\n    return rise\n\n\ndef other(hour):\n    return level(hour)\n');
+  await page.goto('file://' + src, { waitUntil: 'load' });
+  await page.waitForSelector('.fe-cl');
+  await sleep(400);
+  const opensOn = await page.evaluate(() => ({ button: !document.getElementById('fe-fp-cm').hidden, card: !document.getElementById('fe-toc-rail').hidden }));
+  check(opensOn.button && !opensOn.card, `a code file has the Comments button and opens with nothing over it: ${JSON.stringify(opensOn)}`);
+  const wordAt = async (line, word) => page.evaluate((line, word) => {
+    const row = document.querySelectorAll('.fe-cl-t')[line - 1], walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT), r = document.createRange();
+    while (walk.nextNode()) { const i = walk.currentNode.data.indexOf(word); if (i >= 0) { r.setStart(walk.currentNode, i); r.setEnd(walk.currentNode, i + word.length); break; } }
+    const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  }, line, word);
+  const rise = await wordAt(2, 'rise');
+  await page.mouse.click(rise.x, rise.y, { count: 2 });
+  await page.keyboard.press('c');
+  await page.waitForSelector('#fe-cm textarea[data-for="new"]', { timeout: 6000 });
+  await page.type('#fe-cm textarea[data-for="new"]', 'Name it tide');
+  await page.click('#fe-cm .fe-cm-new [data-a="post"]');
+  await page.waitForFunction(() => !document.querySelector('#fe-cm .fe-cm-new'), { timeout: 8000 }).catch(() => null);
+  const onCode = cli('comments', 'list', src)[0];
+  check(onCode?.anchor.exact === 'rise' && onCode.place.line === 2, `a comment goes on the words picked in code: ${JSON.stringify({ exact: onCode?.anchor.exact, line: onCode?.place.line })}`);
+  await page.screenshot({ path: join(SHOTS, `comments-code${THEME === 'light' ? '-light' : ''}.png`) });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => (CSS.highlights.get('bfb-cm')?.size ?? 0) === 1, { timeout: 8000 }).catch(() => null);
+  const again = await wordAt(2, 'rise');
+  await page.mouse.click(again.x, again.y); await sleep(400);
+  const read = await page.evaluate(() => ({ thread: !!document.querySelector('#fe-cm .fe-cm-th.on')?.checkVisibility(), meaning: !!document.querySelector('.fe-sym-card') }));
+  const name = await wordAt(7, 'level');
+  await page.mouse.click(name.x, name.y); await sleep(400);
+  const other = await page.$('.fe-sym-card');
+  check(read.thread && !read.meaning && !!other, `commented words open their comment, other names still say what they are: ${JSON.stringify({ ...read, other: !!other })}`);
 } finally {
   console.log(results.join('\n'));
   await h.close();

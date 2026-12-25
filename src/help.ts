@@ -81,7 +81,7 @@ export const helpTabs = (): DialogTab[] => [
     cards('Make things',
       card(UI_ICON.notes, T.orange, 'Notes', 'Markdown, saved as you type.', keyFor('new-note')) +
       card(UI_ICON.edit, T.green, 'Edit', 'Any text file you allow.', keyFor('fp-edit')) +
-      card(UI_ICON.comment, T.yellow, 'Comment', 'On a selection in a doc.', keyFor('fp-comment')) +
+      card(UI_ICON.comment, T.yellow, 'Comment', 'On a selection in a doc or code.', keyFor('fp-comment')) +
       card(UI_ICON.ai, T.purple, 'Ask', 'A model reads the file.', keyFor('lens-ask'))) +
     cards('Journeys, by keyboard',
       journey(UI_ICON.eye, T.teal, 'Preview and sidebar', [['Preview a file', 'look'], ['Dock or float it', 'pv-dock'], ['Close it', 'pv-close'], ['Sidebar on or off', 'sidebar']]) +

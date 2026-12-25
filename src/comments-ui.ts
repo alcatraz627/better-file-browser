@@ -73,6 +73,8 @@ export interface CommentsPanel {
   marks(): { id: string; offset: number; length: number }[];
   /** Comment, reply, show the panel or move between threads; false when there was nothing to act on. */
   act(a: CommentAction): boolean;
+  /** The thread whose words are at this point of the window, or ''. */
+  at(x: number, y: number): string;
   /** Whether a thread is being looked at or a comment written, which Esc lets go of. */
   held(): boolean;
   /** Stop asking the page for a spot; false when it was not asking. */
@@ -398,6 +400,7 @@ export function mountComments(o: CommentsHost): CommentsPanel {
     fromSelection: () => { if (ui.link) { ui.link.take(); return true; } const s = words.selected(); if (s) void startDraft(s.span); return !!s; },
     show: (id?: string) => { if (id) focusThread(id); else paint(); },
     marks: () => placed().filter(t => t.place.offset !== null).map(t => ({ id: t.id, offset: t.place.offset!, length: t.place.length })),
+    at: marks.at,
     held: () => !!ui.active || !!ui.draft || !!ui.picking,
     stopPicking: () => { const was = stopPick(); if (was) paint(); return was; },
   };

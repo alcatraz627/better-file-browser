@@ -476,12 +476,13 @@
     }, { passive: false });
 
     // Press on the canvas pans; press on a box and move drags the box; a press
-    // that does not move is a click.
+    // that does not move is a click. Inside a document a finger only pans sideways,
+    // since up and down is the document's scroll.
     let drag = null;
     stage.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.target.closest('.dl-float')) return;
       const node = e.target.closest('g.node')?.dataset.node;
-      drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, node, d0: node ? { ...delta(node) } : null };
+      drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, node, pan: !node || (compact && e.pointerType === 'touch'), d0: node ? { ...delta(node) } : null };
     });
     const SNAP = 7;
     function guide(lines) {
@@ -493,8 +494,8 @@
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-      if (!drag.moved) { drag.moved = true; stage.classList.add(drag.node ? 'dl-dragging' : 'dl-panning'); }
-      if (!drag.node) { cam.x = drag.cx + dx; cam.y = drag.cy + dy; apply(false); return; }
+      if (!drag.moved) { drag.moved = true; stage.classList.add(drag.pan ? 'dl-panning' : 'dl-dragging'); }
+      if (drag.pan) { cam.x = drag.cx + dx; cam.y = drag.cy + dy; apply(false); return; }
       // Move the box, snapping its centre to other boxes' centre lines.
       const id = drag.node, b0 = els.boxes0.get(id);
       let nx = drag.d0.dx + dx / cam.k, ny = drag.d0.dy + dy / cam.k;
@@ -518,10 +519,12 @@
       if (!drag) return;
       const d = drag; drag = null;
       stage.classList.remove('dl-panning', 'dl-dragging');
-      if (d.moved && d.node) { guide([]); store.set(posKey(), offsets); placeAll(); modes[view.mode].refresh(); return; }
+      if (d.moved && !d.pan) { guide([]); store.set(posKey(), offsets); placeAll(); modes[view.mode].refresh(); return; }
       if (d.moved) return;
       if (d.node) modes[view.mode].click(d.node, e); else modes[view.mode].background();
     });
+    // The browser took the finger to scroll the document.
+    window.addEventListener('pointercancel', () => { drag = null; stage.classList.remove('dl-panning', 'dl-dragging'); });
     stage.addEventListener('dblclick', e => { if (!e.target.closest('g.node, .dl-float')) fitDefault(true); });
     stage.addEventListener('pointerover', e => {
       if (drag) return;
@@ -984,9 +987,11 @@
         return apply(anim);
       }
       const w = stage.clientWidth, k = Math.max(READ_FLOOR, Math.min(1, (w - 32) / els.W));
-      const h = Math.min(Math.round(els.H * k + 32), Math.round(innerHeight * 0.7));
+      // On a touch screen the drawing cannot be moved down from under the zoom buttons, so it starts below them.
+      const top = matchMedia('(pointer: coarse)').matches ? 52 : 16;
+      const h = Math.min(Math.round(els.H * k + top + 16), Math.round(innerHeight * 0.7));
       root.style.setProperty('--dl-height', `${h + $('.dl-top').offsetHeight + 2}px`);
-      cam.k = k; cam.x = Math.max(16, (w - els.W * k) / 2); cam.y = 16;
+      cam.k = k; cam.x = Math.max(16, (w - els.W * k) / 2); cam.y = top;
       apply(anim);
     }
     function fail(e) {

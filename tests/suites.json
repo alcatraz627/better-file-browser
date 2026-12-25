@@ -381,6 +381,20 @@
  ],
  "breaks": [
   {
+   "name": "a code file takes comments",
+   "file": "src/file-page.ts",
+   "find": "if (isMd || page.querySelector('.fe-cl')) state.comments",
+   "replace": "if (isMd) state.comments",
+   "suite": "page: comments"
+  },
+  {
+   "name": "nothing comes over the Comment button while the phone's keyboard is up",
+   "file": "src/css/phone.ts",
+   "find": "#fe[data-typing] #bfb-fan{display:none}",
+   "replace": "#fe[data-typing]:has(#fe-main :is(textarea,input):focus) #bfb-fan{display:none}",
+   "suite": "page: phone"
+  },
+  {
    "name": "Chrome never loads a build older than its source",
    "file": "src/toast.ts",
    "find": "ms = 2400",

@@ -16672,7 +16672,7 @@ ${body}
       stage2.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 || e.target.closest(".dl-float")) return;
         const node = e.target.closest("g.node")?.dataset.node;
-        drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, node, d0: node ? { ...delta(node) } : null };
+        drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, node, pan: !node || compact && e.pointerType === "touch", d0: node ? { ...delta(node) } : null };
       });
       const SNAP = 7;
       function guide(lines2) {
@@ -16687,9 +16687,9 @@ ${body}
         if (!drag.moved && Math.hypot(dx, dy) < 4) return;
         if (!drag.moved) {
           drag.moved = true;
-          stage2.classList.add(drag.node ? "dl-dragging" : "dl-panning");
+          stage2.classList.add(drag.pan ? "dl-panning" : "dl-dragging");
         }
-        if (!drag.node) {
+        if (drag.pan) {
           cam.x = drag.cx + dx;
           cam.y = drag.cy + dy;
           apply2(false);
@@ -16730,7 +16730,7 @@ ${body}
         const d = drag;
         drag = null;
         stage2.classList.remove("dl-panning", "dl-dragging");
-        if (d.moved && d.node) {
+        if (d.moved && !d.pan) {
           guide([]);
           store6.set(posKey(), offsets);
           placeAll();
@@ -16740,6 +16740,10 @@ ${body}
         if (d.moved) return;
         if (d.node) modes[view.mode].click(d.node, e);
         else modes[view.mode].background();
+      });
+      window.addEventListener("pointercancel", () => {
+        drag = null;
+        stage2.classList.remove("dl-panning", "dl-dragging");
       });
       stage2.addEventListener("dblclick", (e) => {
         if (!e.target.closest("g.node, .dl-float")) fitDefault(true);
@@ -17475,11 +17479,12 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
           return apply2(anim);
         }
         const w = stage2.clientWidth, k = Math.max(READ_FLOOR, Math.min(1, (w - 32) / els2.W));
-        const h = Math.min(Math.round(els2.H * k + 32), Math.round(innerHeight * 0.7));
+        const top2 = matchMedia("(pointer: coarse)").matches ? 52 : 16;
+        const h = Math.min(Math.round(els2.H * k + top2 + 16), Math.round(innerHeight * 0.7));
         root2.style.setProperty("--dl-height", `${h + $(".dl-top").offsetHeight + 2}px`);
         cam.k = k;
         cam.x = Math.max(16, (w - els2.W * k) / 2);
-        cam.y = 16;
+        cam.y = top2;
         apply2(anim);
       }
       function fail(e) {
@@ -17585,6 +17590,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
 
 /* Stage: the diagram moves inside it; controls float over its corners. */
 .dl-stage { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; background: var(--bg); background-image: radial-gradient(color-mix(in oklab, var(--text-3) 20%, transparent) 1px, transparent 1px); background-size: 22px 22px; cursor: grab; touch-action: none; outline: none; }
+.dl-compact .dl-stage { touch-action: pan-y; }
 .dl-stage.dl-panning { cursor: grabbing; }
 .dl-stage.dl-dragging, .dl-stage.dl-dragging g.node { cursor: move !important; }
 .dl-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
@@ -20790,6 +20796,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         else paint3();
       },
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
+      at: marks.at,
       held: () => !!ui.active || !!ui.draft || !!ui.picking,
       stopPicking: () => {
         const was = stopPick();
@@ -22145,9 +22152,9 @@ and ${diags.length - 12} more` : "");
     <div id="fe-fe-diff" hidden></div>
     <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
       ${barLead("fe-fe", fmt ? MODES : null)}
-      ${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ""}
+      <span class="fe-ed-tools">${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ""}
       <span class="bar-sep" aria-hidden="true"></span>
-      ${fileButtons({ steps: false, manage: !!host3.rename })}
+      ${fileButtons({ steps: false, manage: !!host3.rename })}</span>
       ${barEnd("fe-fe")}
     </div>
     <div id="fe-ed-hist" hidden></div>
@@ -23193,10 +23200,10 @@ and ${diags.length - 12} more` : "");
     <div id="fe-ed-meta"></div>
     <div id="fe-ed-bar" class="bar">
       ${barLead("fe-ed", null)}
-      <span class="bar-sep" aria-hidden="true"></span>
+      <span class="fe-ed-tools"><span class="bar-sep" aria-hidden="true"></span>
       ${formatButtons({ linkKey: true })}
       <span class="bar-sep" aria-hidden="true"></span>
-      ${fileButtons({ steps: !!actions, manage: !!actions })}
+      ${fileButtons({ steps: !!actions, manage: !!actions })}</span>
       ${barEnd("fe-ed")}
     </div>
     <div id="fe-ed-hist" hidden></div>
@@ -31315,7 +31322,9 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
 /* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
 #fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
-#fe-fe-bar > .btn[data-icon] > span{display:none}
+#fe-fe-bar .fe-ed-tools > .btn[data-icon] > span{display:none}
+/* The buttons between the bar's two ends: in line with them here, a row of their own on a phone. */
+.fe-ed-tools{display:contents}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -31400,7 +31409,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-meta{flex:4 1 0}
   #fe-qlook #fe-ql-pic{order:2;flex:1 0 100%}
 }
-#fe-qlook.side #fe-ed-bar > button > span{display:none}
+#fe-qlook.side #fe-ed-bar .fe-ed-tools > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
 #fe-ql-name:hover{color:var(--ac);text-decoration:underline}
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -33065,6 +33074,14 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 #fe-dp[data-aside] .fe-desk-say{height:1.4em}
 #fe-dp[data-aside][data-desk="card"][data-full] .fe-desk-stage:not([hidden]){grid-column:1 / 3}
 #fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot),#fe-dp[data-aside][data-full] .fe-desk-cap{display:none}
+/* On its side with the keyboard up there is room for one row: the box, then what it is about. The pictures come back after. */
+[data-typing] #fe-dp[data-aside][data-noting]{display:flex}
+[data-typing] #fe-dp[data-aside][data-noting] .fe-desk-stage,[data-typing] #fe-dp[data-aside] .fe-desk-notes:not(:has(li textarea))>.fe-desk-points,[data-typing] #fe-dp[data-aside] .fe-desk-points:has(textarea)>li:not(:has(textarea)){display:none}
+[data-typing] #fe-dp[data-aside][data-noting] .fe-desk-foot{flex:1;justify-content:center;padding:0 var(--sp-5);border:0}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes{flex-direction:row-reverse;align-items:center}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes>header{flex:0 1 45%;min-width:0}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes>:is(.fe-desk-write,.fe-desk-points){flex:1;height:auto}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes textarea{max-height:var(--tap)}
 #fe:has(#fe-dp[data-desk="card"]:not([hidden]))>#fe-bar{display:none}
 /* Over http the title and its "\u2026" say all the top bar did. Its buttons stay in place for the "\u2026" to press. */
 #fe.fe-dp-web:has(#fe-dp[data-desk="home"])>#fe-bar{position:absolute;inset:0 0 auto;visibility:hidden}
@@ -35821,7 +35838,7 @@ th.sorted{color:var(--tx)}
         goLine(Number(num3.textContent), void 0, true);
         return;
       }
-      if (e.button || e.detail > 1 || e.metaKey || e.altKey || e.shiftKey || getSelection()?.toString()) return;
+      if (e.button || e.detail > 1 || e.metaKey || e.altKey || e.shiftKey || getSelection()?.toString() || p.taken?.(e.clientX, e.clientY)) return;
       const w = wordAt(e.clientX, e.clientY), m = w && meaning(w);
       if (w && m) showCard(w, m);
     });
@@ -37291,7 +37308,7 @@ ${d.message}` : d.message;
     const cmN = document.getElementById("fe-cm-n");
     const cmBtn = document.getElementById("fe-fp-cm");
     const cmBtnN = document.getElementById("fe-fp-cm-n");
-    let railTab = railTabPref.get();
+    let railTab = code2 ? "toc" : railTabPref.get();
     let asked = peek;
     const setAsked = (v) => {
       asked = v;
@@ -37299,7 +37316,7 @@ ${d.message}` : d.message;
     };
     const showPane = (t) => {
       railTab = t;
-      railTabPref.set(t);
+      if (!code2) railTabPref.set(t);
       setAsked(true);
       tight = measureTight();
       if (tight) peek = true;
@@ -37327,7 +37344,7 @@ ${d.message}` : d.message;
     const measureTight = () => {
       if (!fp || fp.clientWidth < TOC_ROOMY) return true;
       const md2 = page.querySelector(".fe-md");
-      if (!md2) return !!code2;
+      if (!md2) return true;
       const textRight = md2.getBoundingClientRect().right - parseFloat(getComputedStyle(md2).paddingRight);
       if (railBox.placed(railTab)) return false;
       return fp.getBoundingClientRect().right - textRight < RAIL_ROOM[railTab];
@@ -37354,16 +37371,16 @@ ${d.message}` : d.message;
     const paintRail = () => {
       const cmOpen = state2.comments?.open() ?? 0;
       const hasToc = state2.headings >= 2 && !state2.editor;
-      const tab = code2 ? "toc" : railTab === "toc" && !hasToc ? "cm" : railTab;
+      const tab = railTab === "toc" && !hasToc ? "cm" : railTab;
       const open2 = tight ? peek : tocOpen;
-      rail.hidden = !(isMd || code2) || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
+      rail.hidden = !(state2.comments || isMd || code2) || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
       rail.dataset.tab = tab;
       toc.hidden = tab !== "toc";
       cmBox.hidden = tab !== "cm";
       rail.querySelector(".fe-rail-ico").innerHTML = tab === "cm" ? UI_ICON.comment : UI_ICON.contents;
       rail.querySelector(".fe-rail-name").textContent = tab === "cm" ? "Comments" : code2 ? "Symbols" : "On this page";
       cmN.textContent = tab === "cm" && cmOpen ? String(cmOpen) : "";
-      cmBtn.hidden = !isMd;
+      cmBtn.hidden = !state2.comments;
       tocBtn.hidden = !hasToc;
       tocBtn.disabled = state2.raw && isMd;
       for (const [b, t] of [[tocBtn, "toc"], [cmBtn, "cm"]]) {
@@ -37467,7 +37484,7 @@ ${d.message}` : d.message;
         barOrder = [...fileBar.children];
         const lead = bar2.querySelector(".fe-ed-lead");
         lead.prepend(...mark);
-        lead.after(...reads);
+        bar2.querySelector(".fe-ed-tools").prepend(...reads);
         bar2.querySelector('[data-act="versions"]').before(...acts);
         end.append(panes);
       } else if (barOrder.length) {
@@ -37777,7 +37794,7 @@ ${d.message}` : d.message;
         return table3;
       });
     }
-    const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => state2.text, open: (path, line2) => opts2.openAt?.(path, line2) });
+    const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => state2.text, open: (path, line2) => opts2.openAt?.(path, line2), taken: (x2, y) => !!state2.comments?.at(x2, y) });
     let column = savedColumnMode(opts2.column);
     const fe = document.getElementById("fe");
     const paintMeta = (shown3 = state2.text) => {
@@ -37944,7 +37961,7 @@ ${d.message}` : d.message;
       }
     });
     const { toast, status } = editing2;
-    if (isMd) state2.comments = mountComments({
+    if (isMd || page.querySelector(".fe-cl")) state2.comments = mountComments({
       page,
       box: document.getElementById("fe-cm"),
       href,
@@ -37969,8 +37986,9 @@ ${d.message}` : d.message;
         paintMeta();
         render();
       },
-      raw: () => state2.raw
+      raw: () => state2.raw || !isMd
     });
+    paint3();
     document.getElementById("fe-ff-q").addEventListener("input", () => setTimeout(() => state2.comments?.redraw(), 0));
     rawBtn.addEventListener("click", toggleRaw);
     syncWrap();
@@ -39013,7 +39031,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       card(PI.search, T.purple, "Filter", "Narrow this folder.", keyFor("filter")) + card(UI_ICON.stack, T.pink, "Palette", "Any command, place, setting or help card.", keyFor("palette")) + card(UI_ICON.link, T.blue, "Go to a path", "Type or paste one.", keyFor("path")) + card(PI.recent, T.teal, "History", "Where you have been.", keyFor("lens-recent")) + card(PI.root, T.green, "Network disks", "The + in Places or Settings adds one.") + card(UI_ICON.terminal, T.orange, "In a terminal", "Type zbfb help.")
     ) + cards(
       "Make things",
-      card(UI_ICON.notes, T.orange, "Notes", "Markdown, saved as you type.", keyFor("new-note")) + card(UI_ICON.edit, T.green, "Edit", "Any text file you allow.", keyFor("fp-edit")) + card(UI_ICON.comment, T.yellow, "Comment", "On a selection in a doc.", keyFor("fp-comment")) + card(UI_ICON.ai, T.purple, "Ask", "A model reads the file.", keyFor("lens-ask"))
+      card(UI_ICON.notes, T.orange, "Notes", "Markdown, saved as you type.", keyFor("new-note")) + card(UI_ICON.edit, T.green, "Edit", "Any text file you allow.", keyFor("fp-edit")) + card(UI_ICON.comment, T.yellow, "Comment", "On a selection in a doc or code.", keyFor("fp-comment")) + card(UI_ICON.ai, T.purple, "Ask", "A model reads the file.", keyFor("lens-ask"))
     ) + cards(
       "Journeys, by keyboard",
       journey(UI_ICON.eye, T.teal, "Preview and sidebar", [["Preview a file", "look"], ["Dock or float it", "pv-dock"], ["Close it", "pv-close"], ["Sidebar on or off", "sidebar"]]) + journey(PI.bm, T.orange, "Saved, by tag", [["Go to Saved", "lens-saved"], ["Pick a tag", "lens-tags"], ["Filter the list", "lens-filter"], ["Preview a file", "side-look"], ["Open it as a tab", "side-open"], ["Or keep it in the background", "side-bg"]]) + journey(UI_ICON.tab, T.green, "Tabs and back", [["Focus the sidebar", "to-sidebar"], ["Open as a tab", "side-open"], ["Type a path", "path"], ["Step through tabs", "tab-step"], ["Back to the listing", "to-listing"]]) + journey(UI_ICON.link, T.blue, "Path picker", [["Type or paste a path", "path"], ["Open it as a background tab", "goto-bg"], ["All tabs", "tab-list"]]) + journey(UI_ICON.comment, T.yellow, "Comments", [["Comments panel", "fp-comments"], ["Step through threads", "fp-cm-step"], ["Comment on a selection", "fp-comment"], ["Post it", "fp-cm-post"], ["Reply", "fp-cm-reply"]]) + journey(UI_ICON.ai, T.purple, "Ask", [["Ask about the previewed file", "pv-ask"], ["Go to Ask", "lens-ask"], ["Dock it at the right", "ask-dock"], ["Back to the listing", "to-listing"]]) + journey(UI_ICON.notes, T.pink, "Notes", [["New note", "new-note"], ["Save", "ed-save"], ["Rename", "note-rename"], ["Colour, pin and tags", "side-props"], ["Move to .trash", "note-delete"]]) + journey(PI.gear, T.red, "Settings", [["Open Settings", "settings"], ["Next page", "dlg-tabs"], ["Next control", "dlg-fields"], ["Change a choice", "dlg-choice"]])
@@ -39185,7 +39203,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     reading: ["doc", "code", "dp", "doc"]
   };
   var COUNT = { folder: FOLDERS2.length, peek: FOLDERS2.length, doc: DOCS.length, code: CODES.length, dp: DPS.length };
-  var shownPref2 = flagPref("bfb-set-preview-v1", true);
+  var shownPref2 = flagPref("bfb-set-preview-v1", !globalThis.matchMedia?.(PHONE).matches);
   var isPic = (e) => !e.isDir && IMG_EXTS.has(getExt(e));
   var tint = (s) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
   var kindOf3 = (e) => e.isDir ? "dir" : getExt(e) || "file";
@@ -41924,7 +41942,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     });
     panelButton(el("fe-sg-btn"), sgPanel);
     const filterBar = el("fe-filter-bar");
-    panelButton(el("fe-filter-btn"), filterBar, () => el("fe-filter-q").focus());
+    panelButton(el("fe-filter-btn"), filterBar, () => {
+      if (!matchMedia(PHONE).matches) el("fe-filter-q").focus();
+    });
     filterBar.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
@@ -42374,10 +42394,11 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     { id: "trash", label: "Move to Trash", icon: UI_ICON.trash, cmd: "list-trash" }
   ];
   var DEFAULT_SECTIONS = [["finder", "pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "term", "zed", "vscode", "own"], ["trash"]];
+  var PHONE_SECTIONS = [["pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "finder", "term", "zed", "vscode", "own"], ["trash"]];
   var KNOWN = new Set(MENU_ROWS.map((r) => r.id));
-  function menuSections(s) {
+  function menuSections(s, phone = !!globalThis.document?.documentElement.classList.contains("bfb-web")) {
     const saved = s.fileMenu?.sections;
-    if (!Array.isArray(saved)) return DEFAULT_SECTIONS.map((g) => [...g]);
+    if (!Array.isArray(saved)) return (phone ? PHONE_SECTIONS : DEFAULT_SECTIONS).map((g) => [...g]);
     const seen2 = /* @__PURE__ */ new Set();
     const out = saved.map((g) => (Array.isArray(g) ? g : []).filter((id) => KNOWN.has(id) && !seen2.has(id) && !!seen2.add(id)));
     for (const { id } of MENU_ROWS) {
@@ -42980,6 +43001,12 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       const en = ls.visible[ls.selIdx];
       if (en) go(en.href);
     });
+    const pickOne = () => {
+      if (ls.selIdx >= 0 && !ls.visible[ls.selIdx]?.isParent) return;
+      const first = ls.visible.findIndex((en, i3) => !en.isDir && sel.selectable(i3));
+      const any = ls.visible.findIndex((_, i3) => sel.selectable(i3));
+      if (first >= 0 || any >= 0) sel.setSel(first >= 0 ? first : any);
+    };
     let was = false;
     const sync = () => {
       const now2 = on();
@@ -42991,11 +43018,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       stage2.hidden = grip2.hidden = !now2;
       if (now2) {
         setPreviewHost(stage2);
-        if (ls.selIdx < 0 || ls.visible[ls.selIdx]?.isParent) {
-          const first = ls.visible.findIndex((en, i3) => !en.isDir && sel.selectable(i3));
-          const any = ls.visible.findIndex((_, i3) => sel.selectable(i3));
-          if (first >= 0 || any >= 0) sel.setSel(first >= 0 ? first : any);
-        }
+        pickOne();
         show();
         paintThumbs();
       } else {
@@ -43035,6 +43058,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     });
     new MutationObserver(() => {
       if (on()) {
+        pickOne();
         paintThumbs();
         show();
       }

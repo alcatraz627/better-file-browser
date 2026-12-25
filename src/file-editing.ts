@@ -78,7 +78,7 @@ export function fileEditing(o: EditingHost) {
       // Each group keeps the slot it has while reading: the mode, how it reads, what is done to the file, the panes.
       barOrder = [...fileBar.children];
       const lead = bar.querySelector('.fe-ed-lead')!;
-      lead.prepend(...mark); lead.after(...reads);
+      lead.prepend(...mark); bar.querySelector('.fe-ed-tools')!.prepend(...reads);
       bar.querySelector('[data-act="versions"]')!.before(...acts);
       end.append(panes);
     } else if (barOrder.length) { fileBar.append(...barOrder); document.getElementById('fe-ff')!.after(panes); barOrder = []; }

@@ -145,10 +145,10 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     <div id="fe-ed-meta"></div>
     <div id="fe-ed-bar" class="bar">
       ${barLead('fe-ed', null)}
-      <span class="bar-sep" aria-hidden="true"></span>
+      <span class="fe-ed-tools"><span class="bar-sep" aria-hidden="true"></span>
       ${formatButtons({ linkKey: true })}
       <span class="bar-sep" aria-hidden="true"></span>
-      ${fileButtons({ steps: !!actions, manage: !!actions })}
+      ${fileButtons({ steps: !!actions, manage: !!actions })}</span>
       ${barEnd('fe-ed')}
     </div>
     <div id="fe-ed-hist" hidden></div>

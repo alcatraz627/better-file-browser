@@ -72,6 +72,7 @@
 
 /* Stage: the diagram moves inside it; controls float over its corners. */
 .dl-stage { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; background: var(--bg); background-image: radial-gradient(color-mix(in oklab, var(--text-3) 20%, transparent) 1px, transparent 1px); background-size: 22px 22px; cursor: grab; touch-action: none; outline: none; }
+.dl-compact .dl-stage { touch-action: pan-y; }
 .dl-stage.dl-panning { cursor: grabbing; }
 .dl-stage.dl-dragging, .dl-stage.dl-dragging g.node { cursor: move !important; }
 .dl-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }

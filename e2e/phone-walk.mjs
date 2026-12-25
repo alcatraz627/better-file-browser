@@ -220,6 +220,26 @@ try {
   }
   check(!kept.length, `Back closes Select, the Sort strip and a search, and stays in the folder: ${JSON.stringify(kept)}`);
 
+  // Filter opens with the list in sight, not under a keyboard; once a keyboard closes, the bar is back though the box keeps its cursor.
+  await page.evaluate(() => document.getElementById('fe-filter-btn').click()); await sleep(500);
+  const asks = await page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+  await page.tap('#fe-find-text');
+  await screen(390, 475 + HIDDEN); await sleep(300);
+  const typing = await page.$eval('#bfb-fan', f => f.checkVisibility());
+  await screen(390, 844); await sleep(300);
+  const after = await page.evaluate(() => ({ fan: document.getElementById('bfb-fan').checkVisibility(), focused: document.activeElement.id }));
+  check(!asks && !typing && after.fan && after.focused === 'fe-find-text', `Filter leaves the keyboard down, and the floating bar is back as soon as it closes: ${JSON.stringify({ asks, typing, ...after })}`);
+  await step();
+  // Gallery: a picture whole on its stage, the strip under it, all clear of the floating bar.
+  const view = async v => { await page.evaluate(v => document.querySelector(`#fe-view-group [data-v="${v}"]`).click(), v); await sleep(900); };
+  await view('gallery');
+  const gal = await page.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(), g = b('#fe-gal'), l = b('#fe-ql-body'), s = b('#fe-scroll'), f = b('#bfb-fan'); return { inside: l.left >= g.left - 1 && l.right <= g.right + 1 && l.bottom <= g.bottom + 1, tall: Math.round(g.height), strip: Math.round(s.bottom), fan: Math.round(f.top), picked: !!document.querySelector('.fe-tile.selected') }; });
+  await page.screenshot({ path: join(SHOTS, 'phone-gallery.png') });
+  check(gal.inside && gal.tall > 200 && gal.strip <= gal.fan && gal.picked, `Gallery keeps the file on its stage and the strip above the floating bar: ${JSON.stringify(gal)}`);
+  await page.reload({ waitUntil: 'load' }); await sleep(900);
+  check(await page.evaluate(() => !!document.querySelector('.fe-tile.selected') && !document.querySelector('.fe-gal-none')?.checkVisibility()), 'a folder opened in Gallery shows its first file');
+  await view('details');
+
   // The preview and Settings take the screen, each with its Close in reach.
   const box = sel => page.$eval(sel, b => { const r = b.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) }; });
   await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(400);
@@ -290,6 +310,10 @@ try {
   check(file.h1 === 'Fixture' && file.diagram && file.wide <= 391, `a markdown file renders with its diagram at phone width: ${JSON.stringify(file)}`);
   await page.screenshot({ path: join(SHOTS, 'phone-file.png') });
 
+  // A finger on the diagram scrolls the page, so the drawing may only be panned sideways, and it starts clear of its zoom buttons.
+  const lab = await page.evaluate(() => { const s = document.querySelector('.dl-compact .dl-stage'), z = s.querySelector('.dl-zoom').getBoundingClientRect(), n = [...s.querySelectorAll('g.node')].map(x => x.getBoundingClientRect()).filter(r => r.height).map(r => r.top); return { touch: getComputedStyle(s).touchAction, clear: Math.min(...n) >= z.bottom - 1, first: Math.round(Math.min(...n)), zoom: Math.round(z.bottom) }; });
+  check(lab.touch === 'pan-y' && lab.clear, `a scroll that starts on a diagram moves the page, and its first box is clear of the zoom buttons: ${JSON.stringify(lab)}`);
+
   // A file's tools float over it by name, and Find brings its own box, which goes again.
   const tools = await page.$$eval('.bfb-fan-row button', l => l.filter(b => b.checkVisibility()).map(b => ({ name: b.textContent.trim(), foot: b.getBoundingClientRect().bottom })));
   check(tools.map(t => t.name).join() === 'Contents,Find,Comment,Ask,Edit' && tools.every(t => t.foot < 844 - HIDDEN), `a file's tools float at the foot, by name: ${JSON.stringify(tools)}`);
@@ -321,10 +345,14 @@ try {
   await page.tap('#fe-cm-add');
   await page.waitForSelector('#fe-cm .fe-cm-new textarea');
   await page.type('#fe-cm .fe-cm-new textarea', 'Read on the phone. @bfb');
+  await screen(390, 475 + HIDDEN); await sleep(400);   // what a real phone shows above its keyboard
+  const writeBox = await page.evaluate(() => { const r = document.getElementById('fe-toc-rail').getBoundingClientRect(), p = document.querySelector('#fe-cm .fe-cm-new [data-a="post"]').getBoundingClientRect(); return { top: Math.round(r.top), foot: Math.round(p.bottom) }; });
+  check(writeBox.top >= 60 && writeBox.foot <= 475, `with the keyboard up, the whole comment box shows between the text and the keys: ${JSON.stringify(writeBox)}`);
   check(!(await page.$eval('#bfb-fan', f => f.checkVisibility())), 'the floating bar steps aside while a comment is typed');
   await page.tap('#fe-cm .fe-cm-new [data-a="post"]');
   const companion = join(fixture, 'readme.md.bfb.json');
   for (let i = 0; i < 40 && !existsSync(companion); i++) await sleep(150);
+  await screen(390, 844);
   const stored = existsSync(companion) ? JSON.parse(readFileSync(companion, 'utf8')).comments.threads : [];
   const th = stored.find(t => t.comments?.[0]?.text?.includes('Read on the phone'));
   check(!!th && th.anchor.exact.includes('markdown') && th.comments[0].author.kind === 'human', `the comment is written beside the doc as the owner's: ${JSON.stringify(th && { q: th.anchor.exact, a: th.comments[0].author })}`);
@@ -353,6 +381,14 @@ try {
   const msg = existsSync(sent) ? readFileSync(sent, 'utf8') : '';
   check(/^send\n--source\nbfb\n--to\nbfb\n/.test(msg) && msg.includes('readme.md') && msg.includes('Read on the phone') && msg.includes('bfb-docs comments reply'),
     `Send hands the thread to the agent with how to reply: ${JSON.stringify(msg.slice(0, 160))}`);
+  // The editor's format buttons have a row of their own, most of them in sight at once.
+  await page.goto(`${BASE}${fixture}/jump.md`, { waitUntil: 'load' });
+  await page.waitForSelector('.bfb-fan-row button');
+  await fan('Edit');
+  await page.waitForSelector('#fe-fe-bar .fe-ed-tools', { timeout: 8000 });
+  const inSight = await page.$$eval('#fe-fe-bar .fe-ed-tools .btn', l => l.filter(b => { const r = b.getBoundingClientRect(); return r.width && r.left >= 0 && r.right <= 390; }).length);
+  const doneShows = await page.$eval('#fe-fe-bar [data-act="done"]', b => b.getBoundingClientRect().right <= 390);
+  check(inSight >= 8 && doneShows, `the editor shows its buttons in a row under Done: ${inSight} in sight`);
   check(!errors.length, `no page errors: ${errors.join(' | ') || 'none'}`);
 } finally {
   console.log(results.join('\n'));

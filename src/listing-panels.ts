@@ -3,6 +3,7 @@
 import { el } from './el';
 import { listingShown } from './main-surface';
 import { foldingTo, foldTo } from './motion';
+import { PHONE } from './screen-fit';
 
 export function listingPanels(): void {
   const sgPanel = el('fe-sg-panel');
@@ -16,7 +17,7 @@ export function listingPanels(): void {
   });
   panelButton(el('fe-sg-btn'), sgPanel);
   const filterBar = el('fe-filter-bar');
-  panelButton(el('fe-filter-btn'), filterBar, () => el('fe-filter-q').focus());
+  panelButton(el('fe-filter-btn'), filterBar, () => { if (!matchMedia(PHONE).matches) el('fe-filter-q').focus(); });   // on a phone the keyboard would cover the list
   // Esc clears a box in the filter bar first and closes the bar second, as in every search box.
   filterBar.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;

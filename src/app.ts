@@ -14,7 +14,7 @@ export interface FileContent {
   toggleRaw(): void; setText(text: string): void; edit(): void;
   /** A comments action by name; false when the page has no comments or nothing to act on. */
   comment(a: CommentAction): boolean;
-  /** Whether comments can be made here now (a rendered Markdown page, not editing). */
+  /** Whether comments can be made here now (Markdown, or a file shown line by line, and not editing). */
   commentable(): boolean;
   /** Whether a comment is being looked at or written, which Esc lets go of. */
   commentHeld(): boolean;

@@ -123,9 +123,9 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     <div id="fe-fe-diff" hidden></div>
     <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
       ${barLead('fe-fe', fmt ? MODES : null)}
-      ${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ''}
+      <span class="fe-ed-tools">${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ''}
       <span class="bar-sep" aria-hidden="true"></span>
-      ${fileButtons({ steps: false, manage: !!host.rename })}
+      ${fileButtons({ steps: false, manage: !!host.rename })}</span>
       ${barEnd('fe-fe')}
     </div>
     <div id="fe-ed-hist" hidden></div>

@@ -5,6 +5,11 @@ const draw = (s: object) => fileMenuHtml(s, id => `<${id}>`);
 
 describe('file menu', () => {
   it('is the usual sections until changed', () => expect(menuSections({})).toEqual(DEFAULT_SECTIONS));
+  it('a phone gets every row too, with the ones that open on the Mac together', () => {
+    const got = menuSections({}, true);
+    expect(got.flat().sort()).toEqual(DEFAULT_SECTIONS.flat().sort());
+    expect(got.find(g => g.includes('finder'))).toEqual(expect.arrayContaining(['term', 'zed', 'vscode']));
+  });
   it('a row added to bfb later joins the section its neighbours are in', () => {
     const s = { fileMenu: { sections: [['cp-path', 'cp-name'], ['pv', 'rename']], hidden: [] } };
     const got = menuSections(s);

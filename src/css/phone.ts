@@ -86,6 +86,19 @@ export const PHONE_NAV_CSS = `
   .bfb-web #fe[data-finding] #bfb-find-done{display:inline-flex}
   .bfb-web #fe-page .fe-md{padding-bottom:120px;font-size:16px}
 
+  /* Gallery ends above the floating bar, and its strip, which has each name and "…", is short enough to leave the picture the room. */
+  .bfb-web #fe[data-view="gallery"]:not(.fe-file-page) #fe-main{padding-bottom:calc(var(--tabs-h) + var(--sp-7))}
+  .bfb-web #fe[data-view="gallery"] #fe-scroll{height:calc(var(--tabs-h) * 2)}
+  .bfb-web #fe[data-view="gallery"] :is(#fe-gal-rz,#fe-ql-hdr){display:none}
+  /* The filter's boxes are the width of the page and as tall as a fingertip. */
+  .bfb-web #fe-filter-bar :is(.tb,.fe-dd-btn){min-height:var(--tap);font-size:16px}
+  .bfb-web #fe-filter-bar :is(.fe-in-box,.fe-dd-btn){flex:1 1 0;width:auto}
+  .bfb-web #fe-filter-bar :is(.fe-in-chip,.fe-panel-row>.btn){min-height:36px;min-width:36px}
+  .bfb-web #fe-filter-bar :is(.fe-in-name,.fe-in-text){flex-basis:calc(100% - 70px)}
+  /* The tab above already names the settings below it, and there are no keys to press. */
+  .bfb-web :is(#fe-settings-modal .fe-dlg-ph,.fe-set-key,.fe-ask-keys){display:none}
+  .bfb-web #fe-settings-modal .fe-dlg-pane{padding-top:var(--sp-4)}
+
   /* The floating bar: glass over the page, with the window's own three glows running slowly through it. */
   .bfb-web #bfb-fan{position:fixed;z-index:calc(var(--z-overlay) - var(--z-step));display:flex;align-items:center;gap:var(--sp-1);right:12px;bottom:${FOOT} + 12px + min(var(--up,0px),max(0px,var(--seen-h,100dvh) - 270px)));min-height:56px;padding:var(--sp-2);box-sizing:border-box;border-radius:28px;
     background:color-mix(in oklab,var(--card) 58%,transparent);backdrop-filter:blur(18px) saturate(1.5);box-shadow:var(--sheet-sh);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -117,8 +130,10 @@ export const PHONE_NAV_CSS = `
   html.bfb-web #fe :is(.fe-dlg,#fe-qlook){box-sizing:border-box;padding-bottom:var(--below,0px)}
   /* Contents and comments rise above the floating bar, whose buttons put them away again. */
   .bfb-web #fe.fe-file-page #fe-toc-rail:not([hidden]){bottom:${FOOT} + 76px);border-radius:14px;left:var(--sp-2);right:var(--sp-2);height:min(60vh,560px)}
+  /* Writing a comment, the panel is only as tall as what is in it, so the words it is about stay in sight. */
+  .bfb-web #fe.fe-file-page[data-typing] #fe-toc-rail:not([hidden]){bottom:calc(var(--below,0px) + var(--sp-2));height:auto;max-height:calc(var(--seen-h) * .6)}
   /* While you type, the bar steps aside. Nothing else moves, or the tap that ends the typing would miss its button. */
-  .bfb-web #fe:has(#fe-main :is(textarea,input):focus) #bfb-fan{display:none}
+  .bfb-web #fe[data-typing] #bfb-fan{display:none}
   /* What bfb says shows above the tabs and the floating bar. */
   .bfb-web #fe-toast{bottom:${FOOT} + 80px)}
 }

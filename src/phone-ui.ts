@@ -122,23 +122,22 @@ const PHONE_CSS = `
   .bfb-web #fe-fe-modes [data-v="raw"]::after{content:'Write';font-size:13px}
   .bfb-web #fe-fe-modes [data-v="rich"]::after{content:'Preview';font-size:13px}
   .bfb-web #fe-fe-modes svg{display:none}
-  /* Done and the switch stay at the start, the state at the end, while the buttons slide under them. */
-  .bfb-web :is(.fe-ed-lead,.fe-ed-end){position:sticky;z-index:1;gap:4px;background:var(--s2)}
-  .bfb-web .fe-ed-lead{left:0;box-shadow:10px 0 8px -4px var(--s2)}
-  .bfb-web .fe-ed-end{right:0;padding-left:8px;box-shadow:-10px 0 8px -4px var(--s2)}
+  /* Done, the switch and the state make one row; the buttons slide in a row below it. */
+  .bfb-web .fe-ed-tools{display:flex;order:1;flex:1 0 100%;overflow-x:auto;scrollbar-width:none}
+  .bfb-web .fe-ed-tools > *{flex-shrink:0}
+  .bfb-web .fe-ed-tools > .bar-sep:first-child{display:none}
   .bfb-web :is(#fe-fe-state,#fe-ed-state){min-width:0;font-size:0;gap:0}
   .bfb-web #fe-ed-rz{display:none}
   .bfb-web .fe-ed{flex-direction:column}
   .bfb-web #fe-ed-src{flex:1;border:0;font-size:16px}
   .bfb-web .fe-ed:not(.bfb-ed-preview) #fe-ed-view,.bfb-web .fe-ed.bfb-ed-preview #fe-ed-src{display:none}
   .bfb-web #bfb-ed-switch{display:flex;margin:4px 6px 0;align-self:flex-start}
-  .bfb-web :is(#fe-ed-bar,#fe-fe-bar){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:0;padding:2px 4px}
-  .bfb-web :is(#fe-ed-bar,#fe-fe-bar) > *{flex-shrink:0}
+  .bfb-web :is(#fe-ed-bar,#fe-fe-bar){gap:0;padding:2px 4px}
   .bfb-web #fe-ed-bar .btn > span{display:none}
 
   /* Tiles fill the width in even columns instead of fixed widths with a gap at the end. */
   .bfb-web #fe[data-view="tiles"] #fe-tiles,.bfb-web #fe[data-view="icons"] #fe-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:2px;padding:4px}
-  .bfb-web #fe #fe-tiles .fe-tile{width:auto!important;padding:8px 4px 6px;gap:4px;min-width:0}
+  .bfb-web #fe:not([data-view="gallery"]) #fe-tiles .fe-tile{width:auto!important;padding:8px 4px 6px;gap:4px;min-width:0}
 
   /* Each row keeps one "…" for its actions; the hover buttons are for a mouse. */
   .bfb-web .fe-row .fe-acts,.bfb-web .fe-tile .fe-acts{opacity:1;pointer-events:auto;background:none;padding:0}
@@ -148,9 +147,7 @@ const PHONE_CSS = `
 
   .bfb-web #fe-toc-rail:not([hidden]){position:fixed!important;left:0;right:0;bottom:calc(var(--below,0px) + ${BAR} + env(safe-area-inset-bottom));top:auto;width:auto!important;height:min(calc(var(--seen-h,100dvh) * .7),600px);
     z-index:470;border-radius:14px 14px 0 0;border:1px solid var(--bd);background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);padding-bottom:env(safe-area-inset-bottom)}
-  /* Writing a comment, the panel is only as tall as what is in it, so the words it is about stay in sight. */
-  .bfb-web [data-typing] #fe-toc-rail:not([hidden]):has(.fe-cm-new){bottom:var(--below,0px);height:auto;max-height:60%}
-  .bfb-web #fe-qlook{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;z-index:420}
+  .bfb-web #fe-qlook:not(.gal){position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;z-index:420}
   .bfb-web #fe-page .fe-md{padding:14px 14px 72px}
   .bfb-web #fe-fp-column{display:none!important}
   .bfb-web #fe-fp-bar{flex-wrap:nowrap;gap:2px}
@@ -162,7 +159,7 @@ const PHONE_CSS = `
   .bfb-web #fe-ff:has(#fe-ff-q:placeholder-shown) :is(#fe-ff-n,#fe-ff-prev,#fe-ff-next){display:none}
   .bfb-web #fe-ff:not(:has(#fe-ff-q:placeholder-shown)) ~ .fe-fp-panes{display:none}
   /* Settings, Help and the preview take the screen; there is no side to dock to and no size to pick. */
-  html.bfb-web #fe .fe-dlg-box,html.bfb-web #fe #fe-ql-dialog{--scr-w:calc(100vw - 12px);--scr-h:calc(var(--seen-h,100dvh) - 12px);min-width:var(--scr-w);max-width:var(--scr-w);min-height:var(--scr-h);max-height:var(--scr-h)}
+  html.bfb-web #fe .fe-dlg-box,html.bfb-web #fe #fe-qlook:not(.gal) #fe-ql-dialog{--scr-w:calc(100vw - 12px);--scr-h:calc(var(--seen-h,100dvh) - 12px);min-width:var(--scr-w);max-width:var(--scr-w);min-height:var(--scr-h);max-height:var(--scr-h)}
   .bfb-web #fe-qlook #fe-ql-hdr{padding:var(--sp-2)}
   .bfb-web #fe-ql-hdr > #fe-ql-name{flex:1 1 0;min-width:0;max-width:none;padding-left:var(--sp-3)}
   html.bfb-web #fe .fe-dlg-acts > :is(.fe-dlg-place,[id$="-size"]){display:none}

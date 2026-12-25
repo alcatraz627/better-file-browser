@@ -151,7 +151,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     wireTable(page, () => { if (state.raw) return null; if (of !== state.text) { of = state.text; table = readTable(of, ext); } return table; });
   }
   // In code the side card lists the file's symbols, and a click on a name looks it up.
-  const code = mountCodeNav({ page, path: rawPath, ext, text: () => state.text, open: (path, line) => opts.openAt?.(path, line) });
+  const code = mountCodeNav({ page, path: rawPath, ext, text: () => state.text, open: (path, line) => opts.openAt?.(path, line), taken: (x, y) => !!state.comments?.at(x, y) });
   let column = savedColumnMode(opts.column);
   const fe = document.getElementById('fe')!;
 
@@ -273,7 +273,8 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     showComments: () => rail.show('cm'), noWrap: fixed => { wrapFixed = fixed; syncWrap(); },
   });
   const { toast, status } = editing;
-  if (isMd) state.comments = mountComments({
+  // Markdown takes comments on its drawn words, and a file shown line by line on the lines themselves.
+  if (isMd || page.querySelector('.fe-cl')) state.comments = mountComments({
     page, box: document.getElementById('fe-cm')!, href, path: rawPath,
     root: editing.root, rel: () => rawPath.slice((editing.root() ?? '').length + 1), text: () => state.text,
     allow: editing.askHere, status, toast, changed: () => { paint(); state.editor?.marks(); },
@@ -282,8 +283,9 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     view: () => (state.editor && !state.editor.dirty() ? document.querySelector<HTMLElement>('#fe-fe-view:not([hidden])') : null),
     editing: () => !!state.editor,
     edited: fresh => { state.text = fresh; paintMeta(); render(); },
-    raw: () => state.raw,
+    raw: () => state.raw || !isMd,
   });
+  paint();
   // Find splits text into marks, which moves the highlights' text; draw them again.
   document.getElementById('fe-ff-q')!.addEventListener('input', () => setTimeout(() => state.comments?.redraw(), 0));
   rawBtn.addEventListener('click', toggleRaw);

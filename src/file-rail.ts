@@ -39,13 +39,14 @@ export function fileRail(o: RailHost) {
   const cmN = document.getElementById('fe-cm-n')!;
   const cmBtn = document.getElementById('fe-fp-cm')!;
   const cmBtnN = document.getElementById('fe-fp-cm-n')!;
-  let railTab = railTabPref.get();
+  // Code opens on its symbols every time; the tab that is remembered is a document's.
+  let railTab = code ? 'toc' : railTabPref.get();
   // Whether the reader opened the card themselves, rather than it opening as remembered.
   let asked = peek;
   const setAsked = (v: boolean) => { asked = v; askedPref.set(v ? o.path : ''); };
   // Show the card on one pane; the remembered open state follows.
   const showPane = (t: 'toc' | 'cm') => {
-    railTab = t; railTabPref.set(t);
+    railTab = t; if (!code) railTabPref.set(t);
     setAsked(true);
     tight = measureTight();
     if (tight) peek = true; else if (!tocOpen) { tocOpen = true; tocPref.set(true); }
@@ -66,7 +67,7 @@ export function fileRail(o: RailHost) {
   const measureTight = (): boolean => {
     if (!fp || fp.clientWidth < TOC_ROOMY) return true;
     const md = page.querySelector<HTMLElement>('.fe-md');
-    if (!md) return !!code;
+    if (!md) return true;
     const textRight = md.getBoundingClientRect().right - parseFloat(getComputedStyle(md).paddingRight);
     // A card the reader placed or sized by hand stays where they left it.
     if (railBox.placed(railTab)) return false;
@@ -90,20 +91,20 @@ export function fileRail(o: RailHost) {
   tocBtn.addEventListener('click', () => togglePane('toc'));
   const paintRail = () => {
     // The rail holds Contents (a markdown page with at least two headings) and
-    // Comments (any markdown page); the two buttons right of find show it on
+    // Comments (markdown, and files shown line by line); the two buttons right of find show it on
     // one or the other, or hide it. While editing only Comments stays.
     const cmOpen = state.comments?.open() ?? 0;
     const hasToc = state.headings >= 2 && !state.editor;
-    const tab = code ? 'toc' : railTab === 'toc' && !hasToc ? 'cm' : railTab;
+    const tab = railTab === 'toc' && !hasToc ? 'cm' : railTab;
     const open = tight ? peek : tocOpen;
-    rail.hidden = !(isMd || code) || !open ||(tab === 'cm' ? railTab !== 'cm' && !cmOpen : !hasToc);
+    rail.hidden = !(state.comments || isMd || code) || !open ||(tab === 'cm' ? railTab !== 'cm' && !cmOpen : !hasToc);
     rail.dataset.tab = tab;
     toc.hidden = tab !== 'toc';
     cmBox.hidden = tab !== 'cm';
     rail.querySelector('.fe-rail-ico')!.innerHTML = tab === 'cm' ? UI_ICON.comment : UI_ICON.contents;
     rail.querySelector('.fe-rail-name')!.textContent = tab === 'cm' ? 'Comments' : code ? 'Symbols' : 'On this page';
     cmN.textContent = tab === 'cm' && cmOpen ? String(cmOpen) : '';
-    cmBtn.hidden = !isMd;
+    cmBtn.hidden = !state.comments;
     tocBtn.hidden = !hasToc;
     (tocBtn as HTMLButtonElement).disabled = state.raw && isMd;
     for (const [b, t] of [[tocBtn, 'toc'], [cmBtn, 'cm']] as const) {

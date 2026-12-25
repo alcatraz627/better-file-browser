@@ -25,12 +25,14 @@ export const MENU_ROWS: MenuRow[] = [
   { id: 'trash', label: 'Move to Trash', icon: UI_ICON.trash, cmd: 'list-trash' },
 ];
 export const DEFAULT_SECTIONS = [['finder', 'pv', 'save'], ['rename', 'ask'], ['cp-path', 'cp-name', 'cp-phone', 'cp-text'], ['keep', 'term', 'zed', 'vscode', 'own'], ['trash']];
+// On a phone the rows that open something on the Mac stand together, after what the phone itself can do.
+const PHONE_SECTIONS = [['pv', 'save'], ['rename', 'ask'], ['cp-path', 'cp-name', 'cp-phone', 'cp-text'], ['keep', 'finder', 'term', 'zed', 'vscode', 'own'], ['trash']];
 const KNOWN = new Set(MENU_ROWS.map(r => r.id));
 
 /** The menu's sections. A row added to bfb after the owner arranged theirs joins the section its usual neighbours are in. */
-export function menuSections(s: Pick<Settings, 'fileMenu'>): string[][] {
+export function menuSections(s: Pick<Settings, 'fileMenu'>, phone = !!globalThis.document?.documentElement.classList.contains('bfb-web')): string[][] {
   const saved = s.fileMenu?.sections;
-  if (!Array.isArray(saved)) return DEFAULT_SECTIONS.map(g => [...g]);
+  if (!Array.isArray(saved)) return (phone ? PHONE_SECTIONS : DEFAULT_SECTIONS).map(g => [...g]);
   const seen = new Set<string>();
   const out = saved.map(g => (Array.isArray(g) ? g : []).filter(id => KNOWN.has(id) && !seen.has(id) && !!seen.add(id)));
   for (const { id } of MENU_ROWS) {

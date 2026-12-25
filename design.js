@@ -1410,7 +1410,9 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
 /* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
 #fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
-#fe-fe-bar > .btn[data-icon] > span{display:none}
+#fe-fe-bar .fe-ed-tools > .btn[data-icon] > span{display:none}
+/* The buttons between the bar's two ends: in line with them here, a row of their own on a phone. */
+.fe-ed-tools{display:contents}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -1495,7 +1497,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-meta{flex:4 1 0}
   #fe-qlook #fe-ql-pic{order:2;flex:1 0 100%}
 }
-#fe-qlook.side #fe-ed-bar > button > span{display:none}
+#fe-qlook.side #fe-ed-bar .fe-ed-tools > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
 #fe-ql-name:hover{color:var(--ac);text-decoration:underline}
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -3168,6 +3170,14 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 #fe-dp[data-aside] .fe-desk-say{height:1.4em}
 #fe-dp[data-aside][data-desk="card"][data-full] .fe-desk-stage:not([hidden]){grid-column:1 / 3}
 #fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot),#fe-dp[data-aside][data-full] .fe-desk-cap{display:none}
+/* On its side with the keyboard up there is room for one row: the box, then what it is about. The pictures come back after. */
+[data-typing] #fe-dp[data-aside][data-noting]{display:flex}
+[data-typing] #fe-dp[data-aside][data-noting] .fe-desk-stage,[data-typing] #fe-dp[data-aside] .fe-desk-notes:not(:has(li textarea))>.fe-desk-points,[data-typing] #fe-dp[data-aside] .fe-desk-points:has(textarea)>li:not(:has(textarea)){display:none}
+[data-typing] #fe-dp[data-aside][data-noting] .fe-desk-foot{flex:1;justify-content:center;padding:0 var(--sp-5);border:0}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes{flex-direction:row-reverse;align-items:center}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes>header{flex:0 1 45%;min-width:0}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes>:is(.fe-desk-write,.fe-desk-points){flex:1;height:auto}
+[data-typing] #fe-dp[data-aside] .fe-desk-notes textarea{max-height:var(--tap)}
 #fe:has(#fe-dp[data-desk="card"]:not([hidden]))>#fe-bar{display:none}
 /* Over http the title and its "\u2026" say all the top bar did. Its buttons stay in place for the "\u2026" to press. */
 #fe.fe-dp-web:has(#fe-dp[data-desk="home"])>#fe-bar{position:absolute;inset:0 0 auto;visibility:hidden}
