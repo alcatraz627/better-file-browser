@@ -116,7 +116,7 @@
   },
   {
    "name": "page: decision, served",
-   "run": "node e2e/walks.mjs dp-web",
+   "run": "node e2e/walks.mjs dp-web dp-web-phone",
    "set": "decisions",
    "when": [
     "src/dp-*.ts",
