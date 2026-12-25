@@ -97,6 +97,17 @@ try {
   await reach('a picture filling the page');
   await tap('[data-desk="full"]');
 
+  // Back comes out of the picture, then out of the question, and never leaves the page.
+  await tap('.fe-desk-slide');
+  const back = async () => { await tab.evaluate(() => history.back()); await sleep(300); return tab.$eval('#fe-dp', b => `${b.dataset.desk}${b.dataset.full === undefined ? '' : ' full'}`); };
+  const backs = [await back(), await back()];
+  check(backs.join() === 'card,home', `Back leaves the full picture, then the question: ${backs}`);
+  await tap('[data-desk="study"]');
+  await tap('[data-look="b"]');
+  await tab.setViewport({ width: 820, height: 390, isMobile: true, hasTouch: true }); await sleep(400);
+  await reach('the phone on its side'); await shot('side');
+  await phone(TALL); await sleep(400);
+
   await tap('.fe-desk-note');
   await tab.keyboard.type('Keep both'); await tab.keyboard.press('Enter');
   await tap('[data-scope="option"]');

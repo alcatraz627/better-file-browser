@@ -23,6 +23,7 @@ import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
 import { wireLook } from './dp-look';
 import { mountDesk } from './dp-desk';
+import { PHONE } from './screen-fit';
 import { captureGroup } from './dp-capture-cards';
 import { wireNotePictures } from './dp-note-pictures';
 import { wireCaptures } from './dp-captures';
@@ -333,7 +334,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     if (on) box.scrollTop = 0; else current?.scrollIntoView({ block: 'start' });
   };
   // A phone gets the page its own way (dp-desk.ts).
-  const small = matchMedia('(max-width:760px) and (pointer:coarse)');
+  const small = matchMedia(PHONE);
   const fitScreen = () => {
     if (small.matches) setOne(false);
     desk?.set(small.matches);

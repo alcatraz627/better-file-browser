@@ -27,6 +27,17 @@ export function goSpot(hash: string): void {
   location.hash = hash;
 }
 
+/** Take a step into this page without changing its address, so the phone's Back comes out of it again. */
+export function stepIn(): void {
+  history.pushState(history.state, '');
+}
+/** Come out of the last step, as Back does. */
+export function stepOut(): void {
+  history.back();
+}
+/** Hear each step out, by Back or by `stepOut`. */
+export const onStepOut = (fn: () => void): void => window.addEventListener('popstate', fn);
+
 /** Load this page again, for a change only a fresh page can show. */
 export function reload(): void {
   location.reload();

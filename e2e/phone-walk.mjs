@@ -11,6 +11,7 @@ import puppeteer from 'puppeteer-core';
 import { findChrome, makeFixture, makeNotesDir, SHOTS } from './harness.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
+const HIDDEN = 96;   // what a phone browser's own bar covers at the foot of the page
 const results = [];
 const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,11 +46,22 @@ try {
   page.on('pageerror', e => errors.push(String(e).slice(0, 200)));
 
   // The owner's phone opens this over plain http at a tailnet address, where a browser gives a page no clipboard.
-  await page.evaluateOnNewDocument(() => {
+  await page.evaluateOnNewDocument(hidden => {
+    Object.defineProperty(window.visualViewport, 'height', { get: () => window.innerHeight - hidden });
     Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined, configurable: true });
     document.addEventListener('copy', () => { window.copied = document.activeElement?.value ?? String(getSelection()); }, true);
-  });
+  }, HIDDEN);
 
+  // The top bar's buttons sit behind its "…", each as a named row.
+  const more = async name => {
+    await page.tap('#bfb-more'); await sleep(400);
+    const row = await page.evaluateHandle(n => [...document.querySelectorAll('.fe-ctx .fe-ctx-item')].find(r => r.textContent.trim() === n && r.checkVisibility()), name);
+    await row.asElement().tap(); await sleep(400);
+  };
+  const fan = async name => {
+    const b = await page.evaluateHandle(n => [...document.querySelectorAll('.bfb-fan-row button')].find(r => r.textContent.trim() === n && r.checkVisibility()), name);
+    await b.asElement().tap(); await sleep(400);
+  };
   // A folder: the listing fills the phone, nothing scrolls sideways.
   await page.goto(`${BASE}${fixture}/`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('#fe-tbody tr');
@@ -59,8 +71,11 @@ try {
 
   // The sidebar is a drawer from the bottom: closed at first, raised by a lens button on the bottom bar, lowered by the scrim.
   const sideTop = () => page.$eval('#fe-side', s => Math.round(s.getBoundingClientRect().top));
-  check(await sideTop() >= 844, 'the sidebar starts as a closed drawer below the screen');
-  await page.tap('#fe-rail-saved');
+  const sideShut = () => page.$eval('#fe-side', s => getComputedStyle(s).visibility === 'hidden');
+  check(await sideShut(), 'the sidebar starts as a closed drawer, out of sight');
+  await page.tap('#fe-rail-places');
+  await sleep(400);
+  await page.tap('#bfb-sw-places [data-v="saved"]');
   await sleep(400);
   const open = await sideTop();
   const drawerBox = await page.$eval('#fe-side', s => { const r = s.getBoundingClientRect(), l = document.getElementById('fe-lenses').getBoundingClientRect(); return { w: Math.round(r.width), lensW: Math.round(l.width), lensH: Math.round(l.height) }; });
@@ -69,35 +84,69 @@ try {
   check(await page.evaluate(() => document.getElementById('fe-side').textContent.includes('Saved on the Mac')), 'the Mac\'s Saved list is in the phone drawer');
   await page.touchscreen.tap(195, 40);   // the scrim is the part of the page the drawer leaves uncovered
   await sleep(400);
-  check(await sideTop() >= 844, 'a tap on the scrim lowers it');
+  check(await sideShut(), 'a tap on the scrim lowers it');
 
   // A row's menu rises from the bottom as a sheet, stands by its row when the phone is turned, and goes with a swipe down.
   const screen = (width, height) => page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const menu = () => page.evaluate(() => { const m = document.getElementById('fe-ctx'); if (!m?.checkVisibility()) return null; const r = m.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), top: Math.round(r.top) }; });
   await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(500);
   const sheet = await menu();
-  check(sheet && sheet.left === 4 && sheet.right === 386 && sheet.bottom === 840, `a row's menu is a sheet along the bottom: ${JSON.stringify(sheet)}`);
+  check(sheet && sheet.left === 4 && sheet.right === 386 && sheet.bottom === 840 - HIDDEN, `a row's menu is a sheet along the bottom: ${JSON.stringify(sheet)}`);
   await page.screenshot({ path: join(SHOTS, 'phone-menu.png') });
   await screen(844, 390); await sleep(400);
   const turned = await menu();
-  check(!turned || (turned.right - turned.left < 500 && turned.top >= 0 && turned.bottom <= 390), `turned on its side, the menu stays on the screen: ${JSON.stringify(turned)}`);
+  check(!turned || (turned.top >= 0 && turned.bottom <= 390 - HIDDEN), `turned on its side, the menu stays on the screen: ${JSON.stringify(turned)}`);
   await screen(390, 844); await sleep(400);
   if (!(await menu())) { await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(500); }
   const at = await menu();
   await page.touchscreen.touchStart(195, at.top + 12); await page.touchscreen.touchMove(195, at.top + 60); await page.touchscreen.touchMove(195, at.top + 130); await page.touchscreen.touchEnd(); await sleep(400);
-  check(at.bottom === 840 && !(await menu()), 'upright again it is a sheet, and a swipe down closes it');
+  check(at.bottom === 840 - HIDDEN && !(await menu()), 'upright again it is a sheet, and a swipe down closes it');
   await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(500);
   const copyRow = await page.evaluateHandle(() => [...document.querySelectorAll('#fe-ctx .fe-ctx-item, #fe-ctx [role=menuitem]')].find(r => /copy path/i.test(r.textContent)));
   await copyRow.asElement()?.tap(); await sleep(300);
   const copied = await page.evaluate(() => window.copied);
   check(copied === `${fixture}/readme.md`, `Copy path copies with no clipboard given to the page: ${copied}`);
-  const crumb = await page.evaluate(() => { const c = document.querySelector('#fe-bc .cur'), r = c.getBoundingClientRect(); return { name: c.textContent, wide: Math.round(r.width), up: [...document.querySelectorAll('#fe-bc .fe-cg')].filter(g => g.checkVisibility()).length }; });
-  check(crumb.wide >= 60 && crumb.up === 1, `the top bar gives its room to this folder's name: ${JSON.stringify(crumb)}`);
+  // The name of the folder is large over its files, and the top bar says it once they are scrolled.
+  const title = await page.$eval('#bfb-title', t => ({ name: t.querySelector('h1').textContent, says: t.querySelector('p').textContent }));
+  check(fixture.endsWith(title.name) && /files/.test(title.says), `the folder's name stands over its files, with how many: ${JSON.stringify(title)}`);
+  const row = await page.$eval('#fe-tbody tr[data-idx]:has(a[href$="readme.md"])', r => ({ high: r.offsetHeight, date: r.querySelector('.c-dt').getBoundingClientRect().top > r.querySelector('.fe-nm').getBoundingClientRect().top + 10, size: r.querySelector('.c-sz').checkVisibility() }));
+  check(row.high >= 56 && row.high <= 72 && row.date && row.size, `a file is two lines, its date and size under its name: ${JSON.stringify(row)}`);
+
+  // Five named tabs, equally wide, that end above the browser's own bar; every other list is behind one of them.
+  const tabs = await page.$$eval('#fe-rail .fe-rail-btn', l => l.filter(b => b.checkVisibility()).map(b => ({ name: b.dataset.tab, w: Math.round(b.getBoundingClientRect().width), foot: Math.round(b.getBoundingClientRect().bottom) })));
+  check(tabs.map(t => t.name).sort().join() === 'Ask,Files,Home,Notes,Waiting' && Math.max(...tabs.map(t => t.w)) - Math.min(...tabs.map(t => t.w)) <= 1 && tabs.every(t => t.foot <= 844 - HIDDEN), `five named tabs of one width, above the browser's bar: ${JSON.stringify(tabs)}`);
+
+  // The floating bar: a tap opens it, a slide up picks from the list, and a held press carries it off.
+  const knob = () => page.$eval('.bfb-fan-knob', k => { const r = k.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const pull = async (dx, dy, hold = 0, let_go = true) => {
+    const k = await knob();
+    await page.touchscreen.touchStart(k.x, k.y); await sleep(hold);
+    for (let i = 1; i <= 8; i++) await page.touchscreen.touchMove(k.x + dx * i / 8, k.y + dy * i / 8);
+    if (let_go) { await page.touchscreen.touchEnd(); await sleep(400); }
+  };
+  await page.tap('.bfb-fan-knob'); await sleep(300);
+  const bar = await page.$$eval('.bfb-fan-row button', l => l.filter(b => b.checkVisibility()).map(b => b.textContent.trim()));
+  check(bar.join() === 'Search,Sort,Filter,View,Select', `a tap on the round button opens the folder's tools: ${bar.join()}`);
+  await fan('Sort');
+  check(await page.$eval('#fe-sg-panel', x => !x.hidden), 'Sort on the floating bar opens the sort choices');
+  await fan('Sort');
+  await pull(0, -110, 0, false);
+  const under = await page.$$eval('.bfb-fan-list > span', l => ({ all: l.length, on: l.filter(s => s.classList.contains('on')).map(s => s.textContent.trim()) }));
+  await page.screenshot({ path: join(SHOTS, 'phone-fan.png') });
+  await page.touchscreen.touchEnd(); await sleep(400);
+  check(under.all >= 8 && under.on.length === 1, `sliding up lists every action and marks the one under the finger: ${JSON.stringify(under)}`);
+  if (under.on[0] === 'Sort' || under.on[0] === 'Filter') await fan(under.on[0]);
+  const was = await knob();
+  await pull(-300, -160, 450);
+  const now = await knob();
+  check(now.x < 100 && was.y - now.y > 100, `held first, the bar moves with the finger to the other side: ${JSON.stringify([was, now])}`);
+  await pull(300, 160, 450);
+  await page.tap('.bfb-fan-knob'); await sleep(300);
   // The Mac's own actions work from here: this page's path, and a row in an app, a terminal or one of the person's commands.
   const opened = () => existsSync(launched) ? readFileSync(launched, 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [];
   const toast = () => page.$eval('#fe-toast', t => t.textContent);
   const until = async fn => { for (let i = 0; i < 40 && !(await fn()); i++) await sleep(100); };
-  await page.tap('#fe-open-with'); await sleep(400);
+  await more('Open on the Mac');
   await page.screenshot({ path: join(SHOTS, 'phone-open-with.png') });
   await page.tap('.fe-ctx [data-act="cp"]'); await sleep(200);
   check(await page.evaluate(() => window.copied) === `${fixture}/`, `the top bar copies this folder's path on the Mac: ${await page.evaluate(() => window.copied)}`);
@@ -114,7 +163,7 @@ try {
 
   // Feedback is filed from here, into the Mac's own doc.
   const doc = join(notesDir, 'feedback.md');
-  await page.tap('#fe-bug-btn');
+  await more('Feedback');
   await page.waitForSelector('.fe-bug textarea');
   await page.type('.fe-bug textarea', 'Filed from the phone');
   await sleep(300);
@@ -131,12 +180,12 @@ try {
   check(shut.right <= 388 && shut.top < 60 && look.left <= 6 && look.right >= 384, `the preview fills the phone with Close at its top right: ${JSON.stringify({ shut, look })}`);
   await page.screenshot({ path: join(SHOTS, 'phone-preview.png') });
   await page.tap('#fe-ql-close'); await sleep(400);
-  await page.tap('#fe-settings-btn'); await sleep(600);
+  await more('Settings'); await sleep(200);
   const set = await box('#fe-settings-modal .fe-dlg-box');
   const own = await page.$eval('#fe-st-phone', s => s.checkVisibility());
   check(set.left <= 6 && set.right >= 384 && !own, `Settings fills the phone, without the switch for phone access: ${JSON.stringify({ set, own })}`);
   await page.tap('#fe-settings-modal .fe-dlg-close'); await sleep(400);
-  await page.tap('#fe-help-btn'); await sleep(600);
+  await more('Help'); await sleep(200);
   const keyRow = await page.$eval('#fe-help-modal .fe-km-ud', e => Math.round(e.getBoundingClientRect().height));
   check(keyRow > 0 && keyRow <= 40, `the keyboard picture in Help keeps its rows one key tall: ${keyRow}px`);
   await page.tap('#fe-help-modal .fe-dlg-close'); await sleep(400);
@@ -155,21 +204,21 @@ try {
 
   // The inbox switch moves between its two lists.
   await page.tap('#fe-rail-decisions'); await sleep(400);
-  await page.tap('#bfb-inbox-switch [data-v="comments"]'); await sleep(400);
-  check(await page.evaluate(() => !document.getElementById('fe-lens-comments')?.hidden && document.querySelector('#bfb-inbox-switch [data-v="comments"]').getAttribute('aria-checked') === 'true'), 'the inbox switch shows the comments list');
+  await page.tap('#bfb-sw-decisions [data-v="comments"]'); await sleep(400);
+  check(await page.evaluate(() => !document.getElementById('fe-lens-comments')?.hidden && document.querySelector('#bfb-sw-decisions [data-v="comments"]').getAttribute('aria-checked') === 'true'), 'the inbox switch shows the comments list');
   await page.screenshot({ path: join(SHOTS, 'phone-inbox.png') });
   await page.touchscreen.tap(195, 40); await sleep(400);
 
   // Saved is real through the Mac: a save made on the phone is a file in the notes folder, and a save the Mac adds shows on the phone.
   const savedDir = join(notesDir, '.saved');
-  await page.tap('#fe-bm-btn');
+  await more('Save');
   for (let i = 0; i < 40 && !(existsSync(savedDir) && readdirSync(savedDir).length >= 2); i++) await sleep(150);
   const files = existsSync(savedDir) ? readdirSync(savedDir).filter(f => f.endsWith('.md')) : [];
   const texts = files.map(f => readFileSync(join(savedDir, f), 'utf8'));
   check(files.length === 2 && texts.some(t => t.includes('title: "Saved on the Mac"')) && texts.some(t => t.includes(`url: "file://${fixture}/"`)), `saving a folder on the phone writes it to .saved/ in the notes folder, beside the Mac's row: ${files.length} files`);
   writeFileSync(join(savedDir, 'cccccccccccc.md'), `---\ntitle: "Added on the Mac"\nurl: "file://${fixture}/nested/deeper/"\ndevice: "mac"\n---\n`);
   await page.reload({ waitUntil: 'networkidle0' });
-  await page.tap('#fe-rail-saved'); await sleep(900);
+  await page.tap('#fe-rail-places'); await sleep(400); await page.tap('#bfb-sw-places [data-v="saved"]'); await sleep(700);
   const shown = await page.evaluate(() => document.getElementById('fe-sv-list').textContent);
   check(shown.includes('Added on the Mac') && shown.includes('Saved on the Mac'), 'a save the Mac added to the folder shows on the phone after a reload');
   await page.touchscreen.tap(195, 40); await sleep(300);
@@ -193,19 +242,19 @@ try {
   check(file.h1 === 'Fixture' && file.diagram && file.wide <= 391, `a markdown file renders with its diagram at phone width: ${JSON.stringify(file)}`);
   await page.screenshot({ path: join(SHOTS, 'phone-file.png') });
 
-  // The file bar: nothing in it sits on top of another, with the find box empty and in use.
-  const barFits = () => page.evaluate(() => {
-    const seen = [...document.querySelectorAll('#fe-fp-bar > .btn, #fe-ff-q, #fe-ff-n, #fe-ff-prev, #fe-ff-next, .fe-fp-panes .btn')].map(el => [el.id, el.getBoundingClientRect()]).filter(([, r]) => r.width);
-    const over = seen.flatMap(([a, r], i) => seen.slice(i + 1).filter(([, s]) => r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1).map(([b]) => `${a} on ${b}`));
-    return { ids: seen.map(([id]) => id), over: over.concat(seen.filter(([, r]) => r.right > innerWidth).map(([id]) => `${id} off the edge`)) };
-  });
-  const idle = await barFits();
-  check(!idle.over.length && idle.ids.includes('fe-fp-toc') && !idle.ids.includes('fe-ff-next'), `the file bar shows the headings button beside an empty find box: ${JSON.stringify(idle)}`);
-  await page.type('#fe-ff-q', 'the');
-  const finding = await barFits();
+  // A file's tools float over it by name, and Find brings its own box, which goes again.
+  const tools = await page.$$eval('.bfb-fan-row button', l => l.filter(b => b.checkVisibility()).map(b => ({ name: b.textContent.trim(), foot: b.getBoundingClientRect().bottom })));
+  check(tools.map(t => t.name).join() === 'Contents,Find,Comment,Ask,Edit' && tools.every(t => t.foot < 844 - HIDDEN), `a file's tools float at the foot, by name: ${JSON.stringify(tools)}`);
+  await fan('Contents');
+  const heads = await page.$eval('#fe-toc-rail', t => { const r = t.getBoundingClientRect(), f = document.getElementById('bfb-fan').getBoundingClientRect(); return { shows: t.checkVisibility(), over: r.bottom <= f.top + 1 }; });
+  check(heads.shows && heads.over, `Contents rises above the floating bar: ${JSON.stringify(heads)}`);
+  await fan('Contents');
+  await fan('Find');
+  await page.keyboard.type('the');
   await page.screenshot({ path: join(SHOTS, 'phone-file-find.png') });
-  check(!finding.over.length && finding.ids.includes('fe-ff-next'), `while finding, the arrows take their place: ${JSON.stringify(finding)}`);
-  await page.evaluate(() => { const q = document.getElementById('fe-ff-q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); });
+  check(await page.$eval('#fe-ff-next', b => b.checkVisibility()), 'Find opens its box, with the arrows to step');
+  await page.tap('#bfb-find-done'); await sleep(200);
+  check(!(await page.$eval('#fe-fp-bar', b => b.checkVisibility())), 'closing Find puts its box away');
 
   // A comment by touch: select words, tap Comment, type, post. It lands beside the doc.
   await page.evaluate(() => {
@@ -220,6 +269,7 @@ try {
   await page.tap('#fe-cm-add');
   await page.waitForSelector('#fe-cm .fe-cm-new textarea');
   await page.type('#fe-cm .fe-cm-new textarea', 'Read on the phone. @bfb');
+  check(!(await page.$eval('#bfb-fan', f => f.checkVisibility())), 'the floating bar steps aside while a comment is typed');
   await page.tap('#fe-cm .fe-cm-new [data-a="post"]');
   const companion = join(fixture, 'readme.md.bfb.json');
   for (let i = 0; i < 40 && !existsSync(companion); i++) await sleep(150);

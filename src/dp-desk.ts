@@ -9,6 +9,7 @@ import { deskStageHtml, wireDeskStage } from './dp-desk-stage';
 import { nameOf, notesHtml, wireNotes, type NoteHome } from './dp-desk-notes';
 import type { DpConfig, DpState } from './dp-form';
 import { choiceParts } from './docview-card';
+import { onStepOut, stepIn, stepOut } from './nav';
 import { esc } from './utils';
 
 export interface DeskParts {
@@ -101,9 +102,17 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
     paint(); notes?.sync();
     box.querySelector('.fe-desk-tabs [aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   };
-  const open = (id: string) => { show(id); p.go(id); };
+  const open = (id: string) => { if (!at) stepIn(); show(id); p.go(id); };
   const note = (open: boolean) => { notes?.show(open); box.toggleAttribute('data-noting', open); delete box.dataset.full; paint(); };
   const full = () => { if (box.dataset.full === undefined) { if (notes?.open()) note(false); box.dataset.full = ''; } else delete box.dataset.full; };
+
+  const home = () => { if (notes?.open()) note(false); delete box.dataset.full; stepOut(); };
+  // Back closes what is on top first: the full picture, then the notes, then the question.
+  onStepOut(() => {
+    if (!on || !at) return;
+    if (box.dataset.full !== undefined) full(); else if (notes?.open()) note(false); else { show(''); return; }
+    stepIn();
+  });
 
   // In the list, a picture, the note button and the question itself open that question; its answers still answer.
   box.addEventListener('click', e => {
@@ -125,15 +134,19 @@ export function mountDesk(cfg: DpConfig, box: HTMLElement, p: DeskParts): Desk {
     else if (eye) { look = eye.dataset.look!; stage.look(look); paint(); notes?.sync(); }
     else if (ok) { const sw = card()?.querySelector<HTMLInputElement>('.fe-dp-agree-sw'); if (sw && String(sw.checked) !== ok.dataset.agree) sw.click(); }
     else if (t.closest('.fe-desk-slide') || act === 'full') full();
-    else if (act === 'home') { if (notes?.open()) note(false); show(''); }
+    else if (act === 'home') home();
     else if (act === 'study') open(ids[0]);
     else if (act === 'note') note(!notes?.open());
     else if (act === 'choose') card()?.querySelector<HTMLInputElement>(`.fe-dp-opt[data-code="${CSS.escape(look)}"] input`)?.click();
     else if (act === 'next') {
       if (notes?.open()) note(false);
-      if (!at) submit.click(); else if (at === ids[ids.length - 1]) show(''); else open(ids[ids.indexOf(at) + 1]);
+      if (!at) submit.click(); else if (at === ids[ids.length - 1]) home(); else open(ids[ids.indexOf(at) + 1]);
     }
   });
+  // A phone on its side has the width for the question beside its pictures.
+  const wide = matchMedia('(max-height:500px) and (orientation:landscape)'), turn = () => box.toggleAttribute('data-aside', wide.matches);
+  wide.addEventListener('change', turn);
+  turn();
   new MutationObserver(paint).observe(submit, { childList: true, attributes: true, attributeFilter: ['disabled'] });
   return {
     // In the list, touching a card only marks it.

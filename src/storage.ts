@@ -495,6 +495,8 @@ export const numberPref = (id: string, init: number, ok: (n: number) => boolean 
 
 /** Links to the pictures of comments being written in this tab (comment-pictures.ts). */
 export const commentPicturesPref = jsonPref<string[]>('bfb-cm-pictures', [], Array.isArray, 'tab');
+/** Where the floating bar was left on a phone, for folders and for files (phone-fan.ts). */
+export const fanPref = jsonPref<Record<string, { side: 'left' | 'right'; up: number; open: boolean }>>('bfb-fan-v1', {}, v => !!v && typeof v === 'object');
 export const viewPref = textPref(VIEW_KEY, 'details');
 export const palettePref = choicePref(PALETTE_KEY, [RANDOM, ...PALETTES], 'slate');
 /** Where the window's three glows sit, and which colours they take. */

@@ -58,7 +58,7 @@ try {
   check(files.length === 2 && texts.some(t => t.includes('title: "Saved on the phone"')), `the phone's unsent save is written to the folder beside the existing one: ${files.length} files`);
   check(readFileSync(join(savedDir, 'aaaaaaaaaaaa.md'), 'utf8') === theirs, "and the folder's own file is exactly as it was");
   check(!texts.some(t => t.includes('Old Mac row')), "the Mac's older copy of Saved did not replace the phone's row, so it was not written");
-  await page.tap('#fe-rail-saved'); await sleep(900);
+  await page.tap('#fe-rail-places'); await sleep(400); await page.tap('#bfb-sw-places [data-v="saved"]'); await sleep(700);
   const shown = await page.evaluate(() => document.getElementById('fe-sv-list').textContent);
   check(shown.includes('Already in the folder') && shown.includes('Saved on the phone') && !shown.includes('Old Mac row'), `the drawer lists both the folder's save and the phone's own: ${shown.replace(/\s+/g, ' ').slice(0, 120)}`);
   const flags = await page.evaluate(() => ({ dirty: localStorage.getItem('bfbweb:local:bfb-saved-dirty-v1'), backup: localStorage.getItem('bfbweb:local:bfb-saved-premigration-v1') }));

@@ -87,5 +87,11 @@ export const DP_DESK_CSS = `
 .fe-desk-point img{display:block;max-height:16vh;max-width:70%;margin:var(--sp-2) 0;border-radius:var(--r-sm)}
 .fe-desk-write{display:flex;align-items:flex-end;gap:var(--sp-2)}
 #fe-dp[data-desk] .fe-desk-notes textarea{flex:1;min-width:0;min-height:var(--tap);max-height:22vh;box-sizing:border-box;field-sizing:content;resize:none;padding:var(--sp-4) var(--sp-5);font-size:var(--words);line-height:1.4}
-#fe:has(>#fe-main>#fe-dp[data-desk="card"]:not([hidden]))>:is(#fe-bar,#fe-rail){display:none}
+/* On its side: the pictures at the left, and the question with its controls at the right. */
+#fe-dp[data-aside][data-desk="card"][data-pics]{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,40%);grid-template-rows:auto minmax(0,1fr) auto}
+#fe-dp[data-aside][data-desk="card"][data-pics] .fe-desk-stage:not([hidden]){grid-area:1 / 1 / 4 / 2}
+#fe-dp[data-aside][data-desk="card"][data-pics]>:is(.fe-desk-top,.fe-dp-layout,.fe-desk-foot){grid-column:2;max-height:none}
+#fe-dp[data-aside][data-desk="card"][data-full] .fe-desk-stage:not([hidden]){grid-column:1 / 3}
+#fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot){display:none}
+#fe:has(#fe-dp[data-desk="card"]:not([hidden]))>#fe-bar{display:none}
 `;

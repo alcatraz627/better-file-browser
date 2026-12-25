@@ -6,19 +6,21 @@
 // step aside. Taps stay at least 44px, but padding is kept tight so a screen
 // still shows a useful amount of the folder.
 import { runCommand } from './commands';
-import { closeLayer, openLayer, sheetsWhile, type Layer } from './layer';
-import { segHtml, upgradeControls, type Opt, type ValuedEl } from './controls';
+import { closeLayer, sheetsWhile } from './layer';
 import { UI_ICON } from './control-icons';
+import { PHONE_NAV_CSS, TABS_H } from './css/phone';
+import { floatingBar, folderTitle, nameTabs, segment, tabOf, topBar } from './phone-nav';
+import { fitScreen } from './screen-fit';
 import { notes } from './notes';
 import { archivedPref } from './dp-lens';
 import { forMe } from './docs-lens';
 import { openPages } from './home-model';
 
-const BAR = '52px';
+const BAR = TABS_H;
 const SHEETS = '#fe-ctx,.fe-ctx,#fe-crumb-menu,.fe-pmenu';
 
 const PHONE_CSS = `
-@media (max-width:760px){
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
   html.bfb-web,html.bfb-web body{overscroll-behavior:none}
   .bfb-web #fe-body{padding:2px 2px calc(${BAR} + env(safe-area-inset-bottom))}
   .bfb-web #fe-side-rz,.bfb-web #fe-term-btn,.bfb-web #fe-path-btn,.bfb-web #fe-bar > .bar-sep,.bfb-web #fe-side-toggle{display:none!important}
@@ -30,22 +32,19 @@ const PHONE_CSS = `
   .bfb-web #fe-bar{--tap-w:31px;gap:2px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
 
   /* The lens rail, moved out of the sidebar, is the bottom bar. */
-  html.bfb-web #fe > #fe-rail{position:fixed;left:0;right:0;bottom:0;z-index:460;height:calc(${BAR} + env(safe-area-inset-bottom));
+  html.bfb-web #fe > #fe-rail{box-sizing:border-box;position:fixed;left:0;right:0;bottom:var(--below,0px);z-index:460;height:calc(${BAR} + env(safe-area-inset-bottom));
     flex-direction:row;align-items:stretch;gap:0;padding:0 2px env(safe-area-inset-bottom);overflow-x:auto;scrollbar-width:none;
     background:var(--side);border:0;border-top:1px solid var(--bd)}
   html.bfb-web #fe > #fe-rail .fe-rail-btn{flex:1 0 42px;min-width:42px;height:${BAR};padding:0;justify-content:center;border-radius:0}
-  html.bfb-web #fe > #fe-rail .fe-rail-btn em,html.bfb-web #fe > #fe-rail .fe-rail-hl{display:none}
+  html.bfb-web #fe > #fe-rail :is(em,.fe-rail-hl){display:none}
   html.bfb-web #fe > #fe-rail .fe-rail-btn.fe-lit{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
-  html.bfb-web #fe > #fe-rail #fe-rail-comments{display:none}
   html.bfb-web #fe > #fe-rail #fe-rail-decisions{position:relative}
   .bfb-web #bfb-inbox-n{display:inline-block;position:absolute;top:6px;left:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px;border-radius:8px}
-  .bfb-web #bfb-inbox-n[hidden],.bfb-web #bfb-inbox-switch[hidden]{display:none!important}
-  .bfb-web #bfb-inbox-switch{display:flex;margin:2px 8px 4px;flex:none}
-  .bfb-web #bfb-inbox-switch .fe-seg-b{flex:1}
+  .bfb-web #bfb-inbox-n[hidden]{display:none!important}
 
   /* The open lens: a sheet that rises above the bottom bar. */
-  .bfb-web #fe-side{position:fixed!important;left:4px;right:4px;bottom:calc(${BAR} + env(safe-area-inset-bottom) + 4px);top:auto;
-    width:auto!important;height:min(70vh,600px);z-index:450;border-radius:14px;box-shadow:0 -10px 32px rgb(var(--ink) / .4);
+  .bfb-web #fe-side{position:fixed!important;left:4px;right:4px;bottom:calc(var(--below,0px) + ${BAR} + env(safe-area-inset-bottom) + 4px);top:auto;
+    width:auto!important;height:min(calc(var(--seen-h,100dvh) * .7),600px);z-index:450;border-radius:14px;box-shadow:0 -10px 32px rgb(var(--ink) / .4);
     transform:translateY(calc(100% + ${BAR} + 24px));transition:transform var(--t-base) var(--ease);display:flex!important}
   .bfb-web #fe-side.fe-drawer-open{transform:none}
   html.bfb-web #fe #fe-side{z-index:450;width:auto!important;flex-direction:column;overflow:hidden;background:var(--side);border:1px solid var(--bd)}
@@ -56,7 +55,7 @@ const PHONE_CSS = `
   .bfb-web .fe-drawer-scrim.on{opacity:1;pointer-events:auto}
 
   /* Menus rise from the bottom as sheets, over a dimmed page. */
-  html.bfb-web #fe [data-sheet]{position:fixed;inset:auto 4px calc(4px + env(safe-area-inset-bottom));width:auto;margin:0;min-width:0;max-width:none;max-height:70vh;overflow-y:auto;
+  html.bfb-web #fe [data-sheet]{position:fixed;inset:auto 4px calc(var(--below,0px) + 4px + env(safe-area-inset-bottom));width:auto;margin:0;min-width:0;max-width:none;max-height:calc(var(--seen-h,100dvh) * .7);overflow-y:auto;
     border-radius:14px;padding:4px 4px 6px;animation:bfb-sheet-in var(--t-base) var(--ease);transform-origin:bottom center}
   html.bfb-web #fe [data-sheet]::before{content:'';display:block;width:36px;height:4px;margin:2px auto 4px;border-radius:2px;background:var(--bd2)}
   html.bfb-web #fe [data-sheet]::backdrop{background:rgb(0 0 0 / .35)}
@@ -81,8 +80,8 @@ const PHONE_CSS = `
   .bfb-web #fe-phone-btn{display:none}
   .bfb-web #bfb-pages-btn{display:inline-flex;min-width:36px;padding:0 6px;font-variant-numeric:tabular-nums;font-weight:600}
   .bfb-web #bfb-pages-btn span{min-width:20px;height:20px;padding:0 4px;border:1.5px solid currentColor;border-radius:5px;font-size:12px;line-height:17px;text-align:center}
-  html.bfb-web #fe-tabbar{position:fixed;left:4px;right:4px;bottom:calc(4px + env(safe-area-inset-bottom));z-index:465;flex-direction:column;align-items:stretch;
-    max-height:70vh;overflow-y:auto;padding:4px 4px 6px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);
+  html.bfb-web #fe-tabbar{position:fixed;left:4px;right:4px;bottom:calc(var(--below,0px) + 4px + env(safe-area-inset-bottom));z-index:465;flex-direction:column;align-items:stretch;
+    max-height:calc(var(--seen-h,100dvh) * .7);overflow-y:auto;padding:4px 4px 6px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);
     transform:translateY(calc(100% + 40px));transition:transform var(--t-base) var(--ease)}
   html.bfb-web #fe-tabbar::before{content:'';display:block;width:36px;height:4px;margin:2px auto 6px;border-radius:2px;background:var(--bd2);flex:none}
   html.bfb-web #fe-tabbar.bfb-pages-open{transform:none}
@@ -102,26 +101,11 @@ const PHONE_CSS = `
   .bfb-web #fe-side.bfb-reorder :is(.fe-pl-item,.fe-nt-item) > :not(.fe-si-link,.bfb-mv,.fe-si){display:none}
   .bfb-web #fe-side.bfb-reorder :is(.fe-pl-item,.fe-nt-item){display:flex;align-items:center}
 
-  /* The file page: its tools sit at the bottom of the page, keeping Contents,
-     Find, Comments and Edit; Wrap, Raw, Copy and Keep wait under "…". */
-  .bfb-web #fe.fe-file-page #fe-statusbar{display:none}
-  .bfb-web #fe-fp-bar{order:9;border-bottom:0;border-top:1px solid var(--bd);padding:4px}
-  .bfb-web #fe-fp-wrap,.bfb-web #fe-fp-raw,.bfb-web #fe-fp-copy,.bfb-web #fe-fp-keep,.bfb-web #fe-fp-export{display:none!important}
-  .bfb-web #bfb-fp-more{display:inline-flex;flex:none}
-
-  /* A decision page's answer bar stays at the bottom with Submit in reach. */
-  .bfb-web #fe-dp{--dp-pad-y:12px;padding:12px 10px calc(25vh + 72px)}
-  .bfb-web .fe-dp-bar{position:fixed;left:4px;right:4px;bottom:calc(${BAR} + env(safe-area-inset-bottom) + 4px);top:auto;z-index:400;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 4px 4px 10px}
-  .bfb-web .fe-dp-bar > *{flex-shrink:0}
-  .bfb-web #fe-dp-reset,.bfb-web #fe-dp-panel,.bfb-web #fe-dp-copy > span{display:none}
-  .bfb-web .fe-dp-bar-end{position:sticky;right:0;padding-left:6px;background:var(--card)}
-  .bfb-web .fe-dp-side{display:none}
-
   /* Select mode: a tap picks a row; the bar replaces the bottom bar meanwhile. */
   .bfb-web #bfb-select-btn{display:inline-flex;padding:0 10px}
   .bfb-web #bfb-select-btn.on{color:var(--ac)}
   .bfb-web #fe.fe-selecting .fe-acts{display:none}
-  .bfb-web #bfb-select-bar.on{display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:461;
+  .bfb-web #bfb-select-bar.on{display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:var(--below,0px);z-index:461;
     height:calc(${BAR} + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);background:var(--side);border-top:1px solid var(--bd)}
   .bfb-web #bfb-select-n{flex:1;min-width:0;padding-left:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -156,7 +140,7 @@ const PHONE_CSS = `
   .bfb-web .fe-act-more{display:inline-flex;min-width:36px;min-height:36px;color:var(--dm)}
   .bfb-web .fe-tile .fe-acts{position:absolute;top:2px;right:2px;bottom:auto;left:auto;width:auto}
 
-  .bfb-web #fe-toc-rail:not([hidden]){position:fixed!important;left:0;right:0;bottom:calc(${BAR} + env(safe-area-inset-bottom));top:auto;width:auto!important;height:min(70vh,600px);
+  .bfb-web #fe-toc-rail:not([hidden]){position:fixed!important;left:0;right:0;bottom:calc(var(--below,0px) + ${BAR} + env(safe-area-inset-bottom));top:auto;width:auto!important;height:min(calc(var(--seen-h,100dvh) * .7),600px);
     z-index:470;border-radius:14px 14px 0 0;border:1px solid var(--bd);background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);padding-bottom:env(safe-area-inset-bottom)}
   .bfb-web #fe-qlook{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;z-index:420}
   .bfb-web #fe-page .fe-md{padding:14px 14px 72px}
@@ -170,7 +154,7 @@ const PHONE_CSS = `
   .bfb-web #fe-ff:has(#fe-ff-q:placeholder-shown) :is(#fe-ff-n,#fe-ff-prev,#fe-ff-next){display:none}
   .bfb-web #fe-ff:not(:has(#fe-ff-q:placeholder-shown)) ~ .fe-fp-panes{display:none}
   /* Settings, Help and the preview take the screen; there is no side to dock to and no size to pick. */
-  html.bfb-web #fe .fe-dlg-box,html.bfb-web #fe #fe-ql-dialog{--scr-w:calc(100vw - 12px);--scr-h:calc(100dvh - 12px);min-width:var(--scr-w);max-width:var(--scr-w);min-height:var(--scr-h);max-height:var(--scr-h)}
+  html.bfb-web #fe .fe-dlg-box,html.bfb-web #fe #fe-ql-dialog{--scr-w:calc(100vw - 12px);--scr-h:calc(var(--seen-h,100dvh) - 12px);min-width:var(--scr-w);max-width:var(--scr-w);min-height:var(--scr-h);max-height:var(--scr-h)}
   /* The preview's bar: the name and Close first, its tools on a row of their own. */
   .bfb-web #fe-qlook #fe-ql-hdr{--tap-w:32px;flex-wrap:wrap;gap:0;padding:var(--sp-2)}
   html.bfb-web #fe #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-size,.bar-sep,#fe-ql-meta),html.bfb-web #fe #fe-ql-app-group > .bar-sep{display:none}
@@ -179,7 +163,7 @@ const PHONE_CSS = `
   .bfb-web #fe-ql-hdr::before{content:'';order:2;flex:0 0 100%}
   .bfb-web #fe-ql-hdr > :not(#fe-ql-icon,#fe-ql-name,#fe-ql-close){order:3}
   html.bfb-web #fe .fe-dlg-acts > :is(.fe-dlg-place,[id$="-size"]){display:none}
-  .bfb-web .fe-dv-view-box{inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;border-radius:0!important}
+  .bfb-web .fe-dv-view-box{inset:0!important;width:100vw!important;height:var(--seen-h,100dvh)!important;max-width:none!important;border-radius:0!important}
 }
 @keyframes bfb-sheet-in{from{transform:translateY(24px);opacity:.6}}
 @media (pointer:coarse){
@@ -196,18 +180,10 @@ const PHONE_CSS = `
 
 // The Mac's file chooser opens on the Mac's screen, and the interface size is Chrome's own zoom, set by the extension.
 const NOT_HERE = '.bfb-web #fe-open-pick,.bfb-web .fe-set:has(#fe-st-uiscale){display:none}';
-const DESKTOP_ONLY = '.bfb-web #bfb-pages-btn,.bfb-web #bfb-select-btn,.bfb-web #bfb-select-bar,.bfb-web #bfb-inbox-switch,.bfb-web #bfb-inbox-n,.bfb-web #bfb-fp-more,.bfb-web .bfb-reorder-btn{display:none}';
+const DESKTOP_ONLY = '.bfb-web #bfb-pages-btn,.bfb-web #bfb-select-btn,.bfb-web #bfb-select-bar,.bfb-web #bfb-inbox-n,.bfb-web .bfb-reorder-btn{display:none}';
 
-const NARROW = '(max-width:760px)';
+const NARROW = '(max-width:760px),(max-height:500px) and (pointer:coarse)';
 const narrow = () => matchMedia(NARROW).matches;
-
-/** A segmented control, ready to put on the page. */
-function segment(id: string, opts: Opt[], title: string): ValuedEl {
-  const box = document.createElement('div');
-  box.innerHTML = segHtml(id, opts, title);
-  upgradeControls(box);
-  return box.firstElementChild as ValuedEl;
-}
 
 // The open pages: a count on the top bar that opens the tab strip as a sheet.
 function pages(open: boolean): void {
@@ -241,10 +217,9 @@ function drawer(open: boolean): void {
   if (!side) return;
   side.classList.toggle('fe-drawer-open', open);
   document.querySelector('.fe-drawer-scrim')?.classList.toggle('on', open);
-  // The bar lights the lens that is showing, and nothing while the sheet is down.
-  let on = document.querySelector('#fe-rail .fe-rail-btn.on');
-  if (on?.id === 'fe-rail-comments') on = document.getElementById('fe-rail-decisions');
-  for (const b of document.querySelectorAll('#fe-rail .fe-rail-btn')) b.classList.toggle('fe-lit', open && b === on);
+  // The bar lights the tab whose sheet is up, and Files while none is: the page behind is a folder.
+  const on = document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens ?? '', here = open ? tabOf(on) : 'places';
+  for (const b of document.querySelectorAll<HTMLElement>('#fe-rail .fe-rail-btn')) b.classList.toggle('fe-lit', b.dataset.lens === here);
 }
 
 // On a narrow screen the rail (the bottom bar) and the tab strip (a sheet) sit
@@ -270,38 +245,6 @@ function swipeToClose(sel: string, close: (el: HTMLElement) => void): void {
     if (target && y0 >= 0 && e.changedTouches[0].clientY - y0 > 56) close(target);
     y0 = -1; target = null;
   }, { passive: true });
-}
-
-// The file page keeps four tools in reach; the rest open from a "…" as a
-// sheet whose rows press the page's own buttons, so each keeps its behaviour.
-const FP_MORE = ['fe-fp-keep', 'fe-fp-wrap', 'fe-fp-raw', 'fe-fp-copy'];
-function fileTools(): void {
-  const bar = document.getElementById('fe-fp-bar');
-  if (!bar) return;
-  const btn = document.createElement('button');
-  btn.id = 'bfb-fp-more';
-  btn.type = 'button';
-  btn.className = 'btn';
-  btn.dataset.icon = '';
-  btn.title = 'More for this file';
-  btn.setAttribute('aria-label', btn.title);
-  btn.setAttribute('aria-haspopup', 'menu');
-  btn.innerHTML = UI_ICON.more;
-  bar.append(btn);
-  const menu = document.createElement('div');
-  menu.className = 'fe-ctx';
-  let layer: Layer | null = null;
-  btn.addEventListener('click', () => {
-    menu.innerHTML = FP_MORE.map(id => document.getElementById(id)).filter((b): b is HTMLElement => !!b)
-      .map(b => `<div class="row fe-ctx-item${b.classList.contains('on') ? ' on' : ''}" data-for="${b.id}">${b.querySelector('svg')?.outerHTML ?? ''}<span>${b.textContent!.trim()}</span></div>`).join('');
-    layer = openLayer(menu, { kind: 'popover', anchor: btn, role: 'menu', group: 'menu', place: 'above' });
-  });
-  menu.addEventListener('click', e => {
-    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-for]')?.dataset.for;
-    if (!id) return;
-    layer?.close('pick');
-    document.getElementById(id)?.click();
-  });
 }
 
 // Reorder mode for Saved and Notes: dragging a row fights the list's scroll on
@@ -340,16 +283,11 @@ function reorderMode(): void {
   new MutationObserver(dress).observe(side, { childList: true, subtree: true });
 }
 
-// The Inbox: on a phone, Decisions and Comments share one button on the
-// bottom bar, with a switch between them at the top of the sheet. Its badge
-// counts what waits on you: decision pages to answer, and documents with open
-// comments that mention you.
-const INBOX = ['decisions', 'comments'];
-function inbox(): void {
-  const dec = document.getElementById('fe-rail-decisions'), lenses = document.getElementById('fe-lenses');
-  if (!dec || !lenses) return;
-  dec.dataset.hint = 'Inbox: decision pages to answer and comments for you';
-  dec.setAttribute('aria-label', dec.dataset.hint);
+// The Waiting tab's badge counts what waits on you: decision pages to answer,
+// and documents with open comments that mention you.
+function waitingCount(): void {
+  const dec = document.getElementById('fe-rail-decisions');
+  if (!dec) return;
   const badge = document.createElement('span');
   badge.id = 'bfb-inbox-n';
   badge.className = 'badge';
@@ -357,15 +295,6 @@ function inbox(): void {
   badge.dataset.size = 'sm';
   badge.hidden = true;
   dec.append(badge);
-  const sw = segment('bfb-inbox-switch', [{ value: 'decisions', label: 'Decisions' }, { value: 'comments', label: 'Comments' }], 'Inbox');
-  sw.hidden = true;
-  sw.addEventListener('change', () => document.getElementById('fe-rail-' + sw.value)?.click());
-  lenses.before(sw);
-  document.addEventListener('bfb-lens', e => {
-    const lens = (e as CustomEvent<string>).detail;
-    sw.hidden = !INBOX.includes(lens);
-    if (!sw.hidden) sw.value = lens;
-  });
   const count = () => Promise.all([notes.dpPages().catch(() => []), notes.docsIndex().catch(() => [])]).then(([pages, docs]) => {
     const n = openPages(pages, new Set(archivedPref.get())).filter(r => r.state === 'waiting').length + docs.filter(d => d.open > 0 && forMe(d)).length;
     badge.textContent = String(n);
@@ -439,7 +368,7 @@ function whenBuilt(then: () => void): void {
 whenBuilt(() => {
   const style = document.createElement('style');
   style.id = 'bfb-phone-css';
-  style.textContent = DESKTOP_ONLY + NOT_HERE + PHONE_CSS;
+  style.textContent = DESKTOP_ONLY + NOT_HERE + PHONE_CSS + PHONE_NAV_CSS;
   document.head.append(style);
   // The dimmed page sits right before the sidebar, in the same stacking
   // context, so the lens sheet stays above it and takes its own taps.
@@ -451,8 +380,14 @@ whenBuilt(() => {
   addPagesButton();
   noteEditorSwitch();
   selectMode();
-  inbox();
-  fileTools();
+  nameTabs();
+  waitingCount();
+  const fileMode = document.getElementById('fe')!.classList.contains('fe-file-page');
+  topBar(fileMode || !document.getElementById('fe-dp')?.hidden);
+  if (!fileMode) folderTitle();
+  floatingBar(fileMode, drawer);
+  drawer(false);
+  fitScreen(document.getElementById('fe')!);
   reorderMode();
   matchMedia(NARROW).addEventListener('change', placeRail);
   document.addEventListener('click', e => {
@@ -462,7 +397,9 @@ whenBuilt(() => {
     // The sidebar's own handler still switches the lens.
     const b = t.closest<HTMLElement>('#fe-rail .fe-rail-btn');
     if (b) {
-      const close = isOpen() && b.classList.contains('on');
+      const on = document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens ?? '', close = isOpen() && b.dataset.lens === tabOf(on);
+      // The open tab again: the sheet goes down and its list stays as it was.
+      if (close) { e.preventDefault(); e.stopPropagation(); }
       pages(false);
       requestAnimationFrame(() => drawer(!close));
       return;

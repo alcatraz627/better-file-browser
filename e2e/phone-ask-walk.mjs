@@ -80,10 +80,12 @@ try {
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e).slice(0, 200)));
+  // On a file, Ask is on the floating bar.
+  const tapAsk = async () => { await page.waitForSelector('.bfb-fan-row button'); await (await page.evaluateHandle(() => [...document.querySelectorAll('.bfb-fan-row button')].find(b => b.textContent.trim() === 'Ask'))).asElement().tap(); await sleep(400); };
   const openAsk = async () => {
     await page.goto(`${BASE}${readme}`, { waitUntil: 'load' });
     await page.waitForSelector('#fe-page .fe-md h1');
-    await page.tap('#fe-rail-ask');
+    await tapAsk();
     await page.waitForFunction(() => JSON.parse(document.getElementById('fe-ask-model')?.dataset.opts || '[]').length > 1, { timeout: 15000 });
   };
   const ask = async text => { await page.type('#fe-ask-q', text); await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta'); };
@@ -128,7 +130,7 @@ try {
   await page.goto(`${BASE}${fixture}/`, { waitUntil: 'load' });
   await sleep(300);
   await page.goto(`${BASE}${readme}`, { waitUntil: 'load' });
-  await page.tap('#fe-rail-ask');
+  await tapAsk();
   // The question is drawn first and the words so far a moment later.
   await page.waitForFunction(s => /Stream code two/.test(document.querySelector(s + ' .fe-ask-q')?.textContent ?? '') && /Here/.test(document.querySelector(s + ' .fe-ask-a')?.textContent ?? ''), { timeout: 5000 }, last).catch(() => null);
   const back = await page.$eval(last, t => ({ q: t.querySelector('.fe-ask-q')?.textContent, a: t.querySelector('.fe-ask-a')?.textContent ?? '' })).catch(() => null);

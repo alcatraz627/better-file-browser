@@ -345,6 +345,8 @@
    "set": "web",
    "when": [
     "src/phone*.ts",
+    "src/css/phone.ts",
+    "src/screen-fit.ts",
     "native/web_server.py"
    ],
    "alone": true,
@@ -503,6 +505,20 @@
    "file": "native/web_server.py",
    "find": "if HOST_OK.match(self.headers.get('Host', '')):",
    "replace": "if True:",
+   "suite": "page: phone"
+  },
+  {
+   "name": "the phone's tabs stand above the browser's own bar",
+   "file": "src/screen-fit.ts",
+   "find": "el.style.setProperty('--below',",
+   "replace": "el.style.setProperty('--unused',",
+   "suite": "page: phone"
+  },
+  {
+   "name": "sliding up from the round button picks an action",
+   "file": "src/phone-fan.ts",
+   "find": "        mode = 'slide';",
+   "replace": "",
    "suite": "page: phone"
   },
   {

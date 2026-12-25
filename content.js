@@ -1479,6 +1479,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     return ok(n) ? n : init;
   }, (v) => String(v));
   var commentPicturesPref = jsonPref("bfb-cm-pictures", [], Array.isArray, "tab");
+  var fanPref = jsonPref("bfb-fan-v1", {}, (v) => !!v && typeof v === "object");
   var viewPref = textPref(VIEW_KEY, "details");
   var palettePref = choicePref(PALETTE_KEY, [RANDOM, ...PALETTES], "slate");
   var skyPref = choicePref(SKY_KEY, [RANDOM, ...SKY_IDS], "aurora");
@@ -12021,6 +12022,13 @@ ${fence}`;
   function goSpot(hash) {
     location.hash = hash;
   }
+  function stepIn() {
+    history.pushState(history.state, "");
+  }
+  function stepOut() {
+    history.back();
+  }
+  var onStepOut = (fn) => window.addEventListener("popstate", fn);
   function reload() {
     location.reload();
   }
@@ -25542,6 +25550,7 @@ ${t}`)) say2("Note title saved");
       box3.querySelector('.fe-desk-tabs [aria-current="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
     };
     const open2 = (id) => {
+      if (!at2) stepIn();
       show(id);
       p.go(id);
     };
@@ -25557,6 +25566,21 @@ ${t}`)) say2("Note title saved");
         box3.dataset.full = "";
       } else delete box3.dataset.full;
     };
+    const home = () => {
+      if (notes2?.open()) note2(false);
+      delete box3.dataset.full;
+      stepOut();
+    };
+    onStepOut(() => {
+      if (!on || !at2) return;
+      if (box3.dataset.full !== void 0) full();
+      else if (notes2?.open()) note2(false);
+      else {
+        show("");
+        return;
+      }
+      stepIn();
+    });
     box3.addEventListener("click", (e) => {
       const t = e.target, c = t.closest(".fe-dp-card");
       if (!on || at2 || !c) return;
@@ -25587,19 +25611,20 @@ ${t}`)) say2("Note title saved");
         const sw2 = card5()?.querySelector(".fe-dp-agree-sw");
         if (sw2 && String(sw2.checked) !== ok.dataset.agree) sw2.click();
       } else if (t.closest(".fe-desk-slide") || act3 === "full") full();
-      else if (act3 === "home") {
-        if (notes2?.open()) note2(false);
-        show("");
-      } else if (act3 === "study") open2(ids[0]);
+      else if (act3 === "home") home();
+      else if (act3 === "study") open2(ids[0]);
       else if (act3 === "note") note2(!notes2?.open());
       else if (act3 === "choose") card5()?.querySelector(`.fe-dp-opt[data-code="${CSS.escape(look2)}"] input`)?.click();
       else if (act3 === "next") {
         if (notes2?.open()) note2(false);
         if (!at2) submit.click();
-        else if (at2 === ids[ids.length - 1]) show("");
+        else if (at2 === ids[ids.length - 1]) home();
         else open2(ids[ids.indexOf(at2) + 1]);
       }
     });
+    const wide2 = matchMedia("(max-height:500px) and (orientation:landscape)"), turn2 = () => box3.toggleAttribute("data-aside", wide2.matches);
+    wide2.addEventListener("change", turn2);
+    turn2();
     new MutationObserver(paint3).observe(submit, { childList: true, attributes: true, attributeFilter: ["disabled"] });
     return {
       // In the list, touching a card only marks it.
@@ -25626,6 +25651,9 @@ ${t}`)) say2("Note title saved");
       }
     };
   }
+
+  // src/screen-fit.ts
+  var PHONE = "(max-width:760px) and (pointer:coarse), (max-height:500px) and (pointer:coarse)";
 
   // src/dp-cap-text.ts
   var TYPING_MS = 500;
@@ -26766,7 +26794,7 @@ ${more}` : more;
       if (on) box3.scrollTop = 0;
       else current5?.scrollIntoView({ block: "start" });
     };
-    const small = matchMedia("(max-width:760px) and (pointer:coarse)");
+    const small = matchMedia(PHONE);
     const fitScreen = () => {
       if (small.matches) setOne(false);
       desk?.set(small.matches);
@@ -32544,7 +32572,13 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 .fe-desk-point img{display:block;max-height:16vh;max-width:70%;margin:var(--sp-2) 0;border-radius:var(--r-sm)}
 .fe-desk-write{display:flex;align-items:flex-end;gap:var(--sp-2)}
 #fe-dp[data-desk] .fe-desk-notes textarea{flex:1;min-width:0;min-height:var(--tap);max-height:22vh;box-sizing:border-box;field-sizing:content;resize:none;padding:var(--sp-4) var(--sp-5);font-size:var(--words);line-height:1.4}
-#fe:has(>#fe-main>#fe-dp[data-desk="card"]:not([hidden]))>:is(#fe-bar,#fe-rail){display:none}
+/* On its side: the pictures at the left, and the question with its controls at the right. */
+#fe-dp[data-aside][data-desk="card"][data-pics]{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,40%);grid-template-rows:auto minmax(0,1fr) auto}
+#fe-dp[data-aside][data-desk="card"][data-pics] .fe-desk-stage:not([hidden]){grid-area:1 / 1 / 4 / 2}
+#fe-dp[data-aside][data-desk="card"][data-pics]>:is(.fe-desk-top,.fe-dp-layout,.fe-desk-foot){grid-column:2;max-height:none}
+#fe-dp[data-aside][data-desk="card"][data-full] .fe-desk-stage:not([hidden]){grid-column:1 / 3}
+#fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot){display:none}
+#fe:has(#fe-dp[data-desk="card"]:not([hidden]))>#fe-bar{display:none}
 `;
 
   // src/css/dp-captures.ts
