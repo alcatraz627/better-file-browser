@@ -76,7 +76,15 @@ try {
   const reach = async where => { const bad = await outOfReach(); check(!bad.length, `${where}: every control shows above the browser's bar and fits a thumb: ${JSON.stringify(bad)}`); };
 
   await reach('the list'); await shot('list');
-  await tap('.fe-dp-card[data-id="D1"] .fe-dv-stage-view');
+  const first_ = await tab.evaluate(() => { const t = document.querySelector('.fe-desk-tile').getBoundingClientRect(), i = document.querySelector('.fe-desk-thumb').getBoundingClientRect(); return { picture: Math.round(i.top), seen: window.visualViewport.height, tiles: document.querySelectorAll('.fe-desk-tile').length, next: t.right < innerWidth }; });
+  check(first_.tiles === 2 && first_.next && first_.picture < first_.seen / 2, `the first question's pictures start in the upper half, and the next option shows at the edge: ${JSON.stringify(first_)}`);
+  await tap('[data-choose="b"]');
+  check(await picked() === 'b' && await tab.$eval('[data-to-tile="b"]', b => b.hasAttribute('data-chosen')), 'a tile chooses its option, and its number says so');
+  await tap('[data-to-tile="a"]'); await sleep(400); await tap('[data-choose="a"]');
+  await tap('.fe-desk-more'); await shot('tools');
+  check(await tab.$$eval('.fe-ctx-item', l => l.filter(x => x.getBoundingClientRect().height >= 43).length) >= 6, 'the page\'s tools wait behind one button, each a row a thumb can hit');
+  await tab.keyboard.press('Escape'); await sleep(200);
+  await tap('.fe-dp-card[data-id="D1"] .fe-desk-thumb');
   check(await tab.$eval('#fe-dp', b => b.dataset.desk === 'card' && b.hasAttribute('data-pics')), 'a tap on a picture in the list opens its question');
   await reach('a question'); await shot('question');
   const room = await tab.evaluate(() => document.querySelector('.fe-desk-stage').getBoundingClientRect().height / window.visualViewport.height);
@@ -88,33 +96,64 @@ try {
   await tap('.fe-desk-screens [data-screen="1"]'); await sleep(500);
   await tap(`[data-tone-pick="${THEME === 'light' ? 'dark' : 'light'}"]`);
   const other = await showing();
+  // A swipe past the last picture goes on to the next option.
+  const flick = async dx => { await tab.touchscreen.touchStart(200, 300); for (let i = 1; i <= 6; i++) { await tab.touchscreen.touchMove(200 + dx * i / 6, 300); await sleep(16); } await tab.touchscreen.touchEnd(); await sleep(500); };
+  await flick(260); await flick(260);
+  const went = await showing(), chosen = await picked();
+  check(went.startsWith('deck') && chosen === 'a', `a swipe before the first picture goes to the option before: ${went}`);
+  await tap('[data-look="b"]'); await tap('.fe-desk-screens [data-screen="1"]'); await sleep(400);
   await tap('[data-look="a"]');
   check(/^scroll-chat/.test(other) && await showing() === other.replace('scroll', 'deck'), `the screen and the theme stay while options are flipped: ${other}, ${await showing()}`);
   await tap('[data-look="b"]');
   await tap('[data-desk="choose"]');
   check(await picked() === 'b', 'Choose picks the option in view');
-  await tap('.fe-desk-slide');
+  // A picture is read up close, and the other option is then read at the same spot.
+  const close = () => tab.evaluate(() => { const s = document.querySelector('.fe-desk-strip'), at = s.children[Math.round(s.scrollLeft / s.clientWidth)].firstElementChild; return at.style.transform; });
+  const mid = await tab.$eval('.fe-desk-strip', s => { const r = s.getBoundingClientRect(); return { x: r.x + r.width * .7, y: r.y + r.height / 2 }; });
+  const twice = async () => { await tab.touchscreen.tap(mid.x, mid.y); await sleep(60); await tab.touchscreen.tap(mid.x, mid.y); await sleep(400); };
+  await twice();
+  const near = await close();
+  await tap('[data-look="a"]');
+  check(/scale\(([2-9]|1\.[5-9])/.test(near) && await close() === near, `a double tap goes close, and flipping the option keeps the spot: ${near}, ${await close()}`);
+  await shot('close');
+  await tab.touchscreen.touchStart(mid.x, mid.y); for (let i = 1; i <= 6; i++) await tab.touchscreen.touchMove(mid.x - i * 12, mid.y); await tab.touchscreen.touchEnd(); await sleep(500);
+  check(await close() !== near && (await showing()).startsWith('deck-chat'), `a finger moves the close picture and not the row: ${await close()}`);
+  await twice();
+  check(/scale\(1\)/.test(await close()), `a second double tap shows the whole picture: ${await close()}`);
+  await tap('[data-look="b"]');
+  const fills = async () => { await tap('.fe-desk-slide'); await sleep(350); };
+  await fills();
   await reach('a picture filling the page');
   await tap('[data-desk="full"]');
 
   // Back comes out of the picture, then out of the question, and never leaves the page.
-  await tap('.fe-desk-slide');
+  await fills();
   const back = async () => { await tab.evaluate(() => history.back()); await sleep(300); return tab.$eval('#fe-dp', b => `${b.dataset.desk}${b.dataset.full === undefined ? '' : ' full'}`); };
   const backs = [await back(), await back()];
   check(backs.join() === 'card,home', `Back leaves the full picture, then the question: ${backs}`);
-  await tap('[data-desk="study"]');
+  await tap('.fe-dp-card[data-id="D1"] .fe-desk-thumb');
   await tap('[data-look="b"]');
   await tab.setViewport({ width: 820, height: 390, isMobile: true, hasTouch: true }); await sleep(400);
   await reach('the phone on its side'); await shot('side');
+  const inRow = await tab.evaluate(() => { const row = document.querySelector('.fe-desk-opts'), on = row.querySelector('[aria-pressed="true"]'); return on.offsetParent === row; });
+  check(inRow, 'on its side, the option in view is found in its own row, so the row scrolls to it');
   await phone(TALL); await sleep(400);
 
   await tap('.fe-desk-note');
   await tab.keyboard.type('Keep both'); await tab.keyboard.press('Enter');
-  await tap('[data-scope="option"]');
+  await tap('[data-about="Deck"]');
+  const seenDeck = (await showing()).startsWith('deck');
+  await tap('[data-about="Scroll"]');
+  check(seenDeck && (await showing()).startsWith('scroll') && await picked() === 'b', 'naming what a note is about brings up its picture and chooses nothing');
   await tab.keyboard.type('Easier to compare'); await tab.keyboard.press('Enter');
   check(await note() === 'Keep both\nScroll: Easier to compare', `notes say what they are about: ${JSON.stringify(await note())}`);
-  await phone(TALL - 300); await sleep(400);
+  await phone(507); await sleep(400);   // what a real phone shows above its keyboard
+  check(await tab.$eval('html', () => !!document.querySelector('[data-typing]')) && !await tab.$eval('.fe-desk-top', t => t.checkVisibility()), 'with the keyboard up, the tabs give their room to the picture');
   await reach('writing with the keyboard up'); await shot('writing');
+  const left = await tab.evaluate(() => document.querySelector('.fe-desk-stage').getBoundingClientRect().height / window.visualViewport.height);
+  check(left >= .4, `the picture keeps at least two fifths of what shows beside the keyboard: ${left.toFixed(2)}`);
+  check(await tab.$$eval('.fe-desk-points li', l => l.filter(x => x.checkVisibility()).length) === 1, 'with an option named, only its own notes show');
+  await tap('[data-scope="question"]');
   const grabs = await tab.$$eval('.fe-desk-grab', l => l.map(g => { const r = g.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
   await tab.touchscreen.touchStart(grabs[1].x, grabs[1].y);
   for (let i = 1; i <= 6; i++) await tab.touchscreen.touchMove(grabs[1].x, grabs[1].y - i * 12);
@@ -132,8 +171,14 @@ try {
   await tap('[data-desk="next"]');
   check(await tab.$eval('.fe-dp-card.current', c => c.dataset.id) === 'D2', 'Next goes to the next question');
   await reach('a question with no pictures');
+  await tab.evaluate(() => { const b = document.querySelector('[data-desk="next"]'); b.click(); b.click(); });
+  await sleep(300);
+  check(await tab.$eval('#fe-dp', b => b.dataset.desk) === 'home' && !await tab.$('.fe-yesno'), 'a second tap where Next was does not start to send');
+  await sleep(700);
   await tap('[data-desk="next"]');
-  await tap('[data-desk="next"]');
+  const asked = await tab.$eval('#fe-yesno-n', n => n.textContent);
+  check(asked === 'D1 Scroll, D2 Today, 2 notes' && !existsSync(join(page, '.answer.json')), `Submit first says what would go: ${asked}`);
+  await tap('.fe-yesno [data-a="yes"]');
   for (let i = 0; i < 50 && !existsSync(join(page, '.answer.json')); i++) await sleep(100);
   const sent = existsSync(join(page, '.answer.json')) ? JSON.parse(readFileSync(join(page, '.answer.json'), 'utf8')).answer : '';
   check(/D1b/.test(sent) && /D2a/.test(sent) && ['Scroll: Easier to compare', 'Keep both ways', 'Good page'].every(t => sent.includes(t)), `Submit sends the picks and every note: ${JSON.stringify(sent)}`);

@@ -1,7 +1,7 @@
 // Getting about bfb on a phone: five named tabs along the bottom, a top bar
 // with one way up and one "…", and the folder's name large above its files.
 // Every button here presses one the page already has, so each keeps its behaviour.
-import { closeLayer, openLayer } from './layer';
+import { buttonSheet, rowsOf } from './button-sheet';
 import { segHtml, upgradeControls, type Opt, type ValuedEl } from './controls';
 import { PI } from './icons';
 import { GLYPH, UI_ICON } from './control-icons';
@@ -26,22 +26,6 @@ function iconButton(id: string, icon: string, title: string): HTMLButtonElement 
   b.setAttribute('aria-label', title);
   return b;
 }
-
-interface SheetRow { label: string; from: HTMLElement; icon?: string }
-/** Open a sheet of the page's own buttons, each as a named row. */
-function buttonSheet(anchor: HTMLElement, rows: SheetRow[]): void {
-  const menu = document.createElement('div');
-  menu.className = 'fe-ctx';
-  menu.innerHTML = rows.map((r, i) => `<div class="row fe-ctx-item${r.from.matches('.on,[aria-pressed="true"],[aria-checked="true"]') ? ' on' : ''}" role="menuitem" data-at="${i}">${r.icon ?? r.from.querySelector('svg')?.outerHTML ?? ''}<span>${esc(r.label)}</span></div>`).join('');
-  openLayer(menu, { kind: 'popover', anchor, role: 'menu', group: 'menu', place: 'above' });
-  menu.addEventListener('click', e => {
-    const at = (e.target as HTMLElement).closest<HTMLElement>('[data-at]')?.dataset.at;
-    if (!at) return;
-    closeLayer(menu, 'pick');
-    rows[Number(at)].from.click();
-  });
-}
-const rowsOf = (l: [string, string][]): SheetRow[] => l.flatMap(([id, label]) => { const from = byId(id); return from && !from.hidden ? [{ label, from }] : []; });
 
 // The lenses behind each of the five tabs. A tab with several has a switch on top of its sheet.
 const TABS: { tab: string; name: string; also: [string, string][] }[] = [

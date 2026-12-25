@@ -49,9 +49,10 @@ interface PreviewDeps {
 export function previewEntry(): Entry | null { return currentEntry; }
 /** The file the preview shows beside or over the listing; null when closed, in the Gallery's stage, or editing a note. */
 export function lookedAt(): Entry | null { return overlay && overlay.style.display !== 'none' && !galleryHost && !editingPath() ? currentEntry : null; }
-let onLook: () => void = () => {};
+const lookers: (() => void)[] = [];
+const onLook = () => lookers.forEach(f => f());
 /** Hear when the preview opens on a file, moves to another, or closes. */
-export function watchPreview(fn: () => void): void { onLook = fn; }
+export function watchPreview(fn: () => void): void { lookers.push(fn); }
 /** Show or hide the comments on the web page in the preview. */
 export function togglePreviewComments(): void { pageComments.toggle(); }
 /** Stop asking for a spot to comment on; false when the preview was not. */
@@ -350,6 +351,7 @@ const notePanel = {
     deps.dockRoom?.(layout.mode === 'side' && !galleryHost);
     if (!isPreviewDocked()) raise(overlay);
     syncSaveBtn();
+    onLook();
   },
   text(text: string) { currentText = text; },
   close: () => closePreview(),

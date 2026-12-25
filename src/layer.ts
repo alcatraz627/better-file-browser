@@ -132,6 +132,7 @@ export function openLayer(el: HTMLElement, opts: LayerOptions): Layer {
         if (back?.isConnected) back.focus({ preventScroll: true });
       }
       opts.onClose?.(why);
+      heard.forEach(f => f());
     },
   };
   stack.push(layer);
@@ -141,6 +142,7 @@ export function openLayer(el: HTMLElement, opts: LayerOptions): Layer {
   const f = opts.focus ?? (MODAL[opts.kind] ? 'first' : 'none');
   if (f === 'first') el.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
   else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
+  heard.forEach(h => h());
   return layer;
 }
 
@@ -178,6 +180,10 @@ export function sheetsWhile(when: MediaQueryList, which: string): void {
   when.addEventListener('change', () => stack.forEach(l => l.place()));
 }
 let isSheet: (el: HTMLElement) => boolean = () => false;
+
+/// Hear each time a layer opens or closes.
+export function onLayers(fn: () => void): void { heard.push(fn); }
+const heard: (() => void)[] = [];
 
 /// The topmost open layer, if any.
 export function topmost(): Layer | null { return stack[stack.length - 1] ?? null; }
@@ -309,7 +315,7 @@ function wire(): void {
 export function hoverCard(anchor: HTMLElement, build: () => HTMLElement | null, o: { delay?: number; hide?: number; place?: LayerOptions['place']; align?: LayerOptions['align'] } = {}): () => void {
   let timer = 0, layer: Layer | null = null, dragging = false;
   const show = () => {
-    if (dragging || layer?.open) return;
+    if (dragging || layer?.open || matchMedia('(hover:none)').matches) return;
     const el = build();
     if (!el) return;
     layer = openLayer(el, { kind: 'hovercard', anchor, place: o.place ?? 'right', align: o.align, role: 'tooltip', focus: 'none' });

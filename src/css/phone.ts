@@ -37,7 +37,8 @@ export const PHONE_NAV_CSS = `
   .bfb-web #fe-bc .fe-crumb.cur{font-size:16px}
   .bfb-web #fe:not(.fe-file-page,[data-scrolled]):has(#fe-dp[hidden]):has(#fe-home-page[hidden]) #fe-bc > .fe-cg:has(.cur){display:none}
   .bfb-web #fe:not(.fe-file-page,[data-scrolled]):has(#fe-dp[hidden]):has(#fe-home-page[hidden]) #fe-bc > .fe-cg:not(:has(.cur)):nth-last-child(1 of .fe-cg:not(:has(.cur))){display:inline-flex}
-  .bfb-web #fe[data-scrolled] #fe-bc > .fe-cg:not(:has(.cur)){display:none}
+  /* A file's name needs the whole bar; the arrow beside it goes up. */
+  .bfb-web #fe:is([data-scrolled],.fe-file-page) #fe-bc > .fe-cg:not(:has(.cur)){display:none}
   .bfb-web #bfb-title{display:block;flex:none;padding:var(--sp-2) var(--sp-6) var(--sp-3);overflow:hidden}
   .bfb-web #bfb-title h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .bfb-web #bfb-title p{margin:var(--sp-1) 0 0;font-size:14px;color:var(--mt)}

@@ -13,7 +13,7 @@ import { jsonPref, flagPref, textPref } from './storage';
 import { dpIo } from './dp-io';
 import { bind, runCommand } from './commands';
 import { bodyHtml, sectionGroup } from './dp-cards';
-import { restoreState, draftedState, flagOf, progress, stateKey, parseDpConfig, type DpState, type DpConfig, type DpOrigin } from './dp-form';
+import { restoreState, draftedState, flagOf, pick, progress, stateKey, parseDpConfig, type DpState, type DpConfig, type DpOrigin } from './dp-form';
 import { ago } from './dp-lens';
 import type { DocView, DocViewCtx } from './docview';
 import { wireMedia, unzoomAll, showMarks } from './docview-media';
@@ -162,6 +162,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   const notesOn = flagPref('bfb-dp-notes-on', false);
   const notesAllowed = cfg.notes !== false;
   let state = restoreState(cfg, saved.get());
+  const draftsLeft = new Set<string>();
   const rail = box.querySelector<HTMLElement>('.fe-dv-outline')!;
   const cards = () => [...box.querySelectorAll<HTMLElement>('.fe-dp-card')];
   // The boxes to fill in keep their own state; nothing in them is ever a draft the page wrote.
@@ -235,7 +236,11 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     const t = e.target as HTMLInputElement;
     const c = t.closest<HTMLElement>('.fe-dp-card');
     if (!c) return;
-    if (t.type === 'radio') { state.picks[c.dataset.id!] = t.value; stages.choose(c, t.value); }
+    if (t.type === 'radio') {
+      const id = c.dataset.id!, ta = c.querySelector<HTMLTextAreaElement>('textarea[data-note]');
+      pick(cfg, state, id, t.value, draftsLeft); stages.choose(c, t.value);
+      if (ta && ta.value !== (state.notes[id] ?? '')) ta.value = state.notes[id] ?? '';
+    }
     else if (t.classList.contains('fe-dp-agree-sw')) { state.agree[c.dataset.id!] = t.checked; c.classList.toggle('disagree', !t.checked); }
     else return;
     focusCard(c, false);

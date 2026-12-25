@@ -21,13 +21,13 @@ export function pointsOf(note: string, names: string[]): Point[] {
 export const noteOf = (points: Point[]): string => points.filter(p => p.text.trim()).map(p => (p.about ? `${p.about}: ` : '') + p.text.trim().replace(/\s*\n\s*/g, ' ')).join('\n');
 
 /** Where a note is kept: the text box of a card, or the one that ends the page. */
-export interface NoteHome { id: string | null; box: HTMLTextAreaElement; names: string[] }
+export interface NoteHome { id: string | null; box: HTMLTextAreaElement; names: string[]; /** What the asker wrote there before the person came. */ draft: string }
 export interface NotesParts {
   root: HTMLElement; base: string;
   /** The notes to show for the question on screen and for the whole page. */
   question(): NoteHome | null; page(): NoteHome | null;
-  /** The option being looked at, by name; '' when there is none. */
-  option(): string;
+  /** An option was picked as what the note is about, so its pictures should show. */
+  lookAt(name: string): void;
   keep(id: string | null, files: File[]): Promise<string[]>;
   changed(): void;
 }
@@ -45,18 +45,22 @@ export function wireNotes(p: NotesParts): { show(on: boolean): void; open(): boo
   const el = p.root.querySelector<HTMLElement>('.fe-desk-notes')!, list = el.querySelector('ul')!, ta = el.querySelector('textarea')!;
   const pick = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true });
   el.append(pick);
-  let scope: Scope = 'question', points: Point[] = [], home: NoteHome | null = null, wrote = '', draftAbout = '';
+  let scope: Scope = 'question', points: Point[] = [], home: NoteHome | null = null, wrote = '', option = '';
   const homeNow = () => scope === 'page' ? p.page() : p.question();
-  const about = () => scope !== 'option' ? '' : ta.value.trim() && draftAbout ? draftAbout : p.option();
+  const about = () => scope === 'option' ? option : '';
 
-  const pointHtml = (x: Point, i: number) => `<li data-at="${i}"><button type="button" class="btn fe-desk-grab" data-icon title="Drag to reorder" aria-label="Move this note">${UI_ICON.list}</button>
-      <span class="fe-desk-point" role="button" tabindex="0">${x.about ? `<b>${esc(x.about)}</b> ` : ''}${mdInline(x.text, p.base, { html: false })}</span>
+  const drafted = (x: Point) => !!home?.draft && pointsOf(home.draft, home.names).some(d => d.text === x.text && d.about === x.about);
+  // With an option named, only what is said about it shows; the rest keeps its place.
+  const pointHtml = (x: Point, i: number) => `<li data-at="${i}"${scope === 'option' && x.about !== option ? ' hidden' : ''}><button type="button" class="btn fe-desk-grab" data-icon title="Drag to reorder" aria-label="Move this note">${UI_ICON.list}</button>
+      <span class="fe-desk-point" role="button" tabindex="0">${drafted(x) ? '<span class="badge" data-size="sm" data-tone="quiet">Draft</span> ' : ''}${x.about ? `<b>${esc(x.about)}</b> ` : ''}${mdInline(x.text, p.base, { html: false })}</span>
       <button type="button" class="btn" data-icon data-desk="drop" title="Remove this note" aria-label="Remove this note">${UI_ICON.close}</button></li>`;
   const paint = () => {
-    const scopes: [Scope, string, boolean][] = [['question', 'Question', !!p.question()], ['option', about() || p.option(), !!p.question() && !!p.option()], ['page', 'Whole page', !!p.page()]];
-    el.querySelector('.fe-desk-scopes')!.innerHTML = scopes.filter(s => s[2]).map(([s, label]) => `<button type="button" class="btn" data-scope="${s}" aria-pressed="${s === scope}"><span>${esc(label)}</span></button>`).join('');
+    const ask = p.question(), scopes: [Scope, string][] = [...(ask ? [['question', 'Question'], ...ask.names.map(n => ['option', n])] : []), ...(p.page() ? [['page', 'Page']] : [])] as [Scope, string][];
+    const row = el.querySelector<HTMLElement>('.fe-desk-scopes')!;
+    row.innerHTML = scopes.map(([s, label]) => `<button type="button" class="btn" data-scope="${s}" data-about="${esc(label)}" aria-pressed="${s === scope && (s !== 'option' || label === option)}"><span>${esc(label)}</span></button>`).join('');
+    const on = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
     list.innerHTML = points.map(pointHtml).join('');
-    list.hidden = !points.length;
   };
   // What is being typed is part of the note already, so leaving the page loses nothing.
   const save = () => {
@@ -72,17 +76,17 @@ export function wireNotes(p: NotesParts): { show(on: boolean): void; open(): boo
     const text = [ta.value.trim(), more].filter(Boolean).join(' ');
     if (!text) return;
     points.push({ about: about(), text });
-    ta.value = ''; draftAbout = '';
+    ta.value = '';
     save(); paint();
     list.scrollTop = list.scrollHeight;
   };
   const read = () => {
     if (scope !== 'page' && !p.question()) scope = 'page';
-    if (scope === 'option' && !p.option()) scope = 'question';
+    if (scope === 'option' && !p.question()!.names.includes(option)) scope = 'question';
     home = homeNow();
     wrote = home?.box.value ?? '';
     points = home ? pointsOf(wrote, home.names) : [];
-    ta.value = ''; draftAbout = '';
+    ta.value = '';
     paint();
   };
   const edit = (li: HTMLElement) => {
@@ -92,15 +96,23 @@ export function wireNotes(p: NotesParts): { show(on: boolean): void; open(): boo
     li.querySelector('.fe-desk-point')!.replaceWith(box);
     box.focus(); box.setSelectionRange(box.value.length, box.value.length);
     box.addEventListener('input', () => { x.text = box.value; save(); });
-    box.addEventListener('blur', () => { points = points.filter(y => y.text.trim()); save(); paint(); }, { once: true });
+    box.addEventListener('blur', () => {
+      save();
+      // The tap that ended the change may be on another button here, which has to be there still to take it.
+      setTimeout(() => { if (points.includes(x) && !x.text.trim()) points.splice(points.indexOf(x), 1); if (!list.querySelector('textarea:focus')) paint(); });
+    }, { once: true });
   };
 
   el.addEventListener('click', e => {
-    const t = e.target as HTMLElement, li = t.closest<HTMLElement>('li'), to = t.closest<HTMLElement>('[data-scope]')?.dataset.scope as Scope | undefined;
+    const t = e.target as HTMLElement, li = t.closest<HTMLElement>('li'), chip = t.closest<HTMLElement>('[data-scope]')?.dataset, to = chip?.scope as Scope | undefined;
     const act = t.closest<HTMLElement>('[data-desk]')?.dataset.desk;
     if (to) {
       // Words already typed move with the choice of what they are about, except to the page's own note.
-      if ((to === 'page') !== (scope === 'page')) { add(); scope = to; read(); } else { scope = to; draftAbout = to === 'option' ? p.option() : ''; save(); paint(); }
+      const moved = (to === 'page') !== (scope === 'page');
+      if (moved) add();
+      scope = to; option = to === 'option' ? chip!.about! : '';
+      if (moved) read(); else { save(); paint(); }
+      if (option) p.lookAt(option);
       ta.focus();
     } else if (act === 'add') { add(); ta.focus(); }
     else if (act === 'pic') pick.click();
@@ -108,7 +120,7 @@ export function wireNotes(p: NotesParts): { show(on: boolean): void; open(): boo
     else if (t.closest('.fe-desk-point') && li && !t.closest('a')) edit(li);
   });
   pick.addEventListener('change', () => { const files = [...pick.files ?? []]; pick.value = ''; void p.keep(home?.id ?? null, files).then(links => { if (links.length) add(links.join(' ')); }); });
-  ta.addEventListener('input', () => { if (scope === 'option' && !draftAbout) draftAbout = p.option(); save(); });
+  ta.addEventListener('input', () => { save(); });
   // Enter ends a note and starts the next, in the box below and in one being changed.
   onKeys(el, e => {
     const at = e.target as HTMLElement;
@@ -140,7 +152,7 @@ export function wireNotes(p: NotesParts): { show(on: boolean): void; open(): boo
     // The answers were changed from elsewhere, or another option is being looked at.
     sync() { if (el.hidden) return; if (homeNow()?.box !== home?.box || home?.box.value !== wrote) read(); else if (!el.contains(document.activeElement) || document.activeElement === ta) paint(); },
     settle: () => add(),
-    count: () => { const h = p.question() ?? p.page(); return h ? pointsOf(h.box.value, h.names).length : 0; },
+    count: () => { const h = p.question() ?? p.page(); return !h ? 0 : h.box.value === h.draft ? 0 : pointsOf(h.box.value, h.names).length; },
   };
 }
 

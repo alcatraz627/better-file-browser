@@ -7,6 +7,7 @@ export const PHONE = '(max-width:760px) and (pointer:coarse), (max-height:500px)
 export function fitScreen(el: HTMLElement): void {
   const seen = window.visualViewport, phone = matchMedia(PHONE);
   if (!seen) return;
+  let tallest = 0, wide = 0;
   const fit = () => {
     // Zoomed in by fingers, the visible part is a window onto the page and says nothing about its size.
     if (seen.scale > 1.01) return;
@@ -15,7 +16,11 @@ export function fitScreen(el: HTMLElement): void {
       // What is fixed to the window's foot stands this far above it.
       el.style.setProperty('--below', `${Math.max(0, Math.round(document.documentElement.clientHeight - seen.height))}px`);
       el.dataset.fit = '';
-    } else delete el.dataset.fit;
+      // Turned, the phone has a new height of its own. Much less than it had is the keyboard.
+      if (innerWidth !== wide) { wide = innerWidth; tallest = 0; }
+      tallest = Math.max(tallest, seen.height);
+      el.toggleAttribute('data-typing', seen.height < tallest * .8);
+    } else { delete el.dataset.fit; el.removeAttribute('data-typing'); }
     // The browser may push the page up to show the box being typed in; the app has made room itself.
     if (phone.matches && (window.scrollY || seen.offsetTop)) window.scrollTo(0, 0);
   };

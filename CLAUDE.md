@@ -16,6 +16,7 @@ Run `note standing` before any other work, every session. It prints `/Users/alca
 | Extension loads and works in Chrome | `node e2e/smoke.mjs` |
 | Shared parts are used, not copied | `node e2e/check-system.mjs` |
 | One feature in a real browser | `node e2e/<feature>-walk.mjs` (`BFB_THEME=light` for light, `BFB_HEADED=1` to watch) |
+| A phone change, on the test phone | `node e2e/redmi/stand.mjs`, then `python3 e2e/redmi/hand.py open:URL on:SELECTOR shot:NAME` (steps in the file's head) |
 | A native host | `python3 native/test_<host>.py` |
 | Several walks, by name or pattern | `node e2e/walks.mjs dp-web 'ask-*'` |
 | What this change calls for | `python3 ~/.claude/scripts/suites/suites.py changed` |
@@ -76,6 +77,7 @@ Walks need Chrome for Testing once: `npx @puppeteer/browsers install chrome@stab
 
 1. `npm run -s build`, then `npx tsc --noEmit`, `npx vitest run` and `node e2e/check-system.mjs`.
 2. The walk for the feature you changed. A fix adds one check that fails without it, to the test or walk that already covers the area.
+   A phone change is also used on the Redmi: the real keyboard leaves 507 px, and the walks only imitate it.
 3. `node e2e/smoke.mjs`, and `ls -a` on the root for a stray `_` file.
 4. Update `src/help.ts` and the README when a key, gesture or setting changes.
 5. Reply in the feedback doc, and tell the owner to reload the extension.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { draftedState, restoreState, flagOf, progress, stateKey, toGcc, fromGcc, fallbackAnswer, sentSummary, parseDpConfig, type DpConfig } from '../src/dp-form';
+import { draftedState, pick, restoreState, flagOf, progress, stateKey, toGcc, fromGcc, fallbackAnswer, sentSummary, parseDpConfig, type DpConfig } from '../src/dp-form';
 import { originFacts } from '../src/dp-page';
 import { isLaidOut } from '../src/dp-cards';
 import { tallyOf, type Kept } from '../src/dp-capture-cards';
@@ -81,6 +81,19 @@ describe('decision page answers', () => {
     expect(flagOf(cfg, s, 's1')).toBe('changed');
     expect(flagOf(cfg, s, 'D2')).toBe('noted');
     expect(progress(cfg, s)).toEqual({ items: 3, flagged: 3, asDrafted: false });
+  });
+  it('a drafted note leaves with the drafted answer and comes back with it, and a written one stays', () => {
+    const s = draftedState(cfg), left = new Set<string>();
+    s.notes.D2 = 'why?\nmine';
+    pick(cfg, s, 'D2', 'b', left);
+    expect(s.notes.D2).toBe('mine');
+    pick(cfg, s, 'D2', 'a', left);
+    expect(s.notes.D2).toBe('why?\nmine');
+    // One the person took out themselves does not come back.
+    s.notes.D2 = '';
+    pick(cfg, s, 'D2', 'b', left);
+    pick(cfg, s, 'D2', 'a', left);
+    expect(s.notes.D2).toBe('');
   });
   it('end notes alone mean the page is not as drafted', () => {
     const s = draftedState(cfg); s.endNotes = 'hi';

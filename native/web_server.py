@@ -184,10 +184,16 @@ def listing_html(path):
                 f'<tbody>{"".join(rows)}</tbody></table>')
 
 
+# What is under bfb until it has drawn: the page's own dark or light with nothing on it, not a flash of a bare list.
+# If bfb never draws, the list shows after three seconds.
+UNDER = ('<style>html{background:#f4f5fa}@media(prefers-color-scheme:dark){html{background:#12151d;color:#ddd}}'
+         'body>:is(h1,table,pre){animation:late 0s 3s both}@keyframes late{from{visibility:hidden}}</style>')
+
+
 def page(title, body):
     return ('<!doctype html><html><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-            f'<title>{html.escape(title, quote=False)}</title></head><body>{body}'
+            f'<title>{html.escape(title, quote=False)}</title>{UNDER}</head><body>{body}'
             '<script src="/_bfb/web.js"></script></body></html>').encode('utf-8')
 
 

@@ -66,6 +66,20 @@ export function restoreState(cfg: DpConfig, saved: Partial<DpState> | null | und
   return s;
 }
 
+/**
+ * Pick an answer. A note the asker drafted argues for the drafted answer, so its lines leave with that answer, and
+ * come back with it when they left this way; what the person wrote beside them stays. `left` remembers which left.
+ */
+export function pick(cfg: DpConfig, s: DpState, id: string, code: string, left: Set<string>): void {
+  const draft = draftedState(cfg), lines = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean);
+  const seed = lines(draft.notes[id] ?? ''), now = lines(s.notes[id] ?? '');
+  s.picks[id] = code;
+  if (code === draft.picks[id]) { if (left.delete(id)) s.notes[id] = [draft.notes[id], ...now].join('\n'); return; }
+  if (!seed.length || !seed.every(l => now.includes(l))) return;
+  left.add(id);
+  s.notes[id] = now.filter(l => !seed.includes(l)).join('\n');
+}
+
 /** How an item differs from its draft: a changed answer, an added or edited note, or neither. */
 export function flagOf(cfg: DpConfig, s: DpState, id: string): 'changed' | 'noted' | null {
   const draft = draftedState(cfg);

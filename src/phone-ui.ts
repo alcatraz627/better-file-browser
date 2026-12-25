@@ -6,7 +6,8 @@
 // step aside. Taps stay at least 44px, but padding is kept tight so a screen
 // still shows a useful amount of the folder.
 import { runCommand } from './commands';
-import { closeLayer, sheetsWhile } from './layer';
+import { closeLayer, onLayers, sheetsWhile, topmost } from './layer';
+import { onStepOut, stepIn, stepOut } from './nav';
 import { UI_ICON } from './control-icons';
 import { PHONE_NAV_CSS, TABS_H } from './css/phone';
 import { floatingBar, folderTitle, nameTabs, segment, tabOf, topBar } from './phone-nav';
@@ -15,6 +16,7 @@ import { notes } from './notes';
 import { archivedPref } from './dp-lens';
 import { forMe } from './docs-lens';
 import { openPages } from './home-model';
+import { closePreview, watchPreview } from './preview';
 
 const BAR = TABS_H;
 const SHEETS = '#fe-ctx,.fe-ctx,#fe-crumb-menu,.fe-pmenu';
@@ -39,6 +41,9 @@ const PHONE_CSS = `
   html.bfb-web #fe > #fe-rail :is(em,.fe-rail-hl){display:none}
   html.bfb-web #fe > #fe-rail .fe-rail-btn.fe-lit{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
   html.bfb-web #fe > #fe-rail #fe-rail-decisions{position:relative}
+  /* The keyboard has the foot of the screen, and the tabs would take a row of what is left. */
+  html.bfb-web #fe[data-typing] > #fe-rail{display:none}
+  .bfb-web #fe[data-typing] #fe-body{padding-bottom:var(--sp-1)}
   .bfb-web #bfb-inbox-n{display:inline-block;position:absolute;top:6px;left:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px;border-radius:8px}
   .bfb-web #bfb-inbox-n[hidden]{display:none!important}
 
@@ -189,6 +194,7 @@ const narrow = () => matchMedia(NARROW).matches;
 function pages(open: boolean): void {
   document.getElementById('fe-tabbar')?.classList.toggle('bfb-pages-open', open);
   document.querySelector('.fe-drawer-scrim')?.classList.toggle('on', open || isOpen());
+  opened();
 }
 
 function addPagesButton(): void {
@@ -217,9 +223,36 @@ function drawer(open: boolean): void {
   if (!side) return;
   side.classList.toggle('fe-drawer-open', open);
   document.querySelector('.fe-drawer-scrim')?.classList.toggle('on', open);
+  opened();
   // The bar lights the tab whose sheet is up, and Files while none is: the page behind is a folder.
   const on = document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens ?? '', here = open ? tabOf(on) : 'places';
   for (const b of document.querySelectorAll<HTMLElement>('#fe-rail .fe-rail-btn')) b.classList.toggle('fe-lit', b.dataset.lens === here);
+}
+
+// Back closes what is open over the page before it leaves the page. Opening something adds one step to Back. A step
+// whose sheet was closed some other way stays, and is passed over when Back reaches it, since going back by script
+// there could stop a link that is on its way.
+const pagesOpen = () => !!document.getElementById('fe-tabbar')?.classList.contains('bfb-pages-open');
+const over = () => { const l = topmost(); return l && l.kind !== 'hovercard' ? l : null; };
+// A decision page steps through its own views (dp-desk.ts).
+const ownSteps = () => !!document.querySelector('#fe-dp[data-desk="card"]:not([hidden])');
+const looking = () => !!document.querySelector('#fe-qlook:not(.gal)')?.checkVisibility();
+let stepped = false;
+function opened(): void {
+  if (stepped || !narrow() || ownSteps() || !(over() || looking() || isOpen() || pagesOpen())) return;
+  stepped = true;
+  stepIn();
+}
+function backCloses(): void {
+  onLayers(opened);
+  watchPreview(opened);
+  onStepOut(() => {
+    if (!stepped || ownSteps()) return;
+    stepped = false;
+    const l = over();
+    if (l) l.close('esc'); else if (looking()) closePreview(); else if (pagesOpen()) pages(false); else if (isOpen()) drawer(false); else { stepOut(); return; }
+    opened();
+  });
 }
 
 // On a narrow screen the rail (the bottom bar) and the tab strip (a sheet) sit
@@ -411,6 +444,7 @@ whenBuilt(() => {
   swipeToClose('#fe-side', () => drawer(false));
   swipeToClose('#fe-tabbar', () => pages(false));
   sheetsWhile(matchMedia(NARROW), SHEETS);
+  backCloses();
   swipeToClose('[data-sheet]', el => closeLayer(el, 'outside'));
 });
 

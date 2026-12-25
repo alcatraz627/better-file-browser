@@ -3273,6 +3273,7 @@ ${v}
           if (back?.isConnected) back.focus({ preventScroll: true });
         }
         opts2.onClose?.(why);
+        heard.forEach((f2) => f2());
       }
     };
     stack.push(layer4);
@@ -3282,6 +3283,7 @@ ${v}
     const f = opts2.focus ?? (MODAL[opts2.kind] ? "first" : "none");
     if (f === "first") el3.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
+    heard.forEach((h) => h());
     return layer4;
   }
   function raise(el3) {
@@ -3302,6 +3304,7 @@ ${v}
     delete el3.dataset.raised;
   }
   var isSheet = () => false;
+  var heard = [];
   function topmost() {
     return stack[stack.length - 1] ?? null;
   }
@@ -3437,7 +3440,7 @@ ${v}
   function hoverCard(anchor, build, o = {}) {
     let timer3 = 0, layer4 = null, dragging = false;
     const show = () => {
-      if (dragging || layer4?.open) return;
+      if (dragging || layer4?.open || matchMedia("(hover:none)").matches) return;
       const el3 = build();
       if (!el3) return;
       layer4 = openLayer(el3, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
@@ -3668,7 +3671,7 @@ ${v}
         items[at2]?.scrollIntoView({ block: "nearest" });
       };
       mark();
-      const pick = (v) => {
+      const pick2 = (v) => {
         const changed = v !== cur;
         cur = v;
         paint3();
@@ -3678,7 +3681,7 @@ ${v}
       };
       list.addEventListener("click", (e) => {
         const it = e.target.closest(".fe-dd-opt");
-        if (it) pick(it.dataset.v);
+        if (it) pick2(it.dataset.v);
       });
       list.addEventListener("mousemove", (e) => {
         const it = e.target.closest(".fe-dd-opt");
@@ -3696,7 +3699,7 @@ ${v}
           at2 = e.key === "Home" ? 0 : items.length - 1;
           mark();
         } else if (e.key === "Enter" || e.key === " " && !(typed2 && Date.now() - typedAt < 700)) {
-          if (items[at2]) pick(items[at2].dataset.v);
+          if (items[at2]) pick2(items[at2].dataset.v);
         } else if (e.key === "Tab") {
           layer4.close("blur");
           return;
@@ -4729,8 +4732,8 @@ ${v}
     return { kind: kindName(e), path, items };
   }
   function metaSummary(m) {
-    const pick = (k) => m.items.find((i3) => i3.key === k)?.value;
-    return [m.kind, pick("size"), pick("lines")].filter(Boolean).join(" \xB7 ");
+    const pick2 = (k) => m.items.find((i3) => i3.key === k)?.value;
+    return [m.kind, pick2("size"), pick2("lines")].filter(Boolean).join(" \xB7 ");
   }
   var ICONS = {
     size: '<path d="M2.5 4.5 7 2l4.5 2.5v5L7 12l-4.5-2.5z"/><path d="M2.5 4.5 7 7l4.5-2.5M7 7v5"/>',
@@ -4902,8 +4905,31 @@ ${v}
       e.preventDefault();
       zoomAround({ ...v, zoom: clampZoom(zoomNow() * pinchFactor(e.deltaY, e.deltaMode === 1)), fit: false }, e.clientX, e.clientY);
     }, { passive: false });
+    let pinch = null;
+    const fingers = (e) => {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+    };
+    stage2.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        pinch = fingers(e);
+      }
+    }, { passive: false });
+    stage2.addEventListener("touchmove", (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const f = fingers(e);
+      zoomAround({ ...v, zoom: clampZoom(zoomNow() * f.d / pinch.d), fit: false }, f.x, f.y);
+      stage2.scrollLeft -= f.x - pinch.x;
+      stage2.scrollTop -= f.y - pinch.y;
+      pinch = f;
+    }, { passive: false });
+    stage2.addEventListener("touchend", (e) => {
+      if (e.touches.length < 2) pinch = null;
+    });
     stage2.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || !stage2.classList.contains("can-pan")) return;
+      if (e.pointerType === "touch" || e.button !== 0 || !stage2.classList.contains("can-pan")) return;
       let x2 = e.clientX, y = e.clientY;
       stage2.setPointerCapture(e.pointerId);
       stage2.classList.add("panning");
@@ -12756,9 +12782,9 @@ ${fence}`;
       sheets.innerHTML = !names2.length ? "" : names2.join("").length + names2.length * 4 > NAMES_WIDE ? ddHtml("", opts2, "Sheet") : segHtml("", opts2, "Sheet");
       if (!names2.length) return;
       upgradeControls(sheets);
-      const pick = sheets.firstElementChild;
-      pick.value = String(f.at);
-      pick.addEventListener("change", () => void read3(Number(pick.value)));
+      const pick2 = sheets.firstElementChild;
+      pick2.value = String(f.at);
+      pick2.addEventListener("change", () => void read3(Number(pick2.value)));
     };
     async function read3(sheet2) {
       const mine2 = ++asked;
@@ -13202,8 +13228,8 @@ ${fence}`;
     if (key.split(" ").some((p) => base2(p) === "Esc" || base2(p) === "\u21E5")) return "Esc and Tab stay as they are";
     if (typesText(d) && (key.includes(" ") || !isChord(key))) return "Needs \u2318, \u2325, \u2303 or an F key, since you type here";
     if (!d.own && key.includes(" ")) return "One key only here";
-    const held3 = clashesFor(d, key).find((c) => !c.both && byId.get(c.id).fixed);
-    if (held3) return `${held3.title}: that key cannot move`;
+    const held4 = clashesFor(d, key).find((c) => !c.both && byId.get(c.id).fixed);
+    if (held4) return `${held4.title}: that key cannot move`;
     return "";
   }
   var scopeOf = (d) => d.scope ?? "any";
@@ -14056,11 +14082,11 @@ ${fence}`;
     el3.innerHTML = `<header class="bar fe-peek-head"><span class="fe-peek-ico">${icoPath(path)}</span><b class="fe-peek-name" title="${esc(path)}">${esc(name2)}</b><span data-modes hidden></span>${o.extra ?? ""}<button type="button" class="btn" data-icon data-size="sm" data-act="tab" title="Open as tab" aria-label="Open as tab">${UI_ICON.tab}</button><button type="button" class="btn" data-icon data-size="sm" data-act="close" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button></header><div class="fe-peek-body"></div><div class="fe-peek-rz"></div>`;
     const gone = new AbortController();
     const close = () => {
-      const held3 = el3.contains(document.activeElement);
+      const held4 = el3.contains(document.activeElement);
       gone.abort();
       o.onGone?.();
       el3.remove();
-      if (held3 && opener?.isConnected) opener.focus({ preventScroll: true });
+      if (held4 && opener?.isConnected) opener.focus({ preventScroll: true });
     };
     const body = el3.querySelector(".fe-peek-body");
     const view = mountFileView({
@@ -14417,13 +14443,13 @@ ${fence}`;
     return show + commands.map((c, i3) => isDir && c.filesOnly ? "" : `<div class="row fe-ctx-item" data-act="ow:#${i3}" title="${esc(c.cmd)} <path>${c.terminal ? ", in Ghostty" : ", in the background"}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join("");
   }
   function runOpenWith(act3, path, commands, toast) {
-    const pick = act3.replace(/^ow:/, "");
-    if (pick === "peek") {
+    const pick2 = act3.replace(/^ow:/, "");
+    if (pick2 === "peek") {
       openPeek(path);
       return;
     }
-    const own3 = pick.startsWith("#") ? commands[Number(pick.slice(1))] : null;
-    const payload = own3 ? { action: "run_with", path, cmd: own3.cmd, terminal: own3.terminal } : { action: "open_with", path, target: pick };
+    const own3 = pick2.startsWith("#") ? commands[Number(pick2.slice(1))] : null;
+    const payload = own3 ? { action: "run_with", path, cmd: own3.cmd, terminal: own3.terminal } : { action: "open_with", path, target: pick2 };
     chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload }, (res) => {
       if (chrome.runtime.lastError || !res?.ok) toast("Launcher not answering");
       else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
@@ -15036,7 +15062,7 @@ ${fence}`;
   }
   function captureHtml(c, context) {
     const voice = takesKind(c, "audio"), files2 = voice || takesKind(c, "image") || takesKind(c, "file");
-    const pick = takesKind(c, "file") ? "" : [takesKind(c, "image") ? "image/*" : "", voice ? "audio/*" : ""].filter(Boolean).join(",");
+    const pick2 = takesKind(c, "file") ? "" : [takesKind(c, "image") ? "image/*" : "", voice ? "audio/*" : ""].filter(Boolean).join(",");
     return `<article class="card fe-dp-card" data-id="${esc(c.id)}" data-kind="capture" tabindex="-1">
     <header class="fe-dp-card-head"><h3 class="fe-dp-q">${esc(c.title || c.id)}</h3><span class="badge fe-dp-cap-tally" data-size="sm" data-tone="quiet"${c.optional ? "" : " hidden"}>${c.optional ? "Optional" : ""}</span></header>
     ${context}
@@ -15045,7 +15071,7 @@ ${fence}`;
       ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record">${UI_ICON.mic}<span>Record</span></button>
       <span class="fe-dp-cap-live" hidden><i></i><span class="fe-dp-cap-time">0:00</span></span>` : ""}
       <button type="button" class="btn" data-variant="outline" data-cap="attach" title="Pick files, or drop or paste them here">${UI_ICON.attach}<span>Attach</span></button>
-      <input type="file" multiple hidden data-cap-files${pick ? ` accept="${pick}"` : ""}>
+      <input type="file" multiple hidden data-cap-files${pick2 ? ` accept="${pick2}"` : ""}>
       ${voice ? `<input type="file" hidden data-cap-voice accept="audio/*" capture="user"><span class="fe-dp-cap-mic" hidden>${ddHtml(`fe-dp-mic-${esc(c.id)}`, [], "Microphone", "quiet")}</span>` : ""}
     </div>` : ""}
     <p class="notice" role="status" hidden></p>
@@ -15163,7 +15189,7 @@ ${fence}`;
       hideChanged(p.card);
     };
     const say2 = (words6, said2 = "") => showChanged(p.card, { words: words6, rows: [], spare: said2, acts: ["again"], act: act3 });
-    const heard2 = async (said2) => {
+    const heard3 = async (said2) => {
       const mine2 = ++round, fields = p.fields();
       dress2("filling");
       p.card.innerHTML = saidHead("Filling in") + saidWords(said2);
@@ -15200,7 +15226,7 @@ ${fence}`;
             freeEsc();
           }
         },
-        words: (said2) => void heard2(said2),
+        words: (said2) => void heard3(said2),
         failed: (why) => say2(why)
       }, ["stop", "close"], {});
     };
@@ -15904,9 +15930,9 @@ ${body}
     const NOTE2 = "textarea[data-note], #fe-dp-endnotes";
     const holder = (el3) => el3.closest(".fe-dp-card, .fe-dp-end");
     const noteIn = (h) => h?.querySelector(NOTE2) ?? null;
-    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+    const pick2 = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
     let picking = null;
-    root2.append(pick);
+    root2.append(pick2);
     if (!store6) root2.querySelectorAll("[data-note-pic]").forEach((b) => {
       b.hidden = true;
     });
@@ -15948,11 +15974,11 @@ ${body}
       if (!h) return;
       if (h.matches(".fe-dp-card")) open2(h);
       picking = noteIn(h);
-      pick.click();
+      pick2.click();
     });
-    pick.addEventListener("change", () => {
-      if (picking) take(picking, [...pick.files ?? []]);
-      pick.value = "";
+    pick2.addEventListener("change", () => {
+      if (picking) take(picking, [...pick2.files ?? []]);
+      pick2.value = "";
     });
     root2.addEventListener("input", (e) => {
       if (e.target.matches(NOTE2)) paintOne(e.target);
@@ -16620,7 +16646,7 @@ ${body}
         cam.y = h / 2 - (b.y + b.h / 2) * k;
         apply2(true);
       }
-      function zoomAt(px2, py, f) {
+      function zoomAt2(px2, py, f) {
         const k = Math.min(3, Math.max(0.15, cam.k * f));
         cam.x = px2 - (px2 - cam.x) * (k / cam.k);
         cam.y = py - (py - cam.y) * (k / cam.k);
@@ -16631,7 +16657,7 @@ ${body}
         if (compact && !(e.ctrlKey || e.metaKey)) return;
         e.preventDefault();
         const r = stage2.getBoundingClientRect();
-        if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.01));
+        if (e.ctrlKey || e.metaKey) zoomAt2(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.01));
         else {
           cam.x -= e.deltaX;
           cam.y -= e.deltaY;
@@ -17367,7 +17393,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         const b = e.target.closest("[data-z]");
         if (!b) return;
         const { w, h } = size();
-        ({ in: () => zoomAt(w / 2, h / 2, 1.25), out: () => zoomAt(w / 2, h / 2, 0.8), one: () => zoomAt(w / 2, h / 2, 1 / cam.k), width: () => fitWidth(), all: () => fitAll() })[b.dataset.z]();
+        ({ in: () => zoomAt2(w / 2, h / 2, 1.25), out: () => zoomAt2(w / 2, h / 2, 0.8), one: () => zoomAt2(w / 2, h / 2, 1 / cam.k), width: () => fitWidth(), all: () => fitAll() })[b.dataset.z]();
       });
       const onKey = (e) => {
         if (active !== me || !root2.isConnected || e.target.closest?.("input, textarea, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -17404,11 +17430,11 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         }
         if (k === KEYS.in || k === "=") {
           take();
-          return zoomAt(w / 2, h / 2, 1.25);
+          return zoomAt2(w / 2, h / 2, 1.25);
         }
         if (k === KEYS.out) {
           take();
-          return zoomAt(w / 2, h / 2, 0.8);
+          return zoomAt2(w / 2, h / 2, 0.8);
         }
         if (view.mode === "walkthrough") {
           if (k === "ArrowRight" || k === " ") {
@@ -17939,20 +17965,20 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
     return layer4;
   }
   var railWidth = numberPref("bfb-dv-rail-w", 0);
-  function railHtml(set3, pick = false) {
+  function railHtml(set3, pick2 = false) {
     const groups = [];
     set3.forEach((m, i3) => {
       const last = groups[groups.length - 1];
       if (last && last.cat?.code === m.cat?.code) last.at.push(i3);
       else groups.push({ cat: m.cat, at: [i3] });
     });
-    const thumb2 = (i3) => {
+    const thumb3 = (i3) => {
       const m = set3[i3];
       return `<button type="button" class="fe-dv-thumb" data-at="${i3}" title="${esc(m.name)}" aria-label="${esc(`${m.cat ? `${m.cat.label}: ` : ""}${m.name}`)}">${m.kind === "img" ? `<img src="${esc(m.src)}" alt="" loading="lazy" draggable="false">` : `<span class="fe-dv-thumb-mock">${esc(m.name)}</span>`}</button>`;
     };
     return groups.map((g) => `<section class="fe-dv-rail-grp"${g.cat ? ` data-code="${esc(g.cat.code)}"` : ""}>
-      ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span></button>` : `<kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span>`}</header>` : ""}
-      <div class="fe-dv-rail-thumbs">${g.at.map(thumb2).join("")}</div>
+      ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick2 ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span></button>` : `<kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span>`}</header>` : ""}
+      <div class="fe-dv-rail-thumbs">${g.at.map(thumb3).join("")}</div>
     </section>`).join("");
   }
   function openFocus(set3, at2, notify, card5) {
@@ -18199,7 +18225,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
   var asWritten2 = (text2) => text2.replace(LINK2, (l) => nameFor(l));
   var asSaved = (text2) => text2.replace(/\[picture (\d+)\]/g, (all2, n) => links[Number(n) - 1] ?? all2);
   function wireCommentPictures(box3, typed2, status) {
-    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true });
+    const pick2 = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true });
     let picking = "";
     const boxOf2 = (id) => box3.querySelector(`textarea[data-for="${CSS.escape(id)}"]`);
     const put3 = (id, link) => {
@@ -18227,15 +18253,15 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         }
       }
     };
-    pick.addEventListener("change", () => {
-      void take(picking, [...pick.files ?? []]);
-      pick.value = "";
+    pick2.addEventListener("change", () => {
+      void take(picking, [...pick2.files ?? []]);
+      pick2.value = "";
     });
     box3.addEventListener("click", (e) => {
       const t = e.target, b = t.closest('[data-a="picture"]'), img2 = t.closest(".fe-cm-tx img");
       if (b) {
         picking = b.dataset.v;
-        pick.click();
+        pick2.click();
       } else if (img2) openFocus([{ src: img2.src, name: decodeURIComponent(img2.src.split("/").pop()), kind: "img" }], 0, status);
     });
     const given = (e, dt) => {
@@ -18282,7 +18308,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
     return p;
   }
   function windowedText(ta, text2, lines = 3e3) {
-    let pre = "", post = "", first = 0, held3 = 1, after = 0;
+    let pre = "", post = "", first = 0, held4 = 1, after = 0;
     const text_ = () => pre + ta.value + post;
     const allSelected = () => ta.selectionStart === 0 && ta.selectionEnd === ta.value.length && (pre || post) !== "";
     let selectAll = false;
@@ -18295,8 +18321,8 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
       pre = t.slice(0, a);
       post = t.slice(b);
       ta.value = t.slice(a, b);
-      held3 = Math.min(lines, total - first);
-      after = total - first - held3;
+      held4 = Math.min(lines, total - first);
+      after = total - first - held4;
       const clamp3 = (x2) => Math.max(0, Math.min(ta.value.length, x2 - a));
       ta.setSelectionRange(clamp3(selStart), clamp3(selEnd));
     };
@@ -18325,7 +18351,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         first = 0;
         after = 0;
         ta.value = "";
-        held3 = 1;
+        held4 = 1;
         ta.dispatchEvent(new Event("input", { bubbles: true }));
       }
     };
@@ -18340,7 +18366,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
       selectAll = false;
     });
     ta.addEventListener("input", () => {
-      held3 = countLines(ta.value);
+      held4 = countLines(ta.value);
     });
     place2(text2, 0, 0, 0);
     return {
@@ -18350,7 +18376,7 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         place2(t, first + (lines >> 1), s.start, s.end);
       },
       first: () => first,
-      size: () => held3,
+      size: () => held4,
       selection,
       select: (s, e) => {
         if (s >= pre.length && e <= pre.length + ta.value.length) {
@@ -18361,9 +18387,9 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
         place2(t, lineOf2(t, s), s, e);
       },
       center: (line2) => {
-        const total = first + held3 + after;
+        const total = first + held4 + after;
         const target = Math.max(0, Math.min(line2 - (lines >> 1), total - lines));
-        if (target === first || line2 - first > lines >> 3 && first + held3 - line2 > lines >> 3) return;
+        if (target === first || line2 - first > lines >> 3 && first + held4 - line2 > lines >> 3) return;
         const s = selection();
         place2(text_(), line2, s.start, s.end);
       }
@@ -19455,7 +19481,8 @@ ${opts2.src.replace(/\n?$/, "\n")}\`\`\`
           return;
         }
         addBtn.hidden = false;
-        addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
+        const first = rects[0]?.top ?? r.top, touch = matchMedia("(pointer:coarse)").matches;
+        addBtn.style.top = `${touch ? r.bottom + (first < 72 ? 88 : 30) : Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
         addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
       }, 120);
     };
@@ -20775,7 +20802,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   function linkPicture(o) {
     let layer4 = null;
     let marks = [];
-    let pick = null;
+    let pick2 = null;
     const host3 = () => {
       const s = o.sizer();
       if (!s) return null;
@@ -20804,9 +20831,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (l) l.innerHTML = marks.map((m, i3) => markHtml2(m, m.id ? String(i3 + 1) : "+")).join("");
     };
     const stop = () => {
-      if (!pick) return;
-      pick.abort();
-      pick = null;
+      if (!pick2) return;
+      pick2.abort();
+      pick2 = null;
       o.sizer()?.classList.remove("fe-cm-picking");
       o.picking(false);
     };
@@ -20814,8 +20841,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const s = o.sizer();
       if (!s) return;
       stop();
-      pick = new AbortController();
-      const signal = pick.signal, opts2 = { capture: true, signal };
+      pick2 = new AbortController();
+      const signal = pick2.signal, opts2 = { capture: true, signal };
       s.classList.add("fe-cm-picking");
       o.picking(true);
       let from = null, ghost = null;
@@ -22506,8 +22533,8 @@ and ${diags.length - 12} more` : "");
       shownPref.set(v);
       paintShown();
     };
-    const pick = pane.querySelector('[data-cm-do="pick"]');
-    const light = (v) => lightPick(pick, v, "Pick a spot to comment on");
+    const pick2 = pane.querySelector('[data-cm-do="pick"]');
+    const light = (v) => lightPick(pick2, v, "Pick a spot to comment on");
     const end = () => {
       on?.ends.abort();
       on = null;
@@ -22974,7 +23001,7 @@ and ${diags.length - 12} more` : "");
       paint();
     });
   }
-  function menu(anchor, label, rows2, pick) {
+  function menu(anchor, label, rows2, pick2) {
     const m = document.createElement("div");
     m.className = "fe-ctx";
     m.innerHTML = rows2.map((r) => `<div class="row fe-ctx-item${r.on ? " on" : ""}" role="menuitemradio" aria-checked="${r.on}" data-id="${esc(r.id)}">${r.on ? UI_ICON.check : '<span class="fe-qf-nocheck"></span>'}<span>${esc(r.label)}</span>${r.n ? `<span class="fe-ctx-key">${r.n}</span>` : ""}</div>`).join("");
@@ -22983,7 +23010,7 @@ and ${diags.length - 12} more` : "");
       const id = ev.target.closest("[data-id]")?.dataset.id;
       if (id === void 0) return;
       layer4.close("pick");
-      pick(id);
+      pick2(id);
     });
   }
   function findInPreviewFiles() {
@@ -23571,10 +23598,10 @@ and ${diags.length - 12} more` : "");
   function lookedAt() {
     return overlay && overlay.style.display !== "none" && !galleryHost && !editingPath() ? currentEntry : null;
   }
-  var onLook = () => {
-  };
+  var lookers = [];
+  var onLook = () => lookers.forEach((f) => f());
   function watchPreview(fn) {
-    onLook = fn;
+    lookers.push(fn);
   }
   function togglePreviewComments() {
     pageComments.toggle();
@@ -23889,6 +23916,7 @@ and ${diags.length - 12} more` : "");
       deps.dockRoom?.(layout.mode === "side" && !galleryHost);
       if (!isPreviewDocked()) raise(overlay);
       syncSaveBtn();
+      onLook();
     },
     text(text2) {
       currentText = text2;
@@ -24401,6 +24429,18 @@ ${t}`)) say2("Note title saved");
     if (typeof saved.endNotes === "string") s.endNotes = saved.endNotes;
     return s;
   }
+  function pick(cfg, s, id, code2, left) {
+    const draft2 = draftedState(cfg), lines = (t) => t.split("\n").map((l) => l.trim()).filter(Boolean);
+    const seed = lines(draft2.notes[id] ?? ""), now2 = lines(s.notes[id] ?? "");
+    s.picks[id] = code2;
+    if (code2 === draft2.picks[id]) {
+      if (left.delete(id)) s.notes[id] = [draft2.notes[id], ...now2].join("\n");
+      return;
+    }
+    if (!seed.length || !seed.every((l) => now2.includes(l))) return;
+    left.add(id);
+    s.notes[id] = now2.filter((l) => !seed.includes(l)).join("\n");
+  }
   function flagOf(cfg, s, id) {
     const draft2 = draftedState(cfg);
     const changed = id in s.picks && s.picks[id] !== draft2.picks[id] || id in s.agree && s.agree[id] !== draft2.agree[id];
@@ -24607,9 +24647,9 @@ ${t}`)) say2("Note title saved");
         return;
       }
       if (!stage2) return;
-      const by = t.closest("[data-stage]"), pick = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
+      const by = t.closest("[data-stage]"), pick2 = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
       if (by) step2(stage2, Number(by.dataset.stage));
-      else if (pick) go2(stage2, pick.dataset.screen);
+      else if (pick2) go2(stage2, pick2.dataset.screen);
       else if (v) {
         const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
         const value2 = v.dataset.value;
@@ -25190,11 +25230,159 @@ ${t}`)) say2("Note title saved");
     apply2();
   }
 
+  // src/touch-zoom.ts
+  var MOST = 8;
+  var NEAR = 24;
+  var AGAIN = 280;
+  var SWIPE = 56;
+  var closeUp = (pic2, frame3) => Math.min(MOST, Math.max(2, frame3.w / pic2.w, frame3.h / pic2.h));
+  function held3(p, pic2, frame3) {
+    const side2 = (c, size, room) => {
+      const half = room / (2 * size);
+      return half >= 0.5 ? 0.5 : Math.min(1 - half, Math.max(half, c));
+    };
+    return { k: p.k, cx: side2(p.cx, pic2.w * p.k, frame3.w), cy: side2(p.cy, pic2.h * p.k, frame3.h) };
+  }
+  function zoomAt(p, k, at2, pic2) {
+    const move = (c, d, size) => c + d / (size * p.k) - d / (size * k);
+    return { k, cx: move(p.cx, at2.x, pic2.w), cy: move(p.cy, at2.y, pic2.h) };
+  }
+  function wireTouchZoom(frame3, o) {
+    let at2 = { k: 1, cx: 0.5, cy: 0.5 }, least = 1, byWidth = false, touched = false, glide = 0;
+    const sizes = () => {
+      const el3 = o.pic();
+      return el3?.offsetWidth && el3.offsetHeight ? { pic: { w: el3.offsetWidth, h: el3.offsetHeight }, frame: { w: frame3.clientWidth, h: frame3.clientHeight } } : null;
+    };
+    const apply2 = () => {
+      const el3 = o.pic(), s = sizes();
+      if (!el3 || !s) return;
+      least = byWidth ? Math.max(1, s.frame.w / s.pic.w) : 1;
+      if (!touched) at2 = { k: least, cx: 0.5, cy: 0 };
+      at2 = held3({ ...at2, k: Math.max(least, at2.k) }, s.pic, s.frame);
+      el3.style.transform = `translate(${(0.5 - at2.cx) * s.pic.w * at2.k}px,${(0.5 - at2.cy) * s.pic.h * at2.k}px) scale(${at2.k})`;
+      frame3.toggleAttribute("data-close", s.pic.w * at2.k > s.frame.w + 1 || s.pic.h * at2.k > s.frame.h + 1);
+    };
+    const point = (t) => {
+      const r = frame3.getBoundingClientRect();
+      return { x: t.clientX - r.left - r.width / 2, y: t.clientY - r.top - r.height / 2 };
+    };
+    const shift = (dx, dy) => {
+      const s = sizes();
+      if (s) {
+        at2 = { k: at2.k, cx: at2.cx - dx / (s.pic.w * at2.k), cy: at2.cy - dy / (s.pic.h * at2.k) };
+        touched = true;
+        apply2();
+      }
+    };
+    let last = null, from = { x: 0, y: 0 }, speed = { x: 0, y: 0 }, spread = 0, moved = false, pinched = false;
+    let edge = false, waiting = 0, tapped = { x: 0, y: 0, t: 0 };
+    const middle = (e) => {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      return { p: point({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }), d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
+    };
+    frame3.addEventListener("touchstart", (e) => {
+      cancelAnimationFrame(glide);
+      if (e.touches.length === 1) {
+        const p = point(e.touches[0]);
+        from = p;
+        last = { ...p, t: e.timeStamp };
+        speed = { x: 0, y: 0 };
+        moved = pinched = edge = false;
+        return;
+      }
+      e.preventDefault();
+      const m = middle(e);
+      spread = m.d;
+      last = { ...m.p, t: e.timeStamp };
+      pinched = moved = true;
+    }, { passive: false });
+    frame3.addEventListener("touchmove", (e) => {
+      if (!last) return;
+      const s = sizes();
+      if (e.touches.length > 1 && s) {
+        e.preventDefault();
+        const m = middle(e), k = Math.min(MOST, Math.max(least, at2.k * m.d / spread));
+        at2 = zoomAt(at2, k, m.p, s.pic);
+        touched = true;
+        spread = m.d;
+        shift(m.p.x - last.x, m.p.y - last.y);
+        last = { ...m.p, t: e.timeStamp };
+        return;
+      }
+      const p = point(e.touches[0]), dt = Math.max(1, e.timeStamp - last.t);
+      if (!moved && Math.hypot(p.x - from.x, p.y - from.y) < 8) return;
+      if (!moved && !frame3.hasAttribute("data-close")) edge = Math.abs(p.x - from.x) > Math.abs(p.y - from.y) && o.ends(p.x < from.x ? 1 : -1);
+      moved = true;
+      if (edge) {
+        e.preventDefault();
+        last = { ...p, t: e.timeStamp };
+        return;
+      }
+      if (!frame3.hasAttribute("data-close")) return;
+      e.preventDefault();
+      speed = { x: 0.6 * speed.x + 0.4 * (p.x - last.x) / dt, y: 0.6 * speed.y + 0.4 * (p.y - last.y) / dt };
+      shift(p.x - last.x, p.y - last.y);
+      last = { ...p, t: e.timeStamp };
+    }, { passive: false });
+    const coast = () => {
+      let was = performance.now();
+      const go2 = (now2) => {
+        const dt = Math.min(32, now2 - was);
+        was = now2;
+        shift(speed.x * dt, speed.y * dt);
+        const slow = Math.exp(-dt / 260);
+        speed = { x: speed.x * slow, y: speed.y * slow };
+        if (Math.hypot(speed.x, speed.y) > 0.03) glide = requestAnimationFrame(go2);
+      };
+      glide = requestAnimationFrame(go2);
+    };
+    frame3.addEventListener("touchend", (e) => {
+      if (e.touches.length) {
+        last = { ...point(e.touches[0]), t: e.timeStamp };
+        return;
+      }
+      const p = last, s = sizes();
+      last = null;
+      if (!p || pinched || !s) return;
+      if (moved) {
+        if (!edge && !frame3.hasAttribute("data-close")) return;
+        const dx = p.x - from.x, dy = p.y - from.y;
+        if (s.pic.w * at2.k <= s.frame.w + 1 && Math.abs(dx) > SWIPE && Math.abs(dx) > 1.5 * Math.abs(dy)) o.step(dx < 0 ? 1 : -1);
+        else if (!edge && e.timeStamp - p.t < 60) coast();
+        return;
+      }
+      if (e.timeStamp - tapped.t < AGAIN && Math.hypot(p.x - tapped.x, p.y - tapped.y) < NEAR * 2) {
+        clearTimeout(waiting);
+        tapped.t = 0;
+        if (at2.k > least * 1.05) {
+          touched = false;
+          apply2();
+        } else {
+          at2 = zoomAt(at2, Math.max(closeUp(s.pic, s.frame), least * 2), p, s.pic);
+          touched = true;
+          apply2();
+        }
+        return;
+      }
+      tapped = { ...p, t: e.timeStamp };
+      waiting = window.setTimeout(o.tap, AGAIN);
+    });
+    frame3.addEventListener("touchcancel", () => {
+      last = null;
+    });
+    return { apply: apply2, reset(width4, keep = false) {
+      cancelAnimationFrame(glide);
+      byWidth = width4;
+      touched = keep && touched && at2.k > 1.05;
+      apply2();
+    } };
+  }
+
   // src/dp-desk-stage.ts
   var MOCK_W2 = 1280;
   var deskStageHtml = () => `<section class="fe-desk-stage" hidden aria-label="Pictures"><div class="fe-desk-strip"></div>
     <div class="fe-desk-row fe-desk-cap"><span class="fe-desk-screens" role="group" aria-label="Screen"></span><span class="fe-desk-vars" role="group" aria-label="Look"></span></div></section>`;
-  function wireDeskStage(root2, tone) {
+  function wireDeskStage(root2, tone, tap, past) {
     const el3 = root2.querySelector(".fe-desk-stage"), strip = el3.querySelector(".fe-desk-strip");
     let pics = [], shots = [], of = "", at2 = 0, theme = "", size = "";
     const screensOf = (o) => [...new Set(shots.filter((s) => s.of === o).map((s) => s.screen))];
@@ -25216,20 +25404,31 @@ ${t}`)) say2("Note title saved");
     const place2 = () => {
       strip.scrollLeft = at2 * strip.clientWidth;
     };
+    const go2 = (to) => {
+      if (to < 0 || to >= strip.children.length) {
+        past(to < 0 ? -1 : 1);
+        return;
+      }
+      if (to === at2) return;
+      at2 = to;
+      zoom.reset(filled);
+      strip.scrollTo({ left: at2 * strip.clientWidth, behavior: "smooth" });
+      caption();
+    };
+    let filled = false;
+    const zoom = wireTouchZoom(strip, { pic: () => strip.children[at2]?.querySelector(".fe-desk-pic,.fe-desk-mock") ?? null, tap, ends: (by) => !strip.children[at2 + by], step: (by) => go2(at2 + by) });
+    strip.addEventListener("load", () => zoom.apply(), true);
     const draw3 = () => {
       const want2 = screensOf(of).map((s) => picture(s));
       while (strip.children.length > want2.length) strip.lastElementChild.remove();
       want2.forEach((p, i3) => {
         const was = strip.children[i3];
         if (!was) strip.insertAdjacentHTML("beforeend", slide(p));
-        else if (was.dataset.src !== p.src) {
-          const top2 = was.scrollTop;
-          was.outerHTML = slide(p);
-          strip.children[i3].scrollTop = top2;
-        }
+        else if (was.dataset.src !== p.src) was.outerHTML = slide(p);
       });
       at2 = Math.min(at2, Math.max(0, want2.length - 1));
       place2();
+      zoom.apply();
       caption();
     };
     let timer3 = 0, width4 = 0;
@@ -25240,6 +25439,7 @@ ${t}`)) say2("Note title saved");
         const now2 = Math.round(strip.scrollLeft / Math.max(1, width4));
         if (now2 !== at2) {
           at2 = now2;
+          zoom.reset(filled);
           caption();
         }
       }, 60);
@@ -25248,15 +25448,13 @@ ${t}`)) say2("Note title saved");
       width4 = strip.clientWidth;
       strip.style.setProperty("--mock", String(width4 / MOCK_W2));
       place2();
+      zoom.apply();
     }).observe(strip);
     el3.addEventListener("click", (e) => {
       const t = e.target, get = (k) => t.closest(`[data-${k}]`)?.getAttribute(`data-${k}`);
       const screen = get("screen"), tone_ = get("tone-pick"), wide2 = get("size-set");
-      if (screen) {
-        at2 = Number(screen);
-        strip.scrollTo({ left: at2 * strip.clientWidth, behavior: "smooth" });
-        caption();
-      } else if (tone_) {
+      if (screen) go2(Number(screen));
+      else if (tone_) {
         theme = tone_;
         draw3();
       } else if (wide2) {
@@ -25274,19 +25472,129 @@ ${t}`)) say2("Note title saved");
         strip.replaceChildren();
         at2 = 0;
         size = "";
+        zoom.reset(false);
         of = groups[0] ?? "";
         el3.hidden = !pics.length;
         return groups;
       },
-      look(o) {
+      look(o, named2) {
         if (!pics.length) return;
-        const screen = screensOf(of)[at2], has = shots.some((s) => s.of === o);
+        const screen = named2 ?? screensOf(of)[at2], has = shots.some((s) => s.of === o);
         of = has ? o : of;
-        const same5 = screensOf(of).indexOf(screen);
-        if (same5 >= 0) at2 = same5;
+        const all2 = screensOf(of), to = named2 === "first" ? 0 : named2 === "last" ? all2.length - 1 : all2.indexOf(screen);
+        if (to !== at2 && to >= 0) {
+          at2 = to;
+          zoom.reset(filled);
+        }
         draw3();
+      },
+      /** Show the picture at its full width, to read, or whole. */
+      fill(width5) {
+        filled = width5;
+        zoom.reset(width5, true);
       }
     };
+  }
+
+  // src/button-sheet.ts
+  function buttonSheet(anchor, rows2, place2 = "above") {
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx";
+    menu2.dataset.hand = "";
+    menu2.innerHTML = rows2.map((r, i3) => `<div class="row fe-ctx-item${r.from.matches('.on,[aria-pressed="true"],[aria-checked="true"]') ? " on" : ""}" role="menuitem" data-at="${i3}">${r.icon ?? r.from.querySelector("svg")?.outerHTML ?? ""}<span>${esc(r.label)}</span></div>`).join("");
+    openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu", place: place2, align: place2 === "below" ? "end" : void 0 });
+    menu2.addEventListener("click", (e) => {
+      const at2 = e.target.closest("[data-at]")?.dataset.at;
+      if (!at2) return;
+      closeLayer(menu2, "pick");
+      rows2[Number(at2)].from.click();
+    });
+  }
+  var rowsOf = (l) => l.flatMap(([id, label]) => {
+    const from = document.getElementById(id);
+    return from && !from.hidden ? [{ label, from }] : [];
+  });
+
+  // src/dp-desk-list.ts
+  var thumb = (t) => `<button type="button" class="fe-desk-thumb" data-thumb="${esc(t.of)}" data-screen="${esc(t.screen)}" aria-label="Open ${esc(t.screen)}">${t.html ? `<span class="fe-desk-mock"><iframe sandbox="allow-scripts" loading="lazy" src="${esc(t.src)}" tabindex="-1" title="${esc(t.screen)}"></iframe></span>` : `<img src="${esc(t.src)}" alt="" loading="lazy" draggable="false">`}</button>`;
+  function tilesOf(card5, of, theme) {
+    const mine2 = [...card5.querySelectorAll(".fe-dv-media")].filter((f) => (f.closest("[data-media-choice]")?.dataset.mediaChoice ?? "") === of);
+    const shots = shotsOf(mine2.map((f) => f.dataset.name)), screens = [...new Set(shots.map((s) => s.screen))];
+    return (of ? screens.slice(0, 1) : screens).map((screen) => {
+      const f = mine2[nearest2(shots, { screen, theme, size: "" })];
+      return { of, screen, src: f.dataset.src, html: f.dataset.kind === "html" };
+    });
+  }
+  function mountList(box3, cfg) {
+    const themed = box3.closest("[data-theme]") ?? document.documentElement;
+    const rows2 = [];
+    let picks2 = {};
+    const mark = () => box3.querySelectorAll("[data-to-tile]").forEach((b) => {
+      const on = picks2[b.closest(".fe-dp-card").dataset.id] === b.dataset.toTile;
+      b.toggleAttribute("data-chosen", on);
+    });
+    const markTiles = () => rows2.forEach(({ el: el3 }) => el3.querySelectorAll("[data-choose]").forEach((b) => {
+      const on = picks2[el3.dataset.tiles] === b.dataset.choose;
+      if (b.getAttribute("aria-checked") === String(on)) return;
+      b.setAttribute("aria-checked", String(on));
+      b.querySelector(".fe-desk-mark").innerHTML = on ? UI_ICON.circleCheck : `<kbd class="fe-dp-num">${esc(b.dataset.num)}</kbd>`;
+    }));
+    const row4 = (card5, before, html) => {
+      const el3 = document.createElement("div");
+      el3.className = "fe-desk-tiles";
+      el3.dataset.tiles = card5.dataset.id;
+      before.before(el3);
+      const draw3 = () => {
+        const x2 = el3.scrollLeft;
+        el3.innerHTML = html();
+        el3.scrollLeft = x2;
+      };
+      rows2.push({ el: el3, draw: draw3 });
+      draw3();
+    };
+    const theme = () => themed.dataset.theme === "light" ? "light" : "dark";
+    for (const card5 of box3.querySelectorAll(".fe-dp-card")) {
+      const own3 = card5.querySelector(".fe-dv-stage:not(:has([data-media-choice])),.fe-dv-strip");
+      if (own3) row4(card5, own3, () => tilesOf(card5, "", theme()).map((t, i3, all2) => `<div class="fe-desk-tile"${all2.length === 1 ? " data-only" : ""}>${thumb({ ...t, words: "" })}${all2.length > 1 ? `<span class="fe-desk-named">${esc(t.screen)}</span>` : ""}</div>`).join(""));
+      const d = cfg.decisions?.find((x2) => x2.id === card5.dataset.id), opts2 = card5.querySelector(".fe-dp-opts");
+      if (!d || !opts2 || !card5.querySelector("[data-media-choice] .fe-dv-media")) continue;
+      card5.dataset.tiled = "";
+      row4(card5, opts2, () => [...opts2.querySelectorAll(".fe-dp-opt")].map((o) => {
+        const code2 = o.dataset.code, { key, rest } = choiceParts(o.dataset.mediaName), why = d.options.find((x2) => x2.code === code2)?.why;
+        return `<div class="fe-desk-tile">${tilesOf(card5, code2, theme()).map((t) => thumb({ ...t, words: "" })).join("")}<button type="button" class="fe-desk-pick" role="radio" aria-checked="" data-choose="${esc(code2)}" data-num="${esc(o.dataset.mediaNum)}"><span class="fe-desk-mark"></span><span><b>${esc(key)}</b>${"mediaRec" in o.dataset ? ' <span class="badge" data-size="sm" data-tone="quiet">Recommended</span>' : ""}<span class="fe-desk-about">${esc([rest, why].filter(Boolean).join(". "))}</span></span></button></div>`;
+      }).join(""));
+      const jump = document.createElement("span");
+      jump.className = "fe-desk-jump";
+      jump.innerHTML = [...opts2.querySelectorAll(".fe-dp-opt")].map((o) => `<button type="button" class="btn" data-icon data-to-tile="${esc(o.dataset.code)}" aria-label="${esc(choiceParts(o.dataset.mediaName).key)}">${esc(o.dataset.mediaNum)}</button>`).join("");
+      const foot = card5.querySelector(".fe-dp-notefoot");
+      if (foot) foot.prepend(jump);
+      else opts2.after(jump);
+    }
+    box3.addEventListener("click", (e) => {
+      const to = e.target.closest("[data-to-tile]");
+      if (to) to.closest(".fe-dp-card").querySelector(`[data-choose="${CSS.escape(to.dataset.toTile)}"]`)?.closest(".fe-desk-tile")?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+      const b = e.target.closest("[data-choose]");
+      if (b) b.closest(".fe-dp-card").querySelector(`.fe-dp-opt[data-code="${CSS.escape(b.dataset.choose)}"] input`)?.click();
+    });
+    new MutationObserver(() => {
+      rows2.forEach((r) => r.draw());
+      markTiles();
+    }).observe(themed, { attributes: true, attributeFilter: ["data-theme"] });
+    const fit2 = new ResizeObserver((l) => l.forEach((x2) => x2.target.style.setProperty("--mock", String((x2.target.querySelector(".fe-desk-thumb")?.clientWidth ?? 280) / 1280))));
+    rows2.forEach((r) => fit2.observe(r.el));
+    const more = document.createElement("button");
+    Object.assign(more, { type: "button", className: "btn fe-desk-more", innerHTML: UI_ICON.more, title: "More" });
+    more.dataset.icon = "";
+    more.setAttribute("aria-label", "More");
+    more.setAttribute("aria-haspopup", "menu");
+    const web = box3.closest(".fe-dp-web") ? [["fe-dp-web-all", "All decisions"], ["fe-phone-btn", "Copy the link"], ["fe-theme-btn", "Dark or light"], ["fe-bug-btn", "Feedback"], ["fe-settings-btn", "Settings"]] : [];
+    more.addEventListener("click", () => buttonSheet(more, rowsOf([["fe-dp-speak", "Speak"], ["fe-dp-panel", "Preview the answer"], ["fe-dp-copy", "Copy the answer"], ["fe-dp-reset", "Clear answers"], ...web]), "below"));
+    box3.querySelector(".fe-dp-titlebar").append(more);
+    return { paint(p) {
+      picks2 = p;
+      mark();
+      markTiles();
+    } };
   }
 
   // src/dp-desk-notes.ts
@@ -25306,19 +25614,22 @@ ${t}`)) say2("Note title saved");
   </section>`;
   function wireNotes(p) {
     const el3 = p.root.querySelector(".fe-desk-notes"), list5 = el3.querySelector("ul"), ta = el3.querySelector("textarea");
-    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
-    el3.append(pick);
-    let scope = "question", points = [], home = null, wrote = "", draftAbout = "";
+    const pick2 = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+    el3.append(pick2);
+    let scope = "question", points = [], home = null, wrote = "", option = "";
     const homeNow = () => scope === "page" ? p.page() : p.question();
-    const about = () => scope !== "option" ? "" : ta.value.trim() && draftAbout ? draftAbout : p.option();
-    const pointHtml = (x2, i3) => `<li data-at="${i3}"><button type="button" class="btn fe-desk-grab" data-icon title="Drag to reorder" aria-label="Move this note">${UI_ICON.list}</button>
-      <span class="fe-desk-point" role="button" tabindex="0">${x2.about ? `<b>${esc(x2.about)}</b> ` : ""}${mdInline(x2.text, p.base, { html: false })}</span>
+    const about = () => scope === "option" ? option : "";
+    const drafted = (x2) => !!home?.draft && pointsOf(home.draft, home.names).some((d) => d.text === x2.text && d.about === x2.about);
+    const pointHtml = (x2, i3) => `<li data-at="${i3}"${scope === "option" && x2.about !== option ? " hidden" : ""}><button type="button" class="btn fe-desk-grab" data-icon title="Drag to reorder" aria-label="Move this note">${UI_ICON.list}</button>
+      <span class="fe-desk-point" role="button" tabindex="0">${drafted(x2) ? '<span class="badge" data-size="sm" data-tone="quiet">Draft</span> ' : ""}${x2.about ? `<b>${esc(x2.about)}</b> ` : ""}${mdInline(x2.text, p.base, { html: false })}</span>
       <button type="button" class="btn" data-icon data-desk="drop" title="Remove this note" aria-label="Remove this note">${UI_ICON.close}</button></li>`;
     const paint3 = () => {
-      const scopes = [["question", "Question", !!p.question()], ["option", about() || p.option(), !!p.question() && !!p.option()], ["page", "Whole page", !!p.page()]];
-      el3.querySelector(".fe-desk-scopes").innerHTML = scopes.filter((s) => s[2]).map(([s, label]) => `<button type="button" class="btn" data-scope="${s}" aria-pressed="${s === scope}"><span>${esc(label)}</span></button>`).join("");
+      const ask = p.question(), scopes = [...ask ? [["question", "Question"], ...ask.names.map((n) => ["option", n])] : [], ...p.page() ? [["page", "Page"]] : []];
+      const row4 = el3.querySelector(".fe-desk-scopes");
+      row4.innerHTML = scopes.map(([s, label]) => `<button type="button" class="btn" data-scope="${s}" data-about="${esc(label)}" aria-pressed="${s === scope && (s !== "option" || label === option)}"><span>${esc(label)}</span></button>`).join("");
+      const on = row4.querySelector('[aria-pressed="true"]');
+      if (on) row4.scrollLeft = on.offsetLeft - (row4.clientWidth - on.offsetWidth) / 2;
       list5.innerHTML = points.map(pointHtml).join("");
-      list5.hidden = !points.length;
     };
     const save2 = () => {
       if (!home) return;
@@ -25333,19 +25644,17 @@ ${t}`)) say2("Note title saved");
       if (!text2) return;
       points.push({ about: about(), text: text2 });
       ta.value = "";
-      draftAbout = "";
       save2();
       paint3();
       list5.scrollTop = list5.scrollHeight;
     };
     const read3 = () => {
       if (scope !== "page" && !p.question()) scope = "page";
-      if (scope === "option" && !p.option()) scope = "question";
+      if (scope === "option" && !p.question().names.includes(option)) scope = "question";
       home = homeNow();
       wrote = home?.box.value ?? "";
       points = home ? pointsOf(wrote, home.names) : [];
       ta.value = "";
-      draftAbout = "";
       paint3();
     };
     const edit2 = (li2) => {
@@ -25363,45 +25672,46 @@ ${t}`)) say2("Note title saved");
         save2();
       });
       box3.addEventListener("blur", () => {
-        points = points.filter((y) => y.text.trim());
         save2();
-        paint3();
+        setTimeout(() => {
+          if (points.includes(x2) && !x2.text.trim()) points.splice(points.indexOf(x2), 1);
+          if (!list5.querySelector("textarea:focus")) paint3();
+        });
       }, { once: true });
     };
     el3.addEventListener("click", (e) => {
-      const t = e.target, li2 = t.closest("li"), to = t.closest("[data-scope]")?.dataset.scope;
+      const t = e.target, li2 = t.closest("li"), chip = t.closest("[data-scope]")?.dataset, to = chip?.scope;
       const act3 = t.closest("[data-desk]")?.dataset.desk;
       if (to) {
-        if (to === "page" !== (scope === "page")) {
-          add2();
-          scope = to;
-          read3();
-        } else {
-          scope = to;
-          draftAbout = to === "option" ? p.option() : "";
+        const moved = to === "page" !== (scope === "page");
+        if (moved) add2();
+        scope = to;
+        option = to === "option" ? chip.about : "";
+        if (moved) read3();
+        else {
           save2();
           paint3();
         }
+        if (option) p.lookAt(option);
         ta.focus();
       } else if (act3 === "add") {
         add2();
         ta.focus();
-      } else if (act3 === "pic") pick.click();
+      } else if (act3 === "pic") pick2.click();
       else if (act3 === "drop" && li2) {
         points.splice(Number(li2.dataset.at), 1);
         save2();
         paint3();
       } else if (t.closest(".fe-desk-point") && li2 && !t.closest("a")) edit2(li2);
     });
-    pick.addEventListener("change", () => {
-      const files2 = [...pick.files ?? []];
-      pick.value = "";
+    pick2.addEventListener("change", () => {
+      const files2 = [...pick2.files ?? []];
+      pick2.value = "";
       void p.keep(home?.id ?? null, files2).then((links2) => {
         if (links2.length) add2(links2.join(" "));
       });
     });
     ta.addEventListener("input", () => {
-      if (scope === "option" && !draftAbout) draftAbout = p.option();
       save2();
     });
     onKeys(el3, (e) => {
@@ -25458,7 +25768,7 @@ ${t}`)) say2("Note title saved");
       settle: () => add2(),
       count: () => {
         const h = p.question() ?? p.page();
-        return h ? pointsOf(h.box.value, h.names).length : 0;
+        return !h ? 0 : h.box.value === h.draft ? 0 : pointsOf(h.box.value, h.names).length;
       }
     };
   }
@@ -25471,7 +25781,7 @@ ${t}`)) say2("Note title saved");
     <div class="fe-desk-opts" role="group" aria-label="Options"></div>
     <p class="fe-desk-say"></p>
     ${notes2 ? notesHtml() : ""}
-    <div class="fe-desk-bar fe-desk-row">${btn("study", UI_ICON.docTabs, "One by one")}${notes2 ? `<button type="button" class="btn fe-desk-note" data-variant="shade" data-desk="note">${UI_ICON.comment}<span></span></button>` : '<span class="fe-desk-note"></span>'}
+    <div class="fe-desk-bar fe-desk-row">${notes2 ? `<button type="button" class="btn fe-desk-note" data-variant="shade" data-desk="note">${UI_ICON.comment}<span></span></button>` : '<span class="fe-desk-note"></span>'}
       <button type="button" class="btn fe-desk-choose" data-variant="outline" data-desk="choose" hidden></button><button type="button" class="btn" data-variant="solid" data-desk="next"></button></div>
   </footer>`;
   function mountDesk(cfg, box3, p) {
@@ -25482,18 +25792,27 @@ ${t}`)) say2("Note title saved");
     const q2 = (s) => box3.querySelector(s);
     const submit = q2("#fe-dp-submit");
     let at2 = "", look2 = "", on = false, listTop = 0, tabs = [];
+    const drafts = draftedState(cfg).notes;
+    let shown3 = 0;
     const card5 = () => cards2.find((c) => c.dataset.id === at2);
     const decision = () => cfg.decisions?.find((d) => d.id === at2);
     const section2 = () => cfg.sections?.find((s) => s.id === at2);
-    const labelOf2 = (code2) => tabs.find((t) => t.code === code2)?.label ?? "";
-    const stage2 = wireDeskStage(box3, () => box3.closest("[data-theme]")?.dataset.theme === "light" ? "light" : "dark");
-    const homeOf = (id, ta) => ta ? { id, box: ta, names: id === null ? [] : tabs.filter((t) => t.code).map((t) => nameOf4(t.label)) } : null;
+    const stage2 = wireDeskStage(box3, () => box3.closest("[data-theme]")?.dataset.theme === "light" ? "light" : "dark", () => full(), (by) => past(by));
+    let list5 = null;
+    const homeOf = (id, ta) => ta ? { id, box: ta, draft: id && drafts[id] || "", names: id === null ? [] : decision()?.options.map((o) => nameOf4(o.label)) ?? [] } : null;
     const notes2 = notesOn ? wireNotes({
       root: box3,
       base: new URL(".", cards2[0]?.querySelector("img")?.src ?? location.href).href,
       question: () => at2 ? homeOf(at2, card5()?.querySelector("textarea[data-note]")) : null,
       page: () => homeOf(null, box3.querySelector("#fe-dp-endnotes")),
-      option: () => look2 ? nameOf4(labelOf2(look2)) : "",
+      lookAt: (name2) => {
+        const t = tabs.find((x2) => x2.code && nameOf4(x2.label) === name2);
+        if (t) {
+          look2 = t.code;
+          stage2.look(look2);
+          paint3();
+        }
+      },
       keep: p.keep,
       changed: () => paint3()
     }) : null;
@@ -25514,6 +25833,7 @@ ${t}`)) say2("Note title saved");
     };
     function paint3() {
       if (!on) return;
+      list5?.paint(p.state().picks);
       box3.querySelectorAll(".fe-desk-tabs [data-go]").forEach((b) => {
         const flag = p.flag(b.dataset.go), here2 = b.dataset.go === at2;
         b.setAttribute("aria-current", String(here2));
@@ -25524,7 +25844,7 @@ ${t}`)) say2("Note title saved");
       if (at2) paintOptions();
       else q2(".fe-desk-opts").hidden = q2(".fe-desk-say").hidden = q2(".fe-desk-choose").hidden = true;
       const n = notes2?.count() ?? 0, pill2 = box3.querySelector(".fe-desk-note > span"), next = q2('[data-desk="next"]');
-      if (pill2) pill2.textContent = n ? `${n} note${n === 1 ? "" : "s"}` : "Note";
+      if (pill2) pill2.textContent = n ? `${n} note${n === 1 ? "" : "s"}` : at2 ? "Note" : "Page note";
       const last = at2 === ids[ids.length - 1];
       next.innerHTML = at2 ? `${last ? "All" : "Next"}${UI_ICON.next}` : UI_ICON.send + esc(submit.textContent.trim());
       next.disabled = !at2 && submit.disabled;
@@ -25536,6 +25856,7 @@ ${t}`)) say2("Note title saved");
       at2 = id;
       box3.dataset.desk = id ? "card" : "home";
       if (fresh) {
+        shown3 = Date.now();
         delete box3.dataset.full;
         const d = decision(), with_ = stage2.load(id ? card5() : null);
         box3.toggleAttribute("data-pics", with_.length > 0);
@@ -25554,10 +25875,12 @@ ${t}`)) say2("Note title saved");
       show(id);
       p.go(id);
     };
+    const fill = () => stage2.fill(box3.hasAttribute("data-noting") || box3.dataset.full !== void 0 && innerHeight > innerWidth);
     const note2 = (open3) => {
       notes2?.show(open3);
       box3.toggleAttribute("data-noting", open3);
       delete box3.dataset.full;
+      fill();
       paint3();
     };
     const full = () => {
@@ -25565,13 +25888,27 @@ ${t}`)) say2("Note title saved");
         if (notes2?.open()) note2(false);
         box3.dataset.full = "";
       } else delete box3.dataset.full;
+      fill();
     };
+    const past = (by) => {
+      const t = tabs[tabs.findIndex((x2) => x2.code === look2) + by], q3 = ids[ids.indexOf(at2) + by];
+      if (t) {
+        look2 = t.code;
+        stage2.look(look2, by > 0 ? "first" : "last");
+        paint3();
+        notes2?.sync();
+      } else if (q3 && !notes2?.open()) open2(q3);
+    };
+    let leaving = false;
     const home = () => {
+      if (leaving) return;
+      leaving = true;
       if (notes2?.open()) note2(false);
       delete box3.dataset.full;
       stepOut();
     };
     onStepOut(() => {
+      leaving = false;
       if (!on || !at2) return;
       if (box3.dataset.full !== void 0) full();
       else if (notes2?.open()) note2(false);
@@ -25581,18 +25918,29 @@ ${t}`)) say2("Note title saved");
       }
       stepIn();
     });
+    const send = async () => {
+      if (Date.now() - shown3 < 700) return;
+      if (!submit.hasAttribute("data-again")) {
+        const s = p.state(), n = Object.entries(s.notes).filter(([id, t]) => t.trim() && t !== drafts[id]).length + (s.endNotes.trim() ? 1 : 0);
+        const picks2 = (cfg.decisions ?? []).map((d) => `${d.id} ${nameOf4(d.options.find((o) => o.code === s.picks[d.id])?.label ?? "None")}`);
+        const said2 = [...picks2, n ? `${n} note${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+        if (!await askYesNo({ title: "Submit?", note: said2, yes: "Submit", icon: UI_ICON.send })) return;
+      }
+      layout2.scrollTop = 0;
+      submit.click();
+    };
     box3.addEventListener("click", (e) => {
       const t = e.target, c = t.closest(".fe-dp-card");
       if (!on || at2 || !c) return;
-      const noted = t.closest(".fe-dp-addnote"), picture = t.closest(".fe-dv-media");
+      const noted = t.closest(".fe-dp-addnote"), picture = t.closest(".fe-dv-media,[data-thumb]");
       if (!noted && !picture && !t.closest(".fe-dp-q")) return;
       e.preventDefault();
       e.stopPropagation();
       open2(c.dataset.id);
-      const of = picture?.closest("[data-media-choice]")?.dataset.mediaChoice;
-      if (of) {
-        look2 = of;
-        stage2.look(of);
+      const of = picture?.dataset.thumb ?? picture?.closest("[data-media-choice]")?.dataset.mediaChoice;
+      if (of !== void 0) {
+        if (tabs.length) look2 = of;
+        stage2.look(of, picture?.dataset.screen);
         paint3();
       }
       if (noted) note2(true);
@@ -25610,20 +25958,22 @@ ${t}`)) say2("Note title saved");
       } else if (ok) {
         const sw2 = card5()?.querySelector(".fe-dp-agree-sw");
         if (sw2 && String(sw2.checked) !== ok.dataset.agree) sw2.click();
-      } else if (t.closest(".fe-desk-slide") || act3 === "full") full();
+      } else if (act3 === "full") full();
       else if (act3 === "home") home();
-      else if (act3 === "study") open2(ids[0]);
       else if (act3 === "note") note2(!notes2?.open());
       else if (act3 === "choose") card5()?.querySelector(`.fe-dp-opt[data-code="${CSS.escape(look2)}"] input`)?.click();
       else if (act3 === "next") {
         if (notes2?.open()) note2(false);
-        if (!at2) submit.click();
+        if (!at2) void send();
         else if (at2 === ids[ids.length - 1]) home();
         else open2(ids[ids.indexOf(at2) + 1]);
       }
     });
     const wide2 = matchMedia("(max-height:500px) and (orientation:landscape)"), turn2 = () => box3.toggleAttribute("data-aside", wide2.matches);
-    wide2.addEventListener("change", turn2);
+    wide2.addEventListener("change", () => {
+      turn2();
+      fill();
+    });
     turn2();
     new MutationObserver(paint3).observe(submit, { childList: true, attributes: true, attributeFilter: ["disabled"] });
     return {
@@ -25640,6 +25990,7 @@ ${t}`)) say2("Note title saved");
       set(v) {
         if (v === on) return;
         on = v;
+        if (v) list5 ??= mountList(box3, cfg);
         if (v) show("");
         else {
           if (notes2?.open()) note2(false);
@@ -25845,7 +26196,7 @@ ${added}`;
     let mics = [], busy2 = false;
     let live4 = null;
     const finish2 = async () => {
-      const { box: b, tick: tick3, heard: heard2, peak } = live4;
+      const { box: b, tick: tick3, heard: heard3, peak } = live4;
       live4 = null;
       clearInterval(tick3);
       const line2 = nextLine(b, shelf), replace = b.redo ?? shelf.of(b).find((t) => isTake(t, line2))?.n;
@@ -25854,7 +26205,7 @@ ${added}`;
         const { base64, mime, seconds, mic: name2 } = await shelf.hold(mic2.stop());
         b.line = b.redo = null;
         const ok = await shelf.keep(b, { kind: "audio", base64, mime, seconds, mic: name2, ...line2 === null ? {} : { line: line2, prompt: b.cap.prompts[line2] }, ...replace === void 0 ? {} : { replace } });
-        if (ok && heard2 && peak < SILENT) say(b, `No sound from ${name2 || "the microphone"}. Pick another and redo it.`, "warn");
+        if (ok && heard3 && peak < SILENT) say(b, `No sound from ${name2 || "the microphone"}. Pick another and redo it.`, "warn");
       } catch (e) {
         say(b, micWords(e));
       }
@@ -26215,7 +26566,7 @@ ${more}` : more;
       show(said2, saidHead(got ? n ? `${n} filled in` : "Nothing to change" : why || "Kept in the notes", acts) + listHtml2(changes));
       unread = n ? "" : said2;
     };
-    const heard2 = (said2) => {
+    const heard3 = (said2) => {
       const mine2 = ++round;
       dress2("filling");
       show(said2, saidHead("Filling in"));
@@ -26259,7 +26610,7 @@ ${more}` : more;
             freeEsc();
           }
         },
-        words: heard2,
+        words: heard3,
         failed: (why) => show("", saidHead(why))
       }, [], { ears });
     };
@@ -26320,8 +26671,9 @@ ${more}` : more;
     const paintButtons = () => {
       const p = progress(cfg, host3.state());
       copyBtn.querySelector("span").textContent = p.flagged ? `Copy (${p.flagged})` : "Copy";
-      submitBtn.innerHTML = UI_ICON.send + (sent2 ? "Replace answer" : "Submit");
+      submitBtn.innerHTML = UI_ICON.send + (busy2 ? "Sending" : sent2 ? "Replace answer" : "Submit");
       submitBtn.disabled = mode !== "gcc" || busy2;
+      submitBtn.toggleAttribute("data-again", !!sent2);
       submitBtn.title = mode === "outside" ? "This page is not in gcc's registry, so it cannot be sent; Copy gives the picks line" : mode === "down" ? "gcc cannot be reached, so nothing can be sent; Copy gives the picks line" : sent2 ? "Send a new answer in place of the one already sent" : "Send the answer to the agent that asked";
     };
     const compose = () => {
@@ -26601,6 +26953,7 @@ ${more}` : more;
     const notesOn = flagPref("bfb-dp-notes-on", false);
     const notesAllowed = cfg.notes !== false;
     let state2 = restoreState(cfg, saved.get());
+    const draftsLeft = /* @__PURE__ */ new Set();
     const rail = box3.querySelector(".fe-dv-outline");
     const cards2 = () => [...box3.querySelectorAll(".fe-dp-card")];
     const answered = () => cards2().filter((c) => c.dataset.kind !== "capture");
@@ -26618,8 +26971,8 @@ ${more}` : more;
       else delete c.dataset.flag;
       const ta = c.querySelector("textarea[data-note]");
       if (ta) c.classList.toggle("has-note", !!ta.value.trim());
-      const pick = cfg.decisions?.find((d) => d.id === id)?.options.findIndex((o) => o.code === state2.picks[id]) ?? -1;
-      const value2 = c.dataset.kind === "decision" ? pick < 0 ? "" : String(pick + 1) : state2.agree[id] === false ? "no" : "";
+      const pick2 = cfg.decisions?.find((d) => d.id === id)?.options.findIndex((o) => o.code === state2.picks[id]) ?? -1;
+      const value2 = c.dataset.kind === "decision" ? pick2 < 0 ? "" : String(pick2 + 1) : state2.agree[id] === false ? "no" : "";
       updateOutline(rail, id, { state: flag ?? "drafted", value: value2 });
     };
     const showNone = () => {
@@ -26684,8 +27037,10 @@ ${more}` : more;
       const c = t.closest(".fe-dp-card");
       if (!c) return;
       if (t.type === "radio") {
-        state2.picks[c.dataset.id] = t.value;
+        const id = c.dataset.id, ta = c.querySelector("textarea[data-note]");
+        pick(cfg, state2, id, t.value, draftsLeft);
         stages.choose(c, t.value);
+        if (ta && ta.value !== (state2.notes[id] ?? "")) ta.value = state2.notes[id] ?? "";
       } else if (t.classList.contains("fe-dp-agree-sw")) {
         state2.agree[c.dataset.id] = t.checked;
         c.classList.toggle("disagree", !t.checked);
@@ -27483,7 +27838,7 @@ ${more}` : more;
       quiet = false;
     } };
   }
-  function mountList(bar2, m, hooks2) {
+  function mountList2(bar2, m, hooks2) {
     const box3 = document.createElement("div");
     box3.className = "fe-dir-list";
     box3.hidden = true;
@@ -27657,7 +28012,7 @@ ${more}` : more;
       row4.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
       flashRow(row4);
     };
-    const list5 = mountList(bar2, model, {
+    const list5 = mountList2(bar2, model, {
       row: jump,
       section: (id) => {
         set3({ layout: "doc" });
@@ -28116,7 +28471,7 @@ ${more}` : more;
       <input type="file" accept="image/*" multiple hidden>
     </div>`;
     const ta = el3.querySelector("textarea"), pics = el3.querySelector(".fe-bug-pics"), say2 = el3.querySelector(".fe-bug-say");
-    const go2 = el3.querySelector('[data-a="file"]'), pick = el3.querySelector('input[type="file"]');
+    const go2 = el3.querySelector('[data-a="file"]'), pick2 = el3.querySelector('input[type="file"]');
     ta.value = draft.get();
     const shots = mountShots(el3.querySelector(".fe-bug-shots"), { home: homeDir(""), picks, notify: a.toast, changed: () => ready() });
     let busy2 = false;
@@ -28148,7 +28503,7 @@ ${more}` : more;
         say2.textContent = t;
       }
     };
-    wirePictures(ta, pick, host3);
+    wirePictures(ta, pick2, host3);
     const zone = o.zone ?? el3;
     zone.addEventListener("dragover", (e) => e.preventDefault());
     zone.addEventListener("drop", (e) => {
@@ -28231,7 +28586,7 @@ ${more}` : more;
     el3.addEventListener("click", (e) => {
       const act3 = e.target.closest("[data-a]")?.dataset.a;
       if (act3 === "file") void send();
-      else if (act3 === "pic") pick.click();
+      else if (act3 === "pic") pick2.click();
       else if (act3 === "here") put3(`${location.href.split("#")[0]} `);
     });
     paint3();
@@ -28598,9 +28953,9 @@ ${i3.text}`;
         x2.hidden = empty(x2);
       });
       for (const h of root2.querySelectorAll(":scope > h3")) {
-        const held3 = [];
-        for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2.querySelector(".fe-fb")) held3.push(x2);
-        h.hidden = held3.length > 0 && held3.every((x2) => x2.hidden);
+        const held4 = [];
+        for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2.querySelector(".fe-fb")) held4.push(x2);
+        h.hidden = held4.length > 0 && held4.every((x2) => x2.hidden);
       }
       bar2.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown2].some((s) => TONE2[s] === c.dataset.state))));
       status.textContent = shown2.size || w.length ? `${n} of ${items.length}` : `${count3("done")} of ${items.length} done`;
@@ -29344,7 +29699,7 @@ ${i3.text}`;
       draw3();
       box3.querySelector(`[data-to="${guess.to}"]`)?.focus();
     };
-    const heard2 = (text2) => {
+    const heard3 = (text2) => {
       const guess = readTalk(text2);
       if (ta.value.trim()) {
         put3({ ...meant ?? guess, words: text2 });
@@ -29365,7 +29720,7 @@ ${i3.text}`;
     const start = () => {
       on = listen({
         state: state2,
-        words: heard2,
+        words: heard3,
         failed: (why) => {
           say2.textContent = why;
           ta.focus();
@@ -31006,7 +31361,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}
 .fe-ql-imgwrap{display:flex;flex-direction:column;height:100%}
 .bar.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
-.fe-ql-imgstage{flex:1;min-height:0;overflow:auto;display:flex}
+.fe-ql-imgstage{flex:1;min-height:0;overflow:auto;display:flex;touch-action:pan-x pan-y}
 .fe-ql-imgsizer{position:relative;margin:auto;flex:none}
 .fe-ql-img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;border-radius:var(--r-xs);transform-origin:center}
 .fe-ql-imgwrap .fe-ql-dim{padding:var(--sp-2) var(--sp-5);border-top:1px solid var(--bd);text-align:center;flex-shrink:0}
@@ -32489,7 +32844,7 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
   // src/css/dp-desk.ts
   var DP_DESK_CSS = `
 #fe.fe-dp-web[data-fit]{bottom:auto;height:var(--seen-h)}
-:is(.fe-desk-top,.fe-desk-stage,.fe-desk-foot){display:none}
+:is(.fe-desk-top,.fe-desk-stage,.fe-desk-foot,.fe-desk-tiles,.fe-desk-more,.fe-desk-jump){display:none}
 #fe-dp[data-desk]{--tap:44px;--words:16px;--small:14px;--ctl-md:var(--tap);--type-ui:var(--small);display:flex;flex-direction:column;overflow:hidden;padding:0;font-size:var(--words)}
 #fe-dp[data-desk][hidden]{display:none}
 #fe-dp[data-desk] .fe-desk-row{display:flex;align-items:center;gap:var(--sp-3)}
@@ -32499,14 +32854,38 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 #fe-dp[data-desk="card"] .fe-dp-col>:not(#fe-dp-body){display:none}
 #fe-dp[data-desk="card"] .fe-dp-grp:not(:has(.fe-dp-card.current)),#fe-dp[data-desk="card"] .fe-dp-card:not(.current),#fe-dp[data-desk="card"] :is(.fe-dp-end,.fe-dp-grp>summary,.fe-dp-grp-ctx){display:none}
 /* The list: what the page is, then every question with its answers. */
-#fe-dp[data-desk] .fe-dp-title{font-size:calc(var(--words) * 1.5)}
+#fe-dp[data-desk="home"]>.fe-dp-layout{padding:var(--sp-2) var(--sp-4) 25vh}
+#fe-dp[data-desk="home"] .fe-dp-head{padding:0 var(--sp-3)}
+#fe-dp[data-desk="home"] .fe-desk-jump{display:flex;min-width:0;margin-right:auto;overflow-x:auto;scrollbar-width:none}
+.fe-desk-jump>.btn{flex:none}
+.fe-desk-jump>[data-chosen]{color:var(--ac);font-weight:600;background:color-mix(in srgb,var(--ac) 14%,transparent)}
+#fe-dp[data-desk="home"] .fe-dp-titlebar{align-items:flex-start;gap:var(--sp-2);margin-right:calc(var(--sp-4) * -1)}
+#fe-dp[data-desk="home"] .fe-desk-more{display:inline-flex;flex:none}
+#fe-dp[data-desk] .fe-dp-title{padding-top:var(--sp-4);font-size:calc(var(--words) * 1.3)}
+/* The page's facts are one short line; the project, the topic and the ids stay on the Mac. */
+#fe-dp[data-desk] :is(.fe-dp-topicline,.fe-dp-fact:not([data-fact="asked"])){display:none}
+#fe-dp[data-desk] .fe-dp-origin{font-size:var(--small)}
+#fe-dp[data-desk="home"] .fe-dp-intro .fe-dv-clamp:not(.open){--lines:2!important}
 #fe-dp[data-desk] .fe-dp-intro .fe-md{font-size:var(--words);line-height:1.5}
-#fe-dp[data-desk] .fe-dp-bar{position:static;margin:0 0 var(--sp-5);padding:0;border:0;background:none;box-shadow:none;overflow:visible}
-#fe-dp[data-desk] .fe-dp-bar :is(#fe-dp-one,#fe-dp-notes,#fe-dp-look,#fe-dp-marks,#fe-dp-flagged,#fe-dp-submit,.fe-dp-bar-gap){display:none}
+#fe-dp[data-desk] .fe-dp-bar{display:none}
+#fe-dp[data-desk="home"] .fe-dp-grp:only-of-type>summary{display:none}
 #fe-dp[data-desk="home"] .fe-dp-card{--ctl-sm:var(--tap);--type-small:var(--small);padding:var(--sp-5)}
 #fe-dp[data-desk="home"] .fe-dp-card.current{box-shadow:none}
 #fe-dp[data-desk="home"] .fe-dp-card :is(.fe-dp-note,.fe-dv-stage-rail,.fe-dv-media-acts,.fe-dp-edge,[data-note-pic]),#fe-dp[data-desk="home"] .fe-dp-end{display:none}
-#fe-dp[data-desk="home"] .fe-dv-stage-view .fe-dv-media img{max-height:38vh}
+#fe-dp[data-desk="home"] .fe-dp-card :is(.fe-dv-stage,.fe-dv-strip,.fe-dv-tone),#fe-dp[data-desk="home"] .fe-dp-card[data-tiled] .fe-dp-opts{display:none}
+#fe-dp[data-desk="home"] .fe-dp-card .fe-dv-clamp:not(.open){--lines:2!important}
+/* An option is one tile: its picture, what it is, and the choice. The next one shows at the edge. */
+#fe-dp[data-desk="home"] .fe-desk-tiles{display:flex;gap:var(--sp-3);margin:0 calc(var(--sp-5) * -1);padding:0 var(--sp-5);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--sp-5);scrollbar-width:none}
+.fe-desk-tile{flex:0 0 82%;min-width:0;display:flex;flex-direction:column;scroll-snap-align:start;border:1px solid var(--bd);border-radius:var(--row-r);overflow:hidden}
+.fe-desk-tile[data-only]{flex-basis:100%}
+.fe-desk-tile:has([aria-checked="true"]){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.fe-desk-thumb{display:block;width:100%;padding:0;border:0;background:var(--s2);cursor:zoom-in}
+.fe-desk-thumb>img{display:block;width:100%;max-height:36vh;object-fit:cover;object-position:top}
+.fe-desk-thumb>.fe-desk-mock{height:30vh;border-radius:0}
+.fe-desk-named{padding:var(--sp-3) var(--sp-4);font-size:var(--small);color:var(--mt)}
+.fe-desk-pick{flex:1;display:flex;align-items:flex-start;gap:var(--sp-3);min-height:var(--tap);padding:var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;line-height:1.4;text-align:left}
+.fe-desk-mark{flex:none;display:grid;place-items:center;min-width:var(--sp-7,24px);color:var(--ac)}
+.fe-desk-about{display:block;font-size:var(--small);color:var(--mt)}
 #fe-dp[data-desk="home"] .fe-dp-agree{min-height:var(--tap);font-size:var(--small)}
 /* The questions along the top. */
 #fe-dp[data-desk] .fe-desk-top{flex:none;padding:0 var(--sp-3)}
@@ -32529,45 +32908,48 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 #fe-dp[data-desk][data-pics] .fe-dp-card :is(.fe-dp-opts,.fe-dv-stage,.fe-dv-strip){display:none}
 #fe-dp[data-desk][data-pics] .fe-dp-card .fe-dv-clamp:not(.open){--lines:2!important}
 #fe-dp[data-desk="card"] .fe-desk-stage:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
-.fe-desk-strip{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
-.fe-desk-slide{flex:0 0 100%;min-width:0;height:100%;box-sizing:border-box;padding:0 var(--sp-6);scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
-.fe-desk-pic{position:relative;max-width:100%;height:100%;display:grid;place-items:center;min-height:0}
-.fe-desk-pic>img{display:block;max-width:100%;max-height:100%;min-height:0;border-radius:var(--r-sm);box-shadow:var(--card-sh)}
+.fe-desk-strip{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x}
+/* Looked at closely, the finger moves the picture and not the row. */
+.fe-desk-strip[data-close]{touch-action:none}
+.fe-desk-slide{container-type:size;flex:0 0 100%;min-width:0;height:100%;box-sizing:border-box;padding:0 var(--sp-6);scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
+.fe-desk-pic{position:relative;display:block}
+.fe-desk-pic>img{display:block;max-width:100cqw;max-height:100cqh;border-radius:var(--r-sm);box-shadow:var(--card-sh)}
 .fe-desk-mock{display:block;width:100%;height:100%;overflow:hidden;border-radius:var(--r-sm);background:rgb(var(--paper))}
 .fe-desk-mock>iframe{width:1280px;height:calc(100% / var(--mock,.3));border:0;transform:scale(var(--mock,.3));transform-origin:0 0;pointer-events:none}
 .fe-desk-cap{flex:none;padding:0 var(--sp-3) 0 var(--sp-6)}
-.fe-desk-screens{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
+.fe-desk-screens{position:relative;flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
 .fe-desk-screen{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mt);font-size:var(--small)}
 .fe-desk-vars{flex:none;display:flex}
-/* A tap fills the page: the picture at the full width, read by scrolling, with the options still there to flip. Writing a note does the same, since the keyboard leaves too little height for a whole picture. */
+/* A tap fills the page with the picture, and the options are still there to flip. */
 #fe-dp[data-full]>.fe-dp-layout,#fe-dp[data-full] :is(.fe-desk-say,.fe-desk-bar){display:none}
-#fe-dp:is([data-full],[data-noting]) .fe-desk-slide{display:block;padding:0;overflow-y:auto}
-#fe-dp:is([data-full],[data-noting]) .fe-desk-pic{height:auto;display:block}
-#fe-dp:is([data-full],[data-noting]) .fe-desk-pic>img{width:100%;max-height:none;border-radius:0}
-#fe-dp[data-full] .fe-desk-mock>iframe{pointer-events:auto}
 /* Options, what the open one says, the notes, and the way on. */
 #fe-dp[data-desk] .fe-desk-foot{flex:none;display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-3) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom));border-top:1px solid var(--bd);background:var(--pane)}
-.fe-desk-opts{display:flex;gap:var(--sp-3);overflow-x:auto;scrollbar-width:none}
+.fe-desk-opts{position:relative;display:flex;gap:var(--sp-3);overflow-x:auto;scrollbar-width:none}
 .fe-desk-opts .btn{flex:1 0 auto;max-width:70%}
 :is(.fe-desk-opts .btn,.fe-desk-choose)>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-desk-opts svg{flex:none;color:var(--ac)}
-.fe-desk-say{margin:0;max-height:2.8em;overflow:auto;font-size:var(--small);line-height:1.4;color:var(--mt)}
+.fe-desk-say{margin:0;height:2.8em;overflow:auto;font-size:var(--small);line-height:1.4;color:var(--mt)}
 .fe-desk-note{flex:1 1 0;justify-content:flex-start}
 .fe-desk-bar:has(>.fe-desk-choose:not([hidden]))>.fe-desk-note{flex:none}
 .fe-desk-choose{flex:1 1 0;min-width:0}
 #fe-dp[data-desk="card"] [data-desk="study"]{display:none}
 /* Notes open under the pictures, which stay; the words above make room. */
-#fe-dp[data-desk="card"][data-noting]>.fe-dp-layout,#fe-dp[data-noting] :is(.fe-desk-say,.fe-desk-bar){display:none}
+#fe-dp[data-desk="card"][data-noting]>.fe-dp-layout,#fe-dp[data-noting] :is(.fe-desk-say,.fe-desk-bar,.fe-desk-opts),[data-typing] #fe-dp[data-desk][data-noting] :is(.fe-desk-top,.fe-desk-cap){display:none}
 #fe-dp[data-desk="card"][data-noting]:not([data-pics])>.fe-dp-layout{display:block}
 .fe-desk-notes{display:flex;flex-direction:column;gap:var(--sp-2);min-height:0}
-.fe-desk-scopes{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
-.fe-desk-scopes .btn{flex:0 1 auto}
+.fe-desk-scopes{position:relative;flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
+.fe-desk-scopes .btn{flex:none;max-width:70%}
 .fe-desk-scopes .btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fe-desk-points{margin:0;padding:0;list-style:none;max-height:24vh;overflow:auto}
+.fe-desk-points{margin:0;padding:0;list-style:none;height:24vh;overflow:auto}
+/* The sheet keeps one height with the keyboard up and one with it down, so its buttons stay put. */
+[data-typing] #fe-dp .fe-desk-points{height:calc(var(--tap) * 2)}
+/* One note is changed at a time, so the box for the next one waits. */
+.fe-desk-notes:has(li textarea)>.fe-desk-write{display:none}
 .fe-desk-points>li{display:flex;align-items:center;gap:var(--sp-2);border-bottom:1px solid var(--bd)}
 .fe-desk-points>li.moving{background:var(--on);border-radius:var(--row-r)}
 .fe-desk-grab{touch-action:none;color:var(--dm)}
-.fe-desk-point{flex:1;min-width:0;padding:var(--sp-3) 0;line-height:1.4;overflow-wrap:anywhere}
+.fe-desk-point{flex:1;min-width:0;margin:var(--sp-3) 0;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.fe-desk-point:has(img){display:block}
 .fe-desk-point>b:first-child{color:var(--ac);font-weight:600}
 .fe-desk-point img{display:block;max-height:16vh;max-width:70%;margin:var(--sp-2) 0;border-radius:var(--r-sm)}
 .fe-desk-write{display:flex;align-items:flex-end;gap:var(--sp-2)}
@@ -32576,9 +32958,15 @@ ul + .fe-ask-think,.fe-ask-think + ul{margin-top:var(--sp-4)}
 #fe-dp[data-aside][data-desk="card"][data-pics]{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,40%);grid-template-rows:auto minmax(0,1fr) auto}
 #fe-dp[data-aside][data-desk="card"][data-pics] .fe-desk-stage:not([hidden]){grid-area:1 / 1 / 4 / 2}
 #fe-dp[data-aside][data-desk="card"][data-pics]>:is(.fe-desk-top,.fe-dp-layout,.fe-desk-foot){grid-column:2;max-height:none}
+/* That side is short: one line of the question's words and one of the option's, never half a line. */
+#fe-dp[data-aside][data-desk][data-pics] .fe-dp-card .fe-dv-clamp:not(.open){--lines:1!important}
+#fe-dp[data-aside] .fe-desk-say{height:1.4em}
 #fe-dp[data-aside][data-desk="card"][data-full] .fe-desk-stage:not([hidden]){grid-column:1 / 3}
-#fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot){display:none}
+#fe-dp[data-aside][data-desk="card"][data-full]>:is(.fe-desk-top,.fe-desk-foot),#fe-dp[data-aside][data-full] .fe-desk-cap{display:none}
 #fe:has(#fe-dp[data-desk="card"]:not([hidden]))>#fe-bar{display:none}
+/* Over http the title and its "\u2026" say all the top bar did. Its buttons stay in place for the "\u2026" to press. */
+#fe.fe-dp-web:has(#fe-dp[data-desk="home"])>#fe-bar{position:absolute;inset:0 0 auto;visibility:hidden}
+.fe-ctx[data-hand]{--row-h:44px;font-size:calc(var(--fs-lg) * 1.2)}
 `;
 
   // src/css/dp-captures.ts
@@ -35992,27 +36380,27 @@ ${app2.outerHTML}
   var baseOf3 = (path) => path.split("/").pop();
   async function docAndPictures(text2, href, shown3, bytes) {
     const folder2 = href.slice(0, href.lastIndexOf("/") + 1);
-    const held3 = /* @__PURE__ */ new Map();
+    const held4 = /* @__PURE__ */ new Map();
     const taken = /* @__PURE__ */ new Set();
     for (const m of text2.matchAll(NAMED4)) {
       const url = resolveMdUrl(href, m[2] ?? m[4]);
-      if (held3.has(url) || !shown3.has(url) || new URL(url).origin !== new URL(href).origin || /^data:/.test(url)) continue;
+      if (held4.has(url) || !shown3.has(url) || new URL(url).origin !== new URL(href).origin || /^data:/.test(url)) continue;
       const data = await bytes(url);
       if (!data) {
-        held3.set(url, null);
+        held4.set(url, null);
         continue;
       }
       const clean2 = url.replace(/[?#].*$/, "");
       let path = clean2.startsWith(folder2) ? decodeURIComponent(clean2.slice(folder2.length)) : `pictures/${decodeURIComponent(baseOf3(clean2))}`;
       for (let n = 2; taken.has(path); n++) path = path.replace(/( \d+)?(\.[^./]+)?$/, ` ${n}$2`);
       taken.add(path);
-      held3.set(url, { data, path });
+      held4.set(url, { data, path });
     }
     const doc = text2.replace(NAMED4, (all2, md2, a, tag, b) => {
-      const got = held3.get(resolveMdUrl(href, a ?? b));
+      const got = held4.get(resolveMdUrl(href, a ?? b));
       return got ? (md2 ?? tag) + got.path.split("/").map(encodeURIComponent).join("/") : all2;
     });
-    const pictures = [...held3.values()];
+    const pictures = [...held4.values()];
     return {
       files: [{ name: decodeURIComponent(baseOf3(href)), data: doc }, ...pictures.flatMap((p) => p ? [{ name: p.path, data: p.data }] : [])],
       missing: pictures.filter((p) => !p).length
@@ -36502,7 +36890,7 @@ ${app2.outerHTML}
     (document.getElementById("fe") ?? document.body).append(root2);
     upgradeControls(root2);
     const q2 = (s) => root2.querySelector(s);
-    const box3 = q2(".fe-xp-box"), pick = q2("#fe-xp-fmt"), go2 = q2("[data-go]");
+    const box3 = q2(".fe-xp-box"), pick2 = q2("#fe-xp-fmt"), go2 = q2("[data-go]");
     const opts2 = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame3 = q2(".fe-xp-frame");
     wireSize(q2("#fe-xp-size"), box3, "export");
     let fmt = lastFormat.get(), seq2 = 0;
@@ -36528,9 +36916,9 @@ ${app2.outerHTML}
         if (n === seq2) state2.textContent = err instanceof Error ? err.message : "Not drawn";
       }
     };
-    pick.value = fmt;
-    pick.addEventListener("change", () => {
-      fmt = pick.value;
+    pick2.value = fmt;
+    pick2.addEventListener("change", () => {
+      fmt = pick2.value;
       lastFormat.set(fmt);
       paintSide2();
       void paint3();
@@ -37004,10 +37392,10 @@ ${d.message}` : d.message;
       }
       const readingAt = readingOffset(page, doc.text);
       askSidebar("editor", false);
-      const held3 = [...page.childNodes];
+      const held4 = [...page.childNodes];
       page.replaceChildren();
       const restore = () => {
-        if (!page.firstChild) page.append(...held3);
+        if (!page.firstChild) page.append(...held4);
       };
       page.style.display = "none";
       editBox.hidden = false;
@@ -37414,13 +37802,13 @@ ${d.message}` : d.message;
     const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];
     if (!remembered && location.hash) drawAll(), document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
     let scrollTimer = null;
-    const held3 = holdScroll(page, () => topOf(page, remembered ?? 0) ?? 0, () => {
+    const held4 = holdScroll(page, () => topOf(page, remembered ?? 0) ?? 0, () => {
       if (scrollTimer) clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => rememberScroll(rawPath, spotOf2(page)), 300);
     }, () => partDrawn(page));
     addEventListener("pagehide", () => {
       if (scrollTimer) clearTimeout(scrollTimer);
-      rememberScroll(rawPath, held3() ? remembered : spotOf2(page));
+      rememberScroll(rawPath, held4() ? remembered : spotOf2(page));
     });
     const wrapBtn = document.getElementById("fe-fp-wrap");
     let wrapFixed = false;
@@ -39366,9 +39754,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   var fontOpts = (list5) => list5.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text2, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text2}</p>`;
   var WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
-  var thumb = (group2, value2, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group2}" value="${value2}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value2}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value2 === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}${kind === "glow" ? `<span class="fe-set-dots fe-sky" data-glow="${value2}"><i></i><i></i></span>` : ""}</span></label>`;
+  var thumb2 = (group2, value2, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group2}" value="${value2}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value2}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value2 === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}${kind === "glow" ? `<span class="fe-set-dots fe-sky" data-glow="${value2}"><i></i><i></i></span>` : ""}</span></label>`;
   var random = (group2) => `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group2}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
-  var swatches = (group2, kind, list5) => `<div class="fe-set-sws grid8">${random(group2)}${list5.map(([v, n]) => thumb(group2, v, n, kind)).join("")}</div>`;
+  var swatches = (group2, kind, list5) => `<div class="fe-set-sws grid8">${random(group2)}${list5.map(([v, n]) => thumb2(group2, v, n, kind)).join("")}</div>`;
   var part2 = (label, desc, kind, list5, attrs = "") => wide(
     `${label}${switchHtml({ id: `fe-st-${kind}-on`, title: `${label} on or off`, small: true })}`,
     desc,
@@ -39462,7 +39850,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       tabs: [
         { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card3(
           "Theme",
-          row("Mode", "", `<div class="fe-set-sws fe-set-modes">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + wide("Palette", "", swatches("bfb-palette", "p", PALETTE_NAMES))
+          row("Mode", "", `<div class="fe-set-sws fe-set-modes">${thumb2("bfb-theme", "dark", "Dark", "mode") + thumb2("bfb-theme", "light", "Light", "mode") + thumb2("bfb-theme", "system", "System", "mode")}</div>`) + wide("Palette", "", swatches("bfb-palette", "p", PALETTE_NAMES))
         ) + card3(
           "Gradient",
           part2("Shape", "", "sky", SKIES) + part2("Colours", "", "glow", GLOWS.map(([v, n]) => [v, n]), ' data-for="glow"') + part2("Movement", "Still while another window is in front", "motion", MOTIONS, ' data-for="motion"')
@@ -40584,7 +40972,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
   function wireFilterBox(input, o) {
     let moved = "";
-    const pick = () => {
+    const pick2 = () => {
       if (moved && o.at() >= 0) return;
       const names2 = o.names();
       let i3 = moved ? names2.findIndex((n, at2) => n !== null && o.key(at2) === moved) : -1;
@@ -40594,7 +40982,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const ask = () => {
       moved = "";
       o.ask(input.value);
-      void o.ready().then(pick);
+      void o.ready().then(pick2);
     };
     input.addEventListener("input", ask);
     input.addEventListener("keydown", (e) => {
@@ -40622,14 +41010,14 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         e.preventDefault();
         e.stopPropagation();
         void o.ready().then(() => {
-          pick();
+          pick2();
           const i3 = o.at();
           if (i3 >= 0 && o.names()[i3] !== null) o.open(i3);
         });
       }
     });
     return { drawn: () => {
-      if (document.activeElement === input) pick();
+      if (document.activeElement === input) pick2();
     } };
   }
 
@@ -41553,18 +41941,18 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       applyAll,
       failed: (why) => {
         el("fe-count").textContent = why;
-        pick.countOnce();
+        pick2.countOnce();
       }
       // the foot does not say this, so the bar must
     });
-    const tree = listingTree(app2, ls, { rootUrl, top: nonPar, names: names2, applyAll, paintSel: () => pick.paint(), reachChanged: () => {
+    const tree = listingTree(app2, ls, { rootUrl, top: nonPar, names: names2, applyAll, paintSel: () => pick2.paint(), reachChanged: () => {
       if (!search2.reach()) applyAll();
     } });
     const filtering = () => !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
-    const rowWin = rowWindow(el("fe-scroll"), el("fe-tbody"), () => pick.paint());
-    const tileFill = tileFiller(el("fe-tiles"), el("fe-scroll"), () => pick.filled());
-    const pick = listingSelection(app2, ls, { reach: (i3) => rowWin.reach(i3), filling: () => tileFill.busy() });
-    const { sel } = pick;
+    const rowWin = rowWindow(el("fe-scroll"), el("fe-tbody"), () => pick2.paint());
+    const tileFill = tileFiller(el("fe-tiles"), el("fe-scroll"), () => pick2.filled());
+    const pick2 = listingSelection(app2, ls, { reach: (i3) => rowWin.reach(i3), filling: () => tileFill.busy() });
+    const { sel } = pick2;
     let lastSetKey = "";
     function applyAll() {
       const parent2 = all2.filter((e) => e.isParent);
@@ -41607,7 +41995,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           tbody.innerHTML = rows2.map((r) => r.draw()).join("");
         });
       }
-      pick.drawing();
+      pick2.drawing();
       tileFill.fill(tileParts, view === "gallery");
       fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
       if (fe.dataset.view === "tree") {
@@ -41626,7 +42014,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (!app2.fileMode) el("fe-count").textContent = ls.baseStatus;
       lastEntries = entries;
       paintEmpty();
-      sel.setSel(pick.firstLead());
+      sel.setSel(pick2.firstLead());
       filterBox?.drawn();
       address.drawn();
     }
@@ -41696,7 +42084,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? "s" : ""}` : "Hidden files concealed");
       if (!app2.fileMode) {
         el("fe-count").textContent = ls.baseStatus = countText();
-        pick.paint();
+        pick2.paint();
       }
       if (rowWin.on()) applyAll();
       else paintEmpty();
@@ -41821,6 +42209,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const tip = el("fe-tip");
     let tipTimeout;
     scroll.addEventListener("mousemove", (e) => {
+      if (matchMedia("(hover:none)").matches) return;
       const target = e.target.closest("[data-tip]");
       if (!target) {
         hideTip();
@@ -42166,8 +42555,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (!sel.selectable(i3)) return;
       sel.setSel(i3);
       if (gallery) return;
-      if (!canPreview(en) || app2.settings.clickOpens === "go") {
+      const phone = matchMedia(PHONE).matches;
+      if (!canPreview(en) || app2.settings.clickOpens === "go" || phone && hasText(en) && isMapped(getExt(en))) {
         go(en.href);
+        return;
+      }
+      if (phone) {
+        openPreview(en);
         return;
       }
       if (lookTimer) clearTimeout(lookTimer);
@@ -44456,24 +44850,24 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const lenses = els("#fe-lenses .fe-lens");
     const show = (lens, paint3 = (f) => f(), quiet = false, named2 = false) => {
       const usable2 = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
-      const pick2 = usable2.includes(lens) || named2 && btns.some((b) => b.dataset.lens === lens) ? lens : usable2.includes("notes") ? "notes" : usable2[0] ?? "notes";
+      const pick3 = usable2.includes(lens) || named2 && btns.some((b) => b.dataset.lens === lens) ? lens : usable2.includes("notes") ? "notes" : usable2[0] ?? "notes";
       for (const b of btns) {
-        const on = b.dataset.lens === pick2;
+        const on = b.dataset.lens === pick3;
         b.setAttribute("aria-selected", String(on));
         b.tabIndex = on ? 0 : -1;
       }
-      for (const l of lenses) l.hidden = l.dataset.lens !== pick2;
+      for (const l of lenses) l.hidden = l.dataset.lens !== pick3;
       paint3(() => {
         for (const b of btns) {
-          const on = b.dataset.lens === pick2;
+          const on = b.dataset.lens === pick3;
           b.classList.toggle("on", on);
           b.title = on ? "" : b.dataset.hint ?? "";
           b.setAttribute("aria-label", b.dataset.hint ?? "");
         }
         fitBar();
       });
-      document.dispatchEvent(new CustomEvent("bfb-lens", { detail: pick2 }));
-      if (!quiet) document.dispatchEvent(new CustomEvent("bfb-lens-open", { detail: pick2 }));
+      document.dispatchEvent(new CustomEvent("bfb-lens", { detail: pick3 }));
+      if (!quiet) document.dispatchEvent(new CustomEvent("bfb-lens-open", { detail: pick3 }));
     };
     function fitBar() {
       rail.classList.remove("tight", "tighter");
@@ -44519,7 +44913,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const side2 = el("fe-side");
     const narrow = () => matchMedia("(max-width: 520px)").matches;
     const closeOverlay = () => side2.classList.remove("open");
-    const pick = (b) => {
+    const pick2 = (b) => {
       lensPref.set(b.dataset.lens);
       switchTo(b.dataset.lens);
     };
@@ -44527,7 +44921,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       const b = e.target.closest(".fe-rail-btn");
       if (!b) return;
       if (narrow()) side2.classList.toggle("open", !(b.classList.contains("on") && side2.classList.contains("open")));
-      pick(b);
+      pick2(b);
     });
     dismissOutside(side2, () => side2.classList.contains("open"), closeOverlay);
     app2.closeSideOverlay = () => {
@@ -44538,9 +44932,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const step2 = (dir2) => {
       const usable2 = btns.filter((b) => !b.hidden);
       const i3 = usable2.findIndex((b) => b.classList.contains("on"));
-      pick(usable2[(i3 + dir2 + usable2.length) % usable2.length]);
+      pick2(usable2[(i3 + dir2 + usable2.length) % usable2.length]);
     };
-    rovingFocus(rail, ".fe-rail-btn", { axis: "both", onMove: pick });
+    rovingFocus(rail, ".fe-rail-btn", { axis: "both", onMove: pick2 });
     let wheelAt = 0, steppedAt = 0;
     rail.addEventListener("wheel", (e) => {
       const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -45442,11 +45836,11 @@ ${body}
     const id = c.default || getSettings().aiModel || "";
     return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own3;
   }
-  var heard = [];
+  var heard2 = [];
   var onAiChange = (fn) => {
-    heard.push(fn);
+    heard2.push(fn);
   };
-  var aiChanged = () => heard.forEach((fn) => fn());
+  var aiChanged = () => heard2.forEach((fn) => fn());
   function aiChange(change) {
     return new Promise((resolve) => {
       const port = openProxyPort();
@@ -46117,7 +46511,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
   };
 
   // src/ask-latest.ts
-  var NEAR = 160;
+  var NEAR2 = 160;
   function latestButton(form2, thread, live4) {
     const row4 = document.createElement("div");
     row4.className = "fe-ask-latest";
@@ -46125,7 +46519,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     row4.innerHTML = `<span><button type="button" class="btn" data-size="sm" data-shape="pill" title="Go to the newest message">${UI_ICON.chevronDown}Latest</button></span>`;
     form2.prepend(row4);
     const paint3 = () => {
-      row4.hidden = thread.scrollHeight - thread.scrollTop - thread.clientHeight < NEAR;
+      row4.hidden = thread.scrollHeight - thread.scrollTop - thread.clientHeight < NEAR2;
     };
     thread.addEventListener("scroll", paint3, { passive: true });
     let frame3 = 0;
@@ -46560,7 +46954,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
   function reread(e) {
     for (const o of e.all) if (o !== e && o.path === e.path && !o.busy && !e.host.state(o.i)) void load(o);
   }
-  async function save(e, pick, by) {
+  async function save(e, pick2, by) {
     if (e.busy || !e.out?.ok) return;
     e.busy = true;
     repaint(e);
@@ -46569,7 +46963,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       const r = before === null ? await notes.fileCreate(...at2, text2) : await notes.fileWrite(...at2, text2, e.mtime);
       e.undo = { before, after: text2, mtime: r.mtime, at: at2 };
       reread(e);
-      const [reach, time] = pick.split(":");
+      const [reach, time] = pick2.split(":");
       if (reach !== "once") addRule(reach === "folder" ? dirOf3(e.path) : e.path, reach === "folder", time);
       e.host.keep(e.i, { s: "saved", at: Date.now(), ...by ? { rule: `Allowed: ${by.folder ? nameOf7(by.path) + "/" : "this file"}, ${untilText(by)}` } : {} });
     } catch (err) {
@@ -46919,15 +47313,15 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
   function askModel(app2, now2, box3) {
     const q2 = el("fe-ask-q"), go2 = el("fe-ask-go");
     const statusRow = el("fe-ask-status"), state2 = el("fe-ask-state"), recheck = el("fe-ask-recheck");
-    const pick = el("fe-ask-model");
-    pick.dataset.quiet = "";
-    pick.dataset.size = "sm";
+    const pick2 = el("fe-ask-model");
+    pick2.dataset.quiet = "";
+    pick2.dataset.size = "sm";
     const cloud = el("fe-ask-cloud"), cloudTo = cloud.querySelector(".fe-ask-cloud-to");
     const chipDot = box3.querySelector(".fe-ask-model .dot");
     recheck.addEventListener("click", () => void checkModel());
     let checked2 = false, answered = false, localReady = false, cold = false;
     let chosen = app2.settings.aiModel ?? "";
-    const model = () => pick.value || chosen;
+    const model = () => pick2.value || chosen;
     const isCloud = () => isRemote(model());
     let defaultName = "";
     const modelName = () => bareModel(model()) || defaultName || "default";
@@ -46974,13 +47368,13 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
       chosen = answersBy(models.config, "");
       const def = bareModel(chosen) || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
       const opts2 = pickerOpts(models, def, chosen);
-      pick.setOptions(opts2);
+      pick2.setOptions(opts2);
       defaultName = a.kind === "ready" ? def : "";
-      pick.value = opts2.some((o) => o.value === saved) ? saved : "";
+      pick2.value = opts2.some((o) => o.value === saved) ? saved : "";
       syncUsable();
     }
-    pick.addEventListener("change", () => {
-      askModelPref.set(pick.value);
+    pick2.addEventListener("change", () => {
+      askModelPref.set(pick2.value);
       syncUsable();
     });
     onAiChange(() => {
@@ -46993,7 +47387,7 @@ Write only what comes next, from exactly there. Do not repeat any of it, and do 
     };
     const modelOpts = () => {
       try {
-        return JSON.parse(pick.dataset.opts || "[]");
+        return JSON.parse(pick2.dataset.opts || "[]");
       } catch {
         return [];
       }
@@ -49156,13 +49550,13 @@ ${rows2.join("\n")}`, name: name2 };
     const sections = all2.map((p) => `<section class="ds-sec" data-sec="${p.id}"${o.alone ? ` id="${p.id}"` : ""}><${h}>${o.alone ? `<b>${no(p)}</b>` : ""}${esc(p.title)}</${h}>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}${p.where ? `<div class="ds-card">${p.body}<div class="ds-from">from <code>${esc(p.where)}</code></div></div>` : p.body}</section>`).join("");
     host3.innerHTML = o.alone ? `<div class="ds-page"><nav class="ds-nav" aria-label="Sections">${groups.map((g) => `<span class="ds-nav-g">${esc(g.name)}</span>${g.parts.map((p) => `<a href="#${p.id}" data-to="${p.id}"><b>${no(p)}</b>${esc(p.title)}</a>`).join("")}`).join("")}</nav><main>${o.head ?? ""}${sections}</main></div>` : `<nav class="ds-jump" aria-label="Parts">${all2.map((p) => `<button type="button" class="chip" data-to="${p.id}" title="Go to ${esc(p.title)}">${esc(p.title)}</button>`).join("")}</nav>${sections}`;
     upgradeControls(host3);
-    const pick = (id, v) => {
+    const pick2 = (id, v) => {
       host3.querySelector(`#${id}`).value = v;
     };
-    pick("ds-dd", "a");
-    pick("ds-seg", "a");
-    pick("ds-seg-i", "b");
-    pick("ds-sld", "3");
+    pick2("ds-dd", "a");
+    pick2("ds-seg", "a");
+    pick2("ds-seg-i", "b");
+    pick2("ds-sld", "3");
     const values = () => {
       const now2 = getComputedStyle(host3);
       host3.querySelectorAll("[data-val]").forEach((e) => {
@@ -49634,7 +50028,7 @@ ${rows2.join("\n")}`, name: name2 };
   var bare2 = (m) => m.replace(/:latest$/, "");
   var oneLine = (s) => s.replace(/\s+/g, " ").trim();
   function initAiSettings(settings, toast) {
-    const pick = el("fe-st-ai-model");
+    const pick2 = el("fe-st-ai-model");
     const warm = el("fe-st-ai-warm");
     const models = el("fe-st-ai-models"), folders = el("fe-st-ai-folders");
     let list5 = null, av = null;
@@ -49657,7 +50051,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (list5) list5.config = r.config;
       return true;
     }
-    const rowsOf = (f) => !list5 ? [] : f === "mac" ? list5.tiers.map((t) => ({ id: t.alias, name: t.alias, note: t.model, at: "" })) : f === "gemini" ? list5.gemini.map((g) => ({ id: `gemini:${g.name}`, name: g.name.replace(/^gemini-/, "Gemini "), note: "", at: g.default ? "@gemini" : "" })) : list5.gpt.map((g) => ({ id: `gpt:${g.name}`, name: g.label, note: "", at: g.default ? "@gpt" : "" }));
+    const rowsOf2 = (f) => !list5 ? [] : f === "mac" ? list5.tiers.map((t) => ({ id: t.alias, name: t.alias, note: t.model, at: "" })) : f === "gemini" ? list5.gemini.map((g) => ({ id: `gemini:${g.name}`, name: g.name.replace(/^gemini-/, "Gemini "), note: "", at: g.default ? "@gemini" : "" })) : list5.gpt.map((g) => ({ id: `gpt:${g.name}`, name: g.label, note: "", at: g.default ? "@gpt" : "" }));
     const promptBtn = (id, name2) => `<button type="button" class="btn" data-icon data-size="sm" data-prompt="${esc(id)}" data-key="p:${esc(id)}" aria-expanded="${editing2.has(id)}" title="Prompt" aria-label="Prompt for ${esc(name2)}">${UI_ICON.quote}</button>`;
     const promptLine = (id) => {
       const t = list5.config.prompts[id];
@@ -49672,7 +50066,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       const html = FAMILIES.map((f) => {
-        const rows2 = rowsOf(f.id);
+        const rows2 = rowsOf2(f.id);
         if (!rows2.length) return "";
         const barred = !!f.to && settings.localOnly === true;
         const off = barred || list5.config.off.includes(f.id), holds = familyOf(def) === f.id && !off;
@@ -49701,10 +50095,10 @@ ${rows2.join("\n")}`, name: name2 };
       if (!list5) return;
       const cfg = list5.config;
       const extra = otherLocal(list5, av?.kind === "ready" ? av.status.available_models ?? [] : []);
-      const opts2 = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
+      const opts2 = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf2(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
       opts2.push(...extra.map((m) => ({ value: m, label: bare2(m), icon: UI_ICON.bot, group: "Also installed" })));
-      pick.setOptions(opts2);
-      pick.value = current5();
+      pick2.setOptions(opts2);
+      pick2.value = current5();
     }
     const DEPTHS = [["", "All levels"], ["0", "This folder"], ["1", "1 level down"], ["2", "2 levels down"], ["3", "3 levels down"]];
     function drawFolders() {
@@ -49730,7 +50124,7 @@ ${rows2.join("\n")}`, name: name2 };
       head.className = "fe-st-ai-head";
       hint.innerHTML = grid.innerHTML = "";
       const here2 = av.kind !== "unavailable";
-      for (const c of [pick, warm]) c.closest(".fe-set").hidden = !here2;
+      for (const c of [pick2, warm]) c.closest(".fe-set").hidden = !here2;
       if (av.kind === "unavailable") {
         head.classList.add("off");
         state2.textContent = "Not set up";
@@ -49777,9 +50171,9 @@ ${rows2.join("\n")}`, name: name2 };
         refresh();
       });
     });
-    pick.addEventListener("change", () => {
+    pick2.addEventListener("change", () => {
       const at2 = list5 ? defaultTier(list5.tiers, own3()) : -1;
-      const id = at2 >= 0 && list5.tiers[at2].alias === pick.value ? "" : pick.value;
+      const id = at2 >= 0 && list5.tiers[at2].alias === pick2.value ? "" : pick2.value;
       void save2({ default: id }).then((ok) => {
         if (ok) {
           if (settings.aiModel) {
@@ -50069,9 +50463,9 @@ ${rows2.join("\n")}`, name: name2 };
       box3.innerHTML = swatchesHtml(cur, "hex") + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? "" : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
       const pop = openLayer(box3, { kind: "popover", anchor: b, offset: 6, group: "menu", focus: "first" });
       box3.addEventListener("click", (ev) => {
-        const pick = ev.target.closest("[data-c]");
-        if (!pick) return;
-        setTagColour(tag, pick.dataset.c || null);
+        const pick2 = ev.target.closest("[data-c]");
+        if (!pick2) return;
+        setTagColour(tag, pick2.dataset.c || null);
         pop.close("api");
         o.refresh();
         void draw3();
@@ -50656,7 +51050,7 @@ ${rows2.join("\n")}`, name: name2 };
   }
 
   // src/form-fields.ts
-  var MOST = 60;
+  var MOST2 = 60;
   var SETTLE_MS = 120;
   var HOLD_MS = 1500;
   var TOUCH = ["pointerdown", "keydown", "beforeinput"];
@@ -50788,7 +51182,7 @@ ${rows2.join("\n")}`, name: name2 };
     if (inForm.length > 1) kept3 = inForm;
     const asks2 = kept3.filter((f) => !f.el.matches('[type="search"],[role="searchbox"],[role="search"] *'));
     if (asks2.length) kept3 = asks2;
-    return kept3.slice(0, MOST).map((f, i3) => ({ ...f, field: { id: `f${i3}`, ...f.field, group: f.field.group !== f.field.label && f.field.group || void 0 } }));
+    return kept3.slice(0, MOST2).map((f, i3) => ({ ...f, field: { id: `f${i3}`, ...f.field, group: f.field.group !== f.field.label && f.field.group || void 0 } }));
   }
   var same4 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function fits(h, v) {
@@ -51646,7 +52040,7 @@ ${s}` : s || null;
   };
 
   // src/doc-path-links.ts
-  var MOST2 = 600;
+  var MOST3 = 600;
   var FRESH_MS2 = 5e3;
   var READ_MB = 2;
   var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"]);
@@ -51697,7 +52091,7 @@ ${s}` : s || null;
   function linkDocPaths() {
     const claude = claudeRoot();
     document.querySelectorAll(".fe-md[data-md-base]").forEach((md2) => {
-      const spans = [...md2.querySelectorAll("code")].filter((c) => !looked3.has(c) && !c.closest("pre, a")).slice(0, MOST2);
+      const spans = [...md2.querySelectorAll("code")].filter((c) => !looked3.has(c) && !c.closest("pre, a")).slice(0, MOST3);
       if (!spans.length) return;
       spans.forEach((c) => looked3.add(c));
       const from = placeOf(md2.dataset.mdBase)?.path;
@@ -52153,12 +52547,12 @@ ${s}` : s || null;
     const dirs = d ? row3({ attr: `data-doc="${esc(d.path)}"`, icon: ico(UI_ICON.contents), title: "Directions", sub: [d.onYou ? `${d.onYou} on you` : "", d.ready ? `${d.ready} ready for an agent` : ""].filter(Boolean).join(" \xB7 ") || "nothing open" }) : "";
     const here2 = late.join("") + dirs;
     const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : "") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
-    const pick = [
+    const pick2 = [
       ...i3.agentNotes.map((n) => ({ at: n.since, html: row3({ attr: `data-doc="${esc(n.path)}"`, icon: fileIcon(n.path), title: n.title, tip: shortPath(n.path, i3.home), sub: n.why, at: n.since }) })),
       ...m.recents.map((r) => ({ at: r.ts, html: row3({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base4(r.path), tip: shortPath(r.path, i3.home), sub: shortPath(r.path.replace(/\/$/, "").replace(/\/[^/]*$/, "") || "/", i3.home), at: r.ts }) })),
       ...m.chats.map((c) => ({ at: c.chat.at, html: row3({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base4(c.subject), tip: shortPath(c.subject, i3.home), at: c.chat.at }) }))
     ].sort((a, b) => b.at - a.at).map((x2) => x2.html).join("") + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : "");
-    const html = nextCard(m) + (here2 ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here2, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick ? section("pick", "Pick up", null, pick, folded) : "");
+    const html = nextCard(m) + (here2 ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here2, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick2 ? section("pick", "Pick up", null, pick2, folded) : "");
     return html || emptyHtml("empty", "Nothing here yet");
   }
 

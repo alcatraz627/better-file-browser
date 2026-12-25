@@ -5,9 +5,9 @@ import type { App } from './app';
 import type { Listing } from './listing';
 import { el } from './el';
 import { APPS, ownCommands, runOpenWith, showContentsRow } from './open-with';
-import { fullPath } from './utils';
+import { fullPath, getExt } from './utils';
 import { copyWithCheck } from './copy-done';
-import { openPreview, closePreview, closePreviewAsk, stopPreviewPick, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab } from './preview';
+import { openPreview, closePreview, closePreviewAsk, stopPreviewPick, isPreviewOpen, canPreview, hasText, previewEntry, keepPreviewedAsTab } from './preview';
 import { canFindInPreviewFiles, findInPreviewFiles, findingInPreviewFiles, keyInPreviewFind, setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
 import { textPref } from './storage';
@@ -21,6 +21,8 @@ import { placeOf } from './file-links';
 import { runTreeTool } from './tree-tools';
 import { rowTip } from './row-tip';
 import { listingMenu } from './listing-menu';
+import { PHONE } from './screen-fit';
+import { isMapped } from './file-view';
 
 export function initListingInput(app: App, listing: Listing): void {
   const { fe, toast, rawPath } = app;
@@ -101,7 +103,11 @@ export function initListingInput(app: App, listing: Listing): void {
     if (!sel.selectable(i)) return;
     sel.setSel(i);
     if (gallery) return;
-    if (!canPreview(en) || app.settings.clickOpens === 'go') { go(en.href); return; }
+    // A phone has no room for a window over the list, so a tap goes to a file bfb draws as a page. Any other kind, a
+    // picture or a PDF, would open bare in the browser there, so it keeps the window, which fills the phone.
+    const phone = matchMedia(PHONE).matches;
+    if (!canPreview(en) || app.settings.clickOpens === 'go' || (phone && hasText(en) && isMapped(getExt(en)))) { go(en.href); return; }
+    if (phone) { openPreview(en); return; }
     // The panel waits out the double-click interval, or its scrim would
     // swallow the second click that means go; dblclick below does the going.
     if (lookTimer) clearTimeout(lookTimer);

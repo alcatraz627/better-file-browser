@@ -124,6 +124,8 @@
     "src/css/decision-pages.ts",
     "src/css/dp-desk.ts",
     "src/screen-fit.ts",
+    "src/touch-zoom.ts",
+    "src/button-sheet.ts",
     "src/toast.ts",
     "src/css/listing.ts"
    ],
@@ -345,6 +347,8 @@
    "set": "web",
    "when": [
     "src/phone*.ts",
+    "src/button-sheet.ts",
+    "src/listing-input.ts",
     "src/css/phone.ts",
     "src/screen-fit.ts",
     "native/web_server.py"
@@ -674,6 +678,34 @@
    "find": "text-wrap:balance;overflow-wrap:anywhere;",
    "replace": "white-space:nowrap;max-width:none;",
    "suite": "page: decision, served"
+  },
+  {
+   "name": "a tap meant for Next never sends a decision page",
+   "file": "src/dp-desk.ts",
+   "find": "    if (Date.now() - shown < 700) return;\n",
+   "replace": "",
+   "suite": "page: decision, served"
+  },
+  {
+   "name": "flipping an option on a phone keeps the spot looked at closely",
+   "file": "src/dp-desk-stage.ts",
+   "find": "place(); zoom.apply(); caption();",
+   "replace": "place(); caption();",
+   "suite": "page: decision, served"
+  },
+  {
+   "name": "an asker's drafted note is not sent as the owner's with another answer",
+   "file": "src/dp-form.ts",
+   "find": "  s.notes[id] = now.filter(l => !seed.includes(l)).join('\\n');\n",
+   "replace": "",
+   "suite": "unit"
+  },
+  {
+   "name": "a tap on a file on a phone opens the file",
+   "file": "src/listing-input.ts",
+   "find": " || (phone && hasText(en) && isMapped(getExt(en)))",
+   "replace": "",
+   "suite": "page: phone"
   },
   {
    "name": "a decision page on a phone ends above the browser's own bar",

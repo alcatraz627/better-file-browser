@@ -18,6 +18,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const fixture = makeFixture(), notesDir = makeNotesDir();
 const tmp = mkdtempSync(join(tmpdir(), 'bfb-phone-'));
+writeFileSync(join(fixture, 'pic.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
 const seed = join(tmp, 'seed.json'), launched = join(tmp, 'launched.jsonl'), launcher = join(tmp, 'launcher.py'), scale = join(tmp, 'tailscale'), sent = join(tmp, 'sent.txt'), bin = join(tmp, 'bin'), ipc = join(tmp, 'claude-ipc');
 writeFileSync(seed, JSON.stringify({ kv: { 'bfb-launch-v1': [{ cmd: 'bash', terminal: true }, { cmd: 'code --add', terminal: false }], 'bfb-settings-v1': JSON.stringify({ editableFolders: [fixture], notesRoot: notesDir }), 'bfb-saved-v1': JSON.stringify([{ path: fixture + '/nested/', label: 'Saved on the Mac' }]) } }));
 // A claude-ipc that lists one live agent and writes down what it is asked to send.
@@ -172,6 +173,29 @@ try {
   await until(() => existsSync(doc) && readFileSync(doc, 'utf8').includes('Filed from the phone'));
   check(existsSync(doc) && readFileSync(doc, 'utf8').includes('- Filed from the phone'), 'the bug button files into the feedback doc on the Mac');
 
+  // A tap on a file goes to the file, with no window over the list and no hover card.
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="notes.txt"]) .fe-name, #fe-tbody tr[data-idx]:has(a[href$="notes.txt"]) a');
+  await until(() => page.url().endsWith('/notes.txt')); await sleep(600);
+  check(page.url().endsWith('/notes.txt') && !await page.evaluate(() => document.getElementById('fe-qlook')?.checkVisibility() || document.querySelector('#fe-tip.show')), `a tap opens the file itself: ${page.url().split('/').pop()}`);
+  await page.goBack({ waitUntil: 'load' }); await page.waitForSelector('#fe-tbody tr'); await sleep(400);
+
+  // A picture keeps bfb's own viewer, with its name and tools, and Back returns to the list.
+  await page.evaluate(() => document.querySelector('#fe-tbody a[href$="pic.png"]').closest('tr').scrollIntoView({ block: 'center' }));
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="pic.png"]) .fe-name, #fe-tbody tr[data-idx]:has(a[href$="pic.png"]) a'); await sleep(700);
+  const viewer = () => page.evaluate(() => !!document.getElementById('fe-qlook')?.checkVisibility() && !!document.querySelector('.fe-ql-imgstage'));
+  const inFolder = () => new URL(page.url()).pathname.endsWith('/'), pic = await viewer() && inFolder();
+  await page.evaluate(() => history.back()); await sleep(600);
+  check(pic && inFolder() && !await viewer(), `a tapped picture opens in bfb's viewer and Back closes it: ${JSON.stringify({ pic, at: page.url() })}`);
+
+  // Back closes what is open first, and one closed by hand leaves nothing behind for Back to stop at.
+  const here = page.url(), step = async () => { await page.evaluate(() => history.back()); await sleep(500); };
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(400);
+  await step();
+  const menuGone = !await page.evaluate(() => !!document.querySelector('[data-sheet]'));
+  await page.tap('#fe-rail-places'); await sleep(400);
+  await step();
+  check(menuGone && page.url() === here && !await page.$eval('#fe-side', s => s.classList.contains('fe-drawer-open')), 'Back closes a menu, then a tab\'s sheet, and stays on the folder');
+
   // The preview and Settings take the screen, each with its Close in reach.
   const box = sel => page.$eval(sel, b => { const r = b.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) }; });
   await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(400);
@@ -265,6 +289,8 @@ try {
   await page.waitForFunction(() => !document.getElementById('fe-cm-add')?.hidden, { timeout: 4000 }).catch(() => null);
   const addShown = await page.$eval('#fe-cm-add', b => !b.hidden).catch(() => false);
   check(addShown, 'selecting words on the phone offers Comment');
+  const clear = await page.evaluate(() => document.getElementById('fe-cm-add').getBoundingClientRect().top - getSelection().getRangeAt(0).getBoundingClientRect().bottom);
+  check(clear >= 24, `Comment stands below the words, clear of the handles and the phone's own Copy bar: ${Math.round(clear)}px`);
   await page.screenshot({ path: join(SHOTS, 'phone-select.png') });
   await page.tap('#fe-cm-add');
   await page.waitForSelector('#fe-cm .fe-cm-new textarea');

@@ -40,7 +40,8 @@ export function selectionTools(p: WordsParts) {
   (document.getElementById('fe') ?? document.body).appendChild(pickBar);
   pickBar.querySelector('button')!.addEventListener('click', () => p.cancel());
 
-  // The floating Comment button sits just above the end of a selection.
+  // The floating Comment button sits just above the end of a selection. On a phone the browser's own Copy bar is there,
+  // so it goes below, clear of the handles; and further down where the Copy bar has no room above and drops too.
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.id = 'fe-cm-add';
@@ -70,7 +71,8 @@ export function selectionTools(p: WordsParts) {
       const pane = (p.page.contains(s.range.startContainer) ? p.page : p.view!()!).getBoundingClientRect();
       if (r.bottom < pane.top || r.top > pane.bottom) { addBtn.hidden = true; return; }   // scrolled out of sight
       addBtn.hidden = false;
-      addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
+      const first = rects[0]?.top ?? r.top, touch = matchMedia('(pointer:coarse)').matches;
+      addBtn.style.top = `${touch ? r.bottom + (first < 72 ? 88 : 30) : Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
       addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
     }, 120);
   };

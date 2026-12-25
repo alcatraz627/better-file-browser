@@ -1,9 +1,10 @@
 // The pictures of one question on a phone: a strip to swipe through, one screen
 // at a time, where another option, light or dark, or another width replaces the
-// picture in its place. A tap lets the picture fill the page.
+// picture in its place, at the same spot and size. A tap lets it fill the page.
 import { UI_ICON } from './control-icons';
 import { marksHtml, marksOf } from './docview-media';
 import { nearest, shotsOf, type Shot } from './docview-stage';
+import { wireTouchZoom } from './touch-zoom';
 import { esc } from './utils';
 
 /** One picture or mock page of a question; `of` is the option it belongs to, '' for the question's own. */
@@ -13,7 +14,7 @@ const MOCK_W = 1280;   // the width a mock page is laid out at, as in docview-me
 export const deskStageHtml = (): string => `<section class="fe-desk-stage" hidden aria-label="Pictures"><div class="fe-desk-strip"></div>
     <div class="fe-desk-row fe-desk-cap"><span class="fe-desk-screens" role="group" aria-label="Screen"></span><span class="fe-desk-vars" role="group" aria-label="Look"></span></div></section>`;
 
-export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark'): { load(card: HTMLElement | null): string[]; look(of: string): void } {
+export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark', tap: () => void, past: (by: 1 | -1) => void): { load(card: HTMLElement | null): string[]; look(of: string, screen?: string | 'first' | 'last'): void; fill(width: boolean): void } {
   const el = root.querySelector<HTMLElement>('.fe-desk-stage')!, strip = el.querySelector<HTMLElement>('.fe-desk-strip')!;
   let pics: Pic[] = [], shots: Shot[] = [], of = '', at = 0, theme: Shot['theme'] = '', size = '';
   const screensOf = (o: string) => [...new Set(shots.filter(s => s.of === o).map(s => s.screen))];
@@ -36,17 +37,25 @@ export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark'): 
     for (const o of new Set(shots.map(s => s.of ?? ''))) if (o !== of && on) { const p = picture(screensOf(o).includes(on) ? on : screensOf(o)[0], o); if (p && !p.html) new Image().src = p.src; }
   };
   const place = () => { strip.scrollLeft = at * strip.clientWidth; };
-  /** Change the pictures in place; a slide that already shows the right one is left alone, zoom and all. */
+  const go = (to: number) => {
+    if (to < 0 || to >= strip.children.length) { past(to < 0 ? -1 : 1); return; }
+    if (to === at) return;
+    at = to; zoom.reset(filled); strip.scrollTo({ left: at * strip.clientWidth, behavior: 'smooth' }); caption();
+  };
+  let filled = false;
+  const zoom = wireTouchZoom(strip, { pic: () => strip.children[at]?.querySelector<HTMLElement>('.fe-desk-pic,.fe-desk-mock') ?? null, tap, ends: by => !strip.children[at + by], step: by => go(at + by) });
+  strip.addEventListener('load', () => zoom.apply(), true);
+  /** Change the pictures in place; what was looked at closely is looked at in the next one too. */
   const draw = () => {
     const want = screensOf(of).map(s => picture(s));
     while (strip.children.length > want.length) strip.lastElementChild!.remove();
     want.forEach((p, i) => {
       const was = strip.children[i] as HTMLElement | undefined;
       if (!was) strip.insertAdjacentHTML('beforeend', slide(p));
-      else if (was.dataset.src !== p.src) { const top = was.scrollTop; was.outerHTML = slide(p); (strip.children[i] as HTMLElement).scrollTop = top; }
+      else if (was.dataset.src !== p.src) was.outerHTML = slide(p);
     });
     at = Math.min(at, Math.max(0, want.length - 1));
-    place(); caption();
+    place(); zoom.apply(); caption();
   };
   let timer = 0, width = 0;
   strip.addEventListener('scroll', () => {
@@ -54,14 +63,14 @@ export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark'): 
     timer = window.setTimeout(() => {
       if (strip.clientWidth !== width) return;   // the page was resized under it, which is not a swipe
       const now = Math.round(strip.scrollLeft / Math.max(1, width));
-      if (now !== at) { at = now; caption(); }
+      if (now !== at) { at = now; zoom.reset(filled); caption(); }
     }, 60);
   }, { passive: true });
-  new ResizeObserver(() => { width = strip.clientWidth; strip.style.setProperty('--mock', String(width / MOCK_W)); place(); }).observe(strip);
+  new ResizeObserver(() => { width = strip.clientWidth; strip.style.setProperty('--mock', String(width / MOCK_W)); place(); zoom.apply(); }).observe(strip);
   el.addEventListener('click', e => {
     const t = e.target as Element, get = (k: string) => t.closest<HTMLElement>(`[data-${k}]`)?.getAttribute(`data-${k}`);
     const screen = get('screen'), tone_ = get('tone-pick'), wide = get('size-set');
-    if (screen) { at = Number(screen); strip.scrollTo({ left: at * strip.clientWidth, behavior: 'smooth' }); caption(); }
+    if (screen) go(Number(screen));
     else if (tone_) { theme = tone_ as Shot['theme']; draw(); }
     else if (wide) { size = wide; draw(); }
   });
@@ -73,17 +82,19 @@ export function wireDeskStage(root: HTMLElement, tone: () => 'light' | 'dark'): 
       pics = groups.flatMap(g => pics.filter(p => p.of === g));
       shots = groups.flatMap(g => shotsOf(pics.filter(p => p.of === g).map(p => p.name)).map(s => ({ ...s, of: g })));
       strip.replaceChildren();
-      at = 0; size = ''; of = groups[0] ?? '';
+      at = 0; size = ''; zoom.reset(false); of = groups[0] ?? '';
       el.hidden = !pics.length;
       return groups;
     },
-    look(o) {
+    look(o, named) {
       if (!pics.length) return;
-      const screen = screensOf(of)[at], has = shots.some(s => s.of === o);
+      const screen = named ?? screensOf(of)[at], has = shots.some(s => s.of === o);
       of = has ? o : of;
-      const same = screensOf(of).indexOf(screen);
-      if (same >= 0) at = same;
+      const all = screensOf(of), to = named === 'first' ? 0 : named === 'last' ? all.length - 1 : all.indexOf(screen);
+      if (to !== at && to >= 0) { at = to; zoom.reset(filled); }
       draw();
     },
+    /** Show the picture at its full width, to read, or whole. */
+    fill(width) { filled = width; zoom.reset(width, true); },
   };
 }

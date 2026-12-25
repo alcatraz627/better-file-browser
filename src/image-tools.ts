@@ -174,9 +174,22 @@ export function mountImageTools(wrap: HTMLElement, o: {
     e.preventDefault();
     zoomAround({ ...v, zoom: clampZoom(zoomNow() * pinchFactor(e.deltaY, e.deltaMode === 1)), fit: false }, e.clientX, e.clientY);
   }, { passive: false });
-  // A picture bigger than the stage can be dragged around.
+  // Two fingers zoom where they are, and carry the picture with them.
+  let pinch: { d: number; x: number; y: number } | null = null;
+  const fingers = (e: TouchEvent) => { const [a, b] = [e.touches[0], e.touches[1]]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+  stage.addEventListener('touchstart', e => { if (e.touches.length === 2) { e.preventDefault(); pinch = fingers(e); } }, { passive: false });
+  stage.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const f = fingers(e);
+    zoomAround({ ...v, zoom: clampZoom(zoomNow() * f.d / pinch.d), fit: false }, f.x, f.y);
+    stage.scrollLeft -= f.x - pinch.x; stage.scrollTop -= f.y - pinch.y;
+    pinch = f;
+  }, { passive: false });
+  stage.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+  // A picture bigger than the stage can be dragged around. A finger scrolls it by itself.
   stage.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !stage.classList.contains('can-pan')) return;
+    if (e.pointerType === 'touch' || e.button !== 0 || !stage.classList.contains('can-pan')) return;
     let x = e.clientX, y = e.clientY;
     stage.setPointerCapture(e.pointerId);
     stage.classList.add('panning');

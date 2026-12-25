@@ -9,6 +9,7 @@ export function rowTip(scroll: HTMLElement): () => void {
   const tip = el('fe-tip');
   let tipTimeout: ReturnType<typeof setTimeout>;
   scroll.addEventListener('mousemove', e => {
+    if (matchMedia('(hover:none)').matches) return;   // a tap also moves the mouse, and nothing would take the card away
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-tip]');
     if (!target) { hideTip(); return; }
     clearTimeout(tipTimeout);
