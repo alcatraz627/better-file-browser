@@ -2,7 +2,7 @@
 // with the disk, and never dropped. It is drawn in the preview panel, which
 // lends it a few functions (NotePanel).
 import { barLead, barEnd, showState, wireSplit } from './editor-bar';
-import { esc, fileHref, whenText } from './utils';
+import { copyToClipboard, esc, fileHref, whenText } from './utils';
 import { UI_ICON } from './control-icons';
 import { renderMarkdown } from './markdown';
 import { hasClash, isoNow } from './notefmt';
@@ -368,7 +368,7 @@ function showNoteClash(st: EditState, why: string, gone = false): void {
 function rescueNote(st: EditState, text: string): void {
   const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
   createFree(st.root, st.rel.replace(/\.md$/, '') + `-rescued-${stamp}`, text).then(rel => { panel.toast(`Could not save it, so your text is in ${rel}`); st.onSaved?.(rel); })
-    .catch(() => { void navigator.clipboard.writeText(text).catch(() => {}); panel.toast('Could not save the note. Your text is on the clipboard.'); });
+    .catch(async () => panel.toast(await copyToClipboard(text) ? 'Could not save the note. Your text is on the clipboard.' : 'Could not save the note'));
 }
 /// A picture that was stored after its note was closed: its link goes at the end of that note.
 async function linkAtEnd(st: EditState, link: string): Promise<void> {

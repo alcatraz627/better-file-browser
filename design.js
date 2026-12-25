@@ -4416,6 +4416,30 @@ th.sorted{color:var(--tx)}
     short: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }),
     full: new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" })
   };
+  async function copyToClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return copyOldWay(text);
+    }
+  }
+  function copyOldWay(text) {
+    const from = document.activeElement;
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    (document.querySelector("dialog:modal") ?? document.body).append(ta);
+    try {
+      ta.select();
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      ta.remove();
+      from?.focus?.({ preventScroll: true });
+    }
+  }
 
   // src/control-icons.ts
   var line = (body, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -6191,7 +6215,8 @@ th.sorted{color:var(--tx)}
       }
       const el2 = t.closest("[data-copy]");
       if (!el2) return;
-      void navigator.clipboard.writeText(el2.dataset.copy).then(() => {
+      void copyToClipboard(el2.dataset.copy).then((ok) => {
+        if (!ok) return;
         const label = el2.querySelector("small, .ds-ico-n");
         const was = label?.textContent ?? "";
         el2.dataset.copied = "";

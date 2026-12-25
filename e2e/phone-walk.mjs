@@ -39,6 +39,12 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e).slice(0, 200)));
 
+  // The owner's phone opens this over plain http at a tailnet address, where a browser gives a page no clipboard.
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined, configurable: true });
+    document.addEventListener('copy', () => { window.copied = document.activeElement?.value ?? String(getSelection()); }, true);
+  });
+
   // A folder: the listing fills the phone, nothing scrolls sideways.
   await page.goto(`${BASE}${fixture}/`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('#fe-tbody tr');
@@ -75,6 +81,11 @@ try {
   const at = await menu();
   await page.touchscreen.touchStart(195, at.top + 12); await page.touchscreen.touchMove(195, at.top + 60); await page.touchscreen.touchMove(195, at.top + 130); await page.touchscreen.touchEnd(); await sleep(400);
   check(at.bottom === 840 && !(await menu()), 'upright again it is a sheet, and a swipe down closes it');
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(500);
+  const copyRow = await page.evaluateHandle(() => [...document.querySelectorAll('#fe-ctx .fe-ctx-item, #fe-ctx [role=menuitem]')].find(r => /copy path/i.test(r.textContent)));
+  await copyRow.asElement()?.tap(); await sleep(300);
+  const copied = await page.evaluate(() => window.copied);
+  check(copied === `${fixture}/readme.md`, `Copy path copies with no clipboard given to the page: ${copied}`);
   // The inbox switch moves between its two lists.
   await page.tap('#fe-rail-decisions'); await sleep(400);
   await page.tap('#bfb-inbox-switch [data-v="comments"]'); await sleep(400);
@@ -114,6 +125,20 @@ try {
   const file = await page.evaluate(() => ({ h1: document.querySelector('#fe-page .fe-md h1')?.textContent, diagram: !!document.querySelector('#fe-page .dl-world svg'), wide: document.documentElement.scrollWidth }));
   check(file.h1 === 'Fixture' && file.diagram && file.wide <= 391, `a markdown file renders with its diagram at phone width: ${JSON.stringify(file)}`);
   await page.screenshot({ path: join(SHOTS, 'phone-file.png') });
+
+  // The file bar: nothing in it sits on top of another, with the find box empty and in use.
+  const barFits = () => page.evaluate(() => {
+    const seen = [...document.querySelectorAll('#fe-fp-bar > .btn, #fe-ff-q, #fe-ff-n, #fe-ff-prev, #fe-ff-next, .fe-fp-panes .btn')].map(el => [el.id, el.getBoundingClientRect()]).filter(([, r]) => r.width);
+    const over = seen.flatMap(([a, r], i) => seen.slice(i + 1).filter(([, s]) => r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1).map(([b]) => `${a} on ${b}`));
+    return { ids: seen.map(([id]) => id), over: over.concat(seen.filter(([, r]) => r.right > innerWidth).map(([id]) => `${id} off the edge`)) };
+  });
+  const idle = await barFits();
+  check(!idle.over.length && idle.ids.includes('fe-fp-toc') && !idle.ids.includes('fe-ff-next'), `the file bar shows the headings button beside an empty find box: ${JSON.stringify(idle)}`);
+  await page.type('#fe-ff-q', 'the');
+  const finding = await barFits();
+  await page.screenshot({ path: join(SHOTS, 'phone-file-find.png') });
+  check(!finding.over.length && finding.ids.includes('fe-ff-next'), `while finding, the arrows take their place: ${JSON.stringify(finding)}`);
+  await page.evaluate(() => { const q = document.getElementById('fe-ff-q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); });
 
   // A comment by touch: select words, tap Comment, type, post. It lands beside the doc.
   await page.evaluate(() => {

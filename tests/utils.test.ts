@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { esc, fmtSize, fmtDate, fmtType, getExt, fullPath, splitMiddle, midHtml, pageHref, spotOf, viewOf, withSpot, whenText, isIsoStamp, isMarkdownExt } from '../src/utils';
+import { copyToClipboard, esc, fmtSize, fmtDate, fmtType, getExt, fullPath, splitMiddle, midHtml, pageHref, spotOf, viewOf, withSpot, whenText, isIsoStamp, isMarkdownExt } from '../src/utils';
 import { formatFor } from '../src/formats';
 import type { Entry } from '../src/types';
 
@@ -178,5 +178,20 @@ describe('isMarkdownExt', () => {
   it('agrees with the Markdown reader on every name, so .markdown files take comments too', () => {
     for (const e of ['md', 'mdx', 'markdown', 'MD']) expect([isMarkdownExt(e), formatFor(e)?.id]).toEqual([true, 'markdown']);
     expect(isMarkdownExt('txt')).toBe(false);
+  });
+});
+
+describe('copyToClipboard', () => {
+  it('says whether the older way worked when the page is given no clipboard, and leaves nothing behind', async () => {
+    let taken = '';
+    const doc = document as unknown as { execCommand?: (c: string) => boolean };
+    doc.execCommand = () => { taken = document.querySelector('textarea')!.value; return true; };
+    expect(navigator.clipboard).toBeUndefined();
+    expect(await copyToClipboard('/a/b.md')).toBe(true);
+    expect(taken).toBe('/a/b.md');
+    doc.execCommand = () => { throw new Error('blocked'); };
+    expect(await copyToClipboard('x')).toBe(false);
+    expect(document.querySelector('textarea')).toBeNull();
+    delete doc.execCommand;
   });
 });

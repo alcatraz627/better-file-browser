@@ -163,6 +163,9 @@ const PHONE_CSS = `
   .bfb-web #fe-fp-bar .fe-bar-end{flex:1 1 0;margin:0}
   .bfb-web #fe-fp-bar #fe-ff{flex:1 1 0;min-width:0}
   .bfb-web #fe-fp-bar .fe-fp-panes{flex:none}
+  /* The bar has room for the match count and arrows or the two pane buttons, not both. */
+  .bfb-web #fe-ff:has(#fe-ff-q:placeholder-shown) :is(#fe-ff-n,#fe-ff-prev,#fe-ff-next){display:none}
+  .bfb-web #fe-ff:not(:has(#fe-ff-q:placeholder-shown)) ~ .fe-fp-panes{display:none}
   .bfb-web .fe-dv-view-box{inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;border-radius:0!important}
 }
 @keyframes bfb-sheet-in{from{transform:translateY(24px);opacity:.6}}

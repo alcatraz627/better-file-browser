@@ -11,7 +11,7 @@ import { LIGHTS_MODES, MODE_LABEL, MODE_TIP, type LightsMode } from './site-ligh
 import { siteKeys, type SiteKey } from './site-keys';
 import { allPages, type MarkedPage } from './site-marks-store';
 import { setTooltipKeys } from './tooltip';
-import { esc } from './utils';
+import { copyToClipboard, esc } from './utils';
 import type { FromPanel, PanelMark, PanelState, ToPanel } from './panel-wire';
 
 type Act = Exclude<FromPanel['k'], 'mode' | 'show' | 'delete' | 'size'> | 'home' | 'settings' | 'keys' | 'pages';
@@ -181,7 +181,7 @@ export function mountPanel(fe: HTMLElement, dress: (dark: boolean) => void, tell
   return m => {
     if (m.k === 'state') paint(m.state);
     else if (m.k === 'pressed') light(m.id);
-    else void navigator.clipboard.writeText(m.text).then(() => flash('Copied'), () => flash('Could not copy'));
+    else void copyToClipboard(m.text).then(ok => flash(ok ? 'Copied' : 'Could not copy'));
   };
   function flash(word: string): void {
     const b = q('[data-act="copy"]');

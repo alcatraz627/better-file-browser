@@ -21,6 +21,7 @@ import { notes } from './notes';
 import { readExportOpts, type ExportOpts } from './export-options';
 import { readMark } from './doc-icons';
 import { markIconUrl } from './icons';
+import { copyToClipboard } from './utils';
 
 export type Format = 'copy' | 'gdoc' | FileFormat;
 /** The formats that are a file of their own. */
@@ -423,7 +424,7 @@ export function openBlockMenu(btn: HTMLElement, toast: Toast): void {
     if (!fmt) return;
     layer.close('pick');
     if (fmt === 'md') {
-      void navigator.clipboard.writeText(tableMarkdown(target as HTMLTableElement)).then(() => toast('Copied the table as Markdown'), () => toast('Copy failed'));
+      void copyToClipboard(tableMarkdown(target as HTMLTableElement)).then(ok => toast(ok ? 'Copied the table as Markdown' : 'Copy failed'));
       return;
     }
     void saveBlock(target, fmt, `${doc}-${kind}-${n}`).then(m => toast(m), err => toast(`Could not save the picture: ${err instanceof Error ? err.message : String(err)}`, 5000));

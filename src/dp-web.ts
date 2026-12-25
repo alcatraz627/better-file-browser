@@ -17,7 +17,7 @@ import { setThemeMode, followSystem } from './theme';
 import { homeDir, textPref } from './storage';
 import { setLinkHome } from './markdown';
 import { markDocView } from './docview';
-import { esc } from './utils';
+import { copyToClipboard, esc } from './utils';
 import { KEYMAP } from './keymap';
 import { openLayer } from './layer';
 import { webBarHtml, wireWebBar } from './dp-web-bar';
@@ -191,7 +191,7 @@ async function start(): Promise<void> {
     e.preventDefault();
     const page = /\/decision-pages\/([^/]+)\/?$/.exec(to.path)?.[1];
     if (page) openSite(`/dp/${page}/`);
-    else void navigator.clipboard.writeText(to.path).then(() => toast('Copied the path. Open it in bfb.'), () => toast('Copy failed'));
+    else void copyToClipboard(to.path).then(ok => toast(ok ? 'Copied the path. Open it in bfb.' : 'Copy failed'));
   });
 }
 

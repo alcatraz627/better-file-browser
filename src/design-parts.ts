@@ -14,7 +14,7 @@ import { KEYMAP } from './keymap';
 import { emptyHtml } from './empty-state';
 import { stackHeadings } from './heading-stack';
 import { mdInline } from './markdown';
-import { esc } from './utils';
+import { copyToClipboard, esc } from './utils';
 
 export const DESIGN_CSS = `
 .ds-sec{margin-bottom:var(--sp-9);scroll-margin-top:var(--sp-7)}
@@ -230,7 +230,8 @@ export function mountDesign(host: HTMLElement, o: { alone: boolean; head?: strin
     // Click to copy: the line under the item says Copied for a moment.
     const el = t.closest<HTMLElement>('[data-copy]');
     if (!el) return;
-    void navigator.clipboard.writeText(el.dataset.copy!).then(() => {
+    void copyToClipboard(el.dataset.copy!).then(ok => {
+      if (!ok) return;
       const label = el.querySelector<HTMLElement>('small, .ds-ico-n');
       const was = label?.textContent ?? '';
       el.dataset.copied = '';

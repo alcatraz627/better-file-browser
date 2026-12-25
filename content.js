@@ -294,20 +294,29 @@
   function fullPath(rawPath, e) {
     return rawPath.replace(/\/$/, "") + "/" + e.name + (e.isDir ? "/" : "");
   }
-  function copyToClipboard(text2) {
-    return navigator.clipboard.writeText(text2).then(() => true).catch(() => {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text2;
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand("copy");
-        ta.remove();
-        return ok;
-      } catch {
-        return false;
-      }
-    });
+  async function copyToClipboard(text2) {
+    try {
+      await navigator.clipboard.writeText(text2);
+      return true;
+    } catch {
+      return copyOldWay(text2);
+    }
+  }
+  function copyOldWay(text2) {
+    const from = document.activeElement;
+    const ta = document.createElement("textarea");
+    ta.value = text2;
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    (document.querySelector("dialog:modal") ?? document.body).append(ta);
+    try {
+      ta.select();
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      ta.remove();
+      from?.focus?.({ preventScroll: true });
+    }
   }
   function splitMiddle(text2, tail = 10) {
     const chars = Array.from(text2);
@@ -14880,10 +14889,9 @@ ${fence}`;
   };
   var saidHead = (words6, acts = []) => `<p class="fe-dp-said-head"><strong role="status">${esc(words6)}</strong>${[...acts, "close"].map(actHtml).join("")}</p>`;
   var copySaid = (b, words6) => {
-    const say2 = (t) => () => {
-      b.lastChild.textContent = t;
-    };
-    void navigator.clipboard.writeText(words6).then(say2("Copied"), say2("Could not copy"));
+    void copyToClipboard(words6).then((ok) => {
+      b.lastChild.textContent = ok ? "Copied" : "Could not copy";
+    });
   };
   var saidWords = (said2) => said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : "";
   var saidList = (rows2) => rows2.length ? `<ul class="fe-dp-said-list">${rows2.map((r) => `<li><button type="button" class="row" data-go="${esc(r.id)}"><span class="fe-dp-said-item">${esc(r.item)}</span><span class="fe-dp-said-now">${r.was ? `<s>${esc(r.was)}</s> ` : ""}${r.quoted ? `<q>${esc(r.now)}</q>` : esc(r.now)}</span></button></li>`).join("")}</ul>` : "";
@@ -19350,8 +19358,7 @@ and ${diags.length - 12} more` : "");
         paint3();
         host3.typed?.(now2.text);
       } else if (name2 === "copy-all") {
-        await navigator.clipboard.writeText(tw.text());
-        host3.status("Copied all of the text");
+        host3.status(await copyToClipboard(tw.text()) ? "Copied all of the text" : "Copy failed");
       } else if (name2 === "recheck") void lookAgain();
       else if (name2 === "overwrite") {
         try {
@@ -21027,11 +21034,7 @@ and ${diags.length - 12} more` : "");
     createFree(st.root, st.rel.replace(/\.md$/, "") + `-rescued-${stamp}`, text2).then((rel) => {
       panel.toast(`Could not save it, so your text is in ${rel}`);
       st.onSaved?.(rel);
-    }).catch(() => {
-      void navigator.clipboard.writeText(text2).catch(() => {
-      });
-      panel.toast("Could not save the note. Your text is on the clipboard.");
-    });
+    }).catch(async () => panel.toast(await copyToClipboard(text2) ? "Could not save the note. Your text is on the clipboard." : "Could not save the note"));
   }
   async function linkAtEnd(st, link) {
     try {
@@ -35632,7 +35635,7 @@ ${app2.outerHTML}
       if (!fmt) return;
       layer4.close("pick");
       if (fmt === "md") {
-        void navigator.clipboard.writeText(tableMarkdown(target)).then(() => toast("Copied the table as Markdown"), () => toast("Copy failed"));
+        void copyToClipboard(tableMarkdown(target)).then((ok) => toast(ok ? "Copied the table as Markdown" : "Copy failed"));
         return;
       }
       void saveBlock(target, fmt, `${doc}-${kind}-${n}`).then((m) => toast(m), (err) => toast(`Could not save the picture: ${err instanceof Error ? err.message : String(err)}`, 5e3));
@@ -48345,7 +48348,8 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const el3 = t.closest("[data-copy]");
       if (!el3) return;
-      void navigator.clipboard.writeText(el3.dataset.copy).then(() => {
+      void copyToClipboard(el3.dataset.copy).then((ok) => {
+        if (!ok) return;
         const label = el3.querySelector("small, .ds-ico-n");
         const was = label?.textContent ?? "";
         el3.dataset.copied = "";

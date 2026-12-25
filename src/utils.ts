@@ -160,17 +160,19 @@ export function fullPath(rawPath: string, e: Pick<Entry, 'name' | 'isDir'>): str
   return rawPath.replace(/\/$/, '') + '/' + e.name + (e.isDir ? '/' : '');
 }
 
-/** Copy text to the clipboard with an execCommand fallback. Resolves to success. */
-export function copyToClipboard(text: string): Promise<boolean> {
-  return navigator.clipboard.writeText(text).then(() => true).catch(() => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch { return false; }
-  });
+/** Copy text to the clipboard. Resolves to whether it worked, and never throws.
+    A phone opens these pages over plain http, where the browser has no `navigator.clipboard` at all, so the older way stands in. */
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return copyOldWay(text); }
+}
+function copyOldWay(text: string): boolean {
+  const from = document.activeElement as HTMLElement | null;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';   // in view, so the page does not scroll to it
+  // Everything outside an open dialog is inert, and an inert box cannot be selected.
+  (document.querySelector('dialog:modal') ?? document.body).append(ta);
+  try { ta.select(); return document.execCommand('copy'); } catch { return false; } finally { ta.remove(); from?.focus?.({ preventScroll: true }); }
 }
 
 /// A long title cut in two so one line can keep both ends: the head takes the ellipsis, the tail stays whole.

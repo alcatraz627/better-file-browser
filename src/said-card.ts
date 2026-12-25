@@ -4,7 +4,7 @@
 import { clock } from './dp-capture-cards';
 import { UI_ICON } from './control-icons';
 import { listen, type Hearing, type Listening, type ListenWith } from './voice-mic';
-import { esc } from './utils';
+import { copyToClipboard, esc } from './utils';
 
 export type SaidAct = 'undo' | 'keep' | 'copy' | 'again' | 'stop' | 'close';
 const ACT: Record<SaidAct, { icon: string; label: string; tip?: string; bare?: true }> = {
@@ -25,8 +25,7 @@ export const saidHead = (words: string, acts: SaidAct[] = []): string =>
   `<p class="fe-dp-said-head"><strong role="status">${esc(words)}</strong>${[...acts, 'close' as const].map(actHtml).join('')}</p>`;
 /** Put the words on the clipboard; the button says how it went. */
 export const copySaid = (b: HTMLElement, words: string): void => {
-  const say = (t: string) => () => { b.lastChild!.textContent = t; };
-  void navigator.clipboard.writeText(words).then(say('Copied'), say('Could not copy'));
+  void copyToClipboard(words).then(ok => { b.lastChild!.textContent = ok ? 'Copied' : 'Could not copy'; });
 };
 export const saidWords = (said: string): string => said ? `<q class="fe-dp-said-words">${esc(said)}</q>` : '';
 

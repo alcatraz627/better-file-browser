@@ -9,6 +9,7 @@ import { lineDiffHtml } from './line-diff';
 import { notes, stampIfKept, type NotesError } from './notes';
 import { getSettings } from './storage';
 import type { TextWindow } from './text-window';
+import { copyToClipboard } from './utils';
 
 const AUTOSAVE_MS = 800;
 const RETRY_MS = 4000;      // a failed save tries again this often while the text differs
@@ -187,7 +188,7 @@ export function fileSaving(host: FileEditorHost, doc: { text: string; mtime: num
       if (signal.aborted) return;
       back(); doc = now; take(now.text); banner.hidden = true; diffBox.hidden = true; paint(); host.typed?.(now.text);
     }
-    else if (name === 'copy-all') { await navigator.clipboard.writeText(tw.text()); host.status('Copied all of the text'); }
+    else if (name === 'copy-all') { host.status(await copyToClipboard(tw.text()) ? 'Copied all of the text' : 'Copy failed'); }
     else if (name === 'recheck') void lookAgain();
     else if (name === 'overwrite') {
       try { const now = await notes.fileRead(host.root, host.rel); void write(now.mtime); }
