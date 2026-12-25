@@ -204,6 +204,12 @@ try {
     await wait(300);
     const back = await p.$$eval('#fe-ask-thread .fe-ask-q', l => l.map(x => x.textContent));
     check(gone && back.length > 0, `a deleted chat goes at once, and Undo brings it back on screen: ${JSON.stringify({ gone, back })}`);
+    await p.reload({ waitUntil: 'load' });
+    await p.waitForSelector('#fe-ask-hist-btn');
+    await p.click('#fe-ask-hist-btn');
+    await wait(200);
+    const kept = await p.$$eval('#fe-ask-hist .fe-ask-h-t', l => l.map(x => x.textContent));
+    check(kept.some(t => t.includes('A chat to delete')), `and it is still in the list after a reload: ${JSON.stringify(kept)}`);
     await p.close();
   });
 
