@@ -29,8 +29,8 @@ fields, the comment box. The part is one class, `tb`, on an `<input>` or
 
 | Place | Size |
 |---|---|
-| Sidebar and Comments filters, Go to, Settings fields, Search lens, key-map search | lg |
-| Toolbar filter, filter-bar fields, path editor, crumb list filter, preview question | md |
+| Go to, Settings fields, Search lens, key-map search | lg |
+| Sidebar and Comments filters, toolbar filter, filter-bar fields, path editor, crumb list filter, preview question | md |
 | A menu's add field (new tag) | sm |
 
 ## Narrow

@@ -1,7 +1,7 @@
-# Comments on markdown, for agents and other tools
+# Comments on files, for agents and other tools
 
-People comment on markdown files from better-file-browser, the way they would
-in a Google Doc. Agents read and answer those comments from a terminal with
+People comment on files from better-file-browser, the way they would in a
+Google Doc: Markdown, code and other text, web pages and pictures. Agents read and answer those comments from a terminal with
 `bfb-docs`. This page is the contract both sides rely on.
 
 ## Where comments live
@@ -80,21 +80,21 @@ then "Use these words". An ambiguous thread steps through its places instead.
 
 ## Paragraph for a project's CLAUDE.md
 
-Paste this into a project whose markdown files people comment on:
+Paste this into a project whose files people comment on:
 
-> **Comments on markdown files.** A file `X.md` may have review comments in
-> `X.md.bfb.json` beside it, written by the owner in better-file-browser or by
+> **Comments on files.** Any file `X` (Markdown, code, a web page, a picture) may have
+> review comments in `X.bfb.json` beside it, written by the owner in better-file-browser or by
 > other agents. At the start of work, run `bfb-docs comments inbox` to see
-> threads waiting on you, and `bfb-docs comments list X.md` before changing a
-> markdown file. Answer with `bfb-docs comments reply X.md <thread> "..."`.
-> Close a thread with `bfb-docs comments done X.md <thread> "what you did"`
+> threads waiting on you, and `bfb-docs comments list X` before changing a
+> file. Answer with `bfb-docs comments reply X <thread> "..."`.
+> Close a thread with `bfb-docs comments done X <thread> "what you did"`
 > only when you have done what it asked. When you move, reword or delete
 > commented text, put its threads back before you finish: `bfb-docs comments
-> reanchor X.md` shows where each one is, `attach` and `move` place them again
+> reanchor X` shows where each one is, `attach` and `move` place them again
 > (see docs/comments-for-agents.md in better-file-browser). To propose wording rather than change
 > it, use `bfb-docs comments suggest`; never accept a suggestion yourself.
 > Never edit or delete someone else's comment, never edit the `.bfb.json`
-> file by hand, and never put comment markers in the markdown.
+> file by hand, and never put comment markers in the file itself.
 
 ## Mentions
 

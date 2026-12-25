@@ -8,6 +8,7 @@ import { ago, REACH } from './dp-lens';
 import { projectName, projectTile } from './project-id';
 import { DISCLOSE, PI, icoPath } from './icons';
 import { emptyHtml } from './empty-state';
+
 import type { AskChat } from './ask-history';
 import type { RepoSummary } from './home-model';
 import type { LateFile, DpRow } from './notes';
@@ -125,22 +126,25 @@ function nextCard(m: SideModel): string {
   </section>`;
 }
 
-/** The whole list. `opened` holds project groups opened by hand, `folded` the sections shut by hand. */
-export function paintSide(m: SideModel, i: SideInput, folded: Set<string>, opened: Set<string>, pagesFailed: boolean): string {
+/** What Home shows in place of decision pages it could not read, so it never says nothing waits. */
+export const pagesFailedHtml = (why: string): string => emptyHtml('failed', 'Decision pages could not be listed',
+  { inline: true, hint: why, actions: [{ a: 'retry', label: 'Try again', title: 'List the decision pages again' }] });
+
+/** The whole list. `pagesFailed` is why the decision pages could not be read, or ''. `opened` holds project groups opened by hand, `folded` the sections shut by hand. */
+export function paintSide(m: SideModel, i: SideInput, folded: Set<string>, opened: Set<string>, pagesFailed: string): string {
   const late = m.files.map(f => row({ attr: `data-doc="${esc(f.path)}"`, icon: fileIcon(f.path), title: base(f.path), tip: shortPath(f.path, i.home), at: f.mtime * 1000,
     sub: i.project ? folderOf(f.path, f.project) : projectName(f.project) }));
   const d = m.directions;
   const dirs = d ? row({ attr: `data-doc="${esc(d.path)}"`, icon: ico(UI_ICON.contents), title: 'Directions', sub: [d.onYou ? `${d.onYou} on you` : '', d.ready ? `${d.ready} ready for an agent` : ''].filter(Boolean).join(' · ') || 'nothing open' }) : '';
   const here = late.join('') + dirs;
   const wait = m.groups.map(g => groupHtml(g, i.project, folded, opened)).join('')
-    + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : '')
     + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : '');
   const pick = [
     ...i.agentNotes.map(n => ({ at: n.since, html: row({ attr: `data-doc="${esc(n.path)}"`, icon: fileIcon(n.path), title: n.title, tip: shortPath(n.path, i.home), sub: n.why, at: n.since }) })),
     ...m.recents.map(r => ({ at: r.ts, html: row({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base(r.path), tip: shortPath(r.path, i.home), sub: shortPath(r.path.replace(/\/$/, '').replace(/\/[^/]*$/, '') || '/', i.home), at: r.ts }) })),
     ...m.chats.map(c => ({ at: c.chat.at, html: row({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base(c.subject), tip: shortPath(c.subject, i.home), at: c.chat.at }) })),
   ].sort((a, b) => b.at - a.at).map(x => x.html).join('') + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : '');
-  const html = nextCard(m)
+  const html = (pagesFailed ? pagesFailedHtml(pagesFailed) : nextCard(m))
     + (here ? section('here', i.project ? `${projectTile(i.project)}<span>${esc(projectName(i.project))}</span>` : 'Written lately', null, here, folded) : '')
     + (wait ? section('waiting', 'Waiting', m.waitingCount, wait, folded) : '')
     + (pick ? section('pick', 'Pick up', null, pick, folded) : '');

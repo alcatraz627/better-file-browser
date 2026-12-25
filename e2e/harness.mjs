@@ -450,6 +450,9 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
     edit: async (key, change, fallback = {}) => { const v = await store.json(key, fallback); const out = change(v) ?? v; await store.set(key, out); return out; },
   };
 
+  // bfb's home folder is a made-up one, so no walk shows or searches the person's own files.
+  mkdirSync(join(profile, 'home', 'Desktop'), { recursive: true });
+  await store.set('bfb-home-v1', join(profile, 'home'));
   if (!savedFolder) await store.set('bfb-saved-folder-off-v1', '1');
 
   // A download lands in the throwaway profile, never in the person's Downloads folder.

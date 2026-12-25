@@ -206,7 +206,7 @@ export function settingsDialog(): DialogSpec {
         card('File menu',
           wide('Rows', 'What a right click shows. Drag to reorder; a line starts a new section.',
             `<div id="fe-st-menu-list" class="fe-st-lenses"></div>`),
-          `<span class="sect-acts">${iconBtn('fe-st-menu-reset', UI_ICON.reset, 'Reset the file menu')}<button type="button" id="fe-st-menu-line" class="btn" data-size="lg" data-variant="outline" title="Split the longest section">${UI_ICON.add}Line</button></span>`) +
+          `<span class="sect-acts">${iconBtn('fe-st-menu-reset', UI_ICON.reset, 'Reset the file menu')}<button type="button" id="fe-st-menu-line" class="btn" data-size="sm" data-variant="outline" title="Split the longest section">${UI_ICON.add}Line</button></span>`) +
         card('Icon rules', `
           <div class="fe-rule-sugg" id="fe-st-rule-sugg"></div>
           <div class="fe-rule-try"><input type="text" id="fe-st-rule-try" class="tb" data-size="lg" placeholder="Try a file name, e.g. notes.md" spellcheck="false" title="Which rule wins; end with / for folders"><span id="fe-st-rule-try-out" aria-live="polite"></span></div>

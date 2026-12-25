@@ -186,8 +186,9 @@ try {
   const near = await page.$eval('#fe-ql-step', s => s.checkVisibility() && document.getElementById('fe-ql-at').textContent);
   await page.tap('#fe-ql-more'); await sleep(400);
   const rest = await page.$$eval('.fe-ctx-item', l => l.map(x => x.textContent.trim()));
+  await page.screenshot({ path: join(SHOTS, 'phone-picture-menu.png') });
   await page.keyboard.press('Escape'); await sleep(300);
-  check(/^\d+ of \d+$/.test(near) && ['Zoom in', 'Rename this file'].every(w => rest.includes(w)), `the viewer steps to the files around it, and its tools are named rows behind one button: ${near}, ${rest.length} rows`);
+  check(/^\d+ of \d+$/.test(near) && ['Zoom in', 'Rename', 'Raw file'].every(w => rest.includes(w)) && rest.every(w => w.split(' ').length <= 4), `the viewer steps to the files around it, and its tools are named rows behind one button: ${near}, ${rest.join(', ')}`);
   const inFolder = () => new URL(page.url()).pathname.endsWith('/'), pic = await viewer() && inFolder();
   await page.evaluate(() => history.back()); await sleep(600);
   check(pic && inFolder() && !await viewer(), `a tapped picture opens in bfb's viewer and Back closes it: ${JSON.stringify({ pic, at: page.url() })}`);
@@ -329,6 +330,18 @@ try {
   check(await page.$eval('#fe-ff-next', b => b.checkVisibility()), 'Find opens its box, with the arrows to step');
   const findGone = await backInFile() && !(await page.$eval('#fe-fp-bar', b => b.checkVisibility()));
   check(findGone, 'Back puts Find\'s box away and stays in the file');
+
+  // The comments give way to whatever the bar opens next.
+  const panel = () => page.$eval('#fe-toc-rail', t => t.checkVisibility()), covered = [];
+  for (const next of ['Find', 'Ask', 'Edit']) {
+    await fan('Comment');
+    const was = await panel();
+    await fan(next); await sleep(400);
+    await page.screenshot({ path: join(SHOTS, `phone-comments-then-${next.toLowerCase()}.png`) });
+    if (!was || await panel()) covered.push(`${next}: ${was ? 'still covered' : 'never opened'}`);
+    await page.evaluate(() => history.back()); await sleep(700);
+  }
+  check(!covered.length && page.url().endsWith('/readme.md'), `Find, Ask and Edit each put the open comments away: ${covered.join('; ') || 'clear'}`);
 
   // A comment by touch: select words, tap Comment, type, post. It lands beside the doc.
   await page.evaluate(() => {

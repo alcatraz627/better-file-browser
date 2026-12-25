@@ -18,16 +18,17 @@ import { linkStates, type LinkStates } from './directions-links';
 import { runCommand } from './commands';
 import { emptyHtml } from './empty-state';
 import { DISCLOSE, PI, icoPath } from './icons';
-import { FRESH_DAYS, paintSide, sideModel, type SideInput } from './home-side';
+import { FRESH_DAYS, pagesFailedHtml, paintSide, sideModel, type SideInput } from './home-side';
 import { absPath, resolvePath, readable, suggestPaths } from './goto';
 import { openLayer, type Layer } from './layer';
+import { errorText } from './errors';
 import { go as navigate } from './nav';
 import { reduced } from './motion';
 import type { App } from './app';
 
 type Chat = { subject: string; chat: AskChat };
 interface QuickLink { path: string; label: string; kind: 'saved' | 'note' | 'recent'; tags?: string[]; rel?: string }
-interface HomeData { chats: Chat[]; pages: DpRow[]; repos: RepoSummary[]; pagesFailed: boolean; stats: HomeStat[]; saved: QuickLink[]; notes: QuickLink[]; notesTotal: number; recent: QuickLink[]; tools: ServiceState[]; sync: SyncView | null; waiting: WaitItem[]; side: Omit<SideInput, 'later'> | null }
+interface HomeData { chats: Chat[]; pages: DpRow[]; repos: RepoSummary[]; pagesFailed: string; stats: HomeStat[]; saved: QuickLink[]; notes: QuickLink[]; notesTotal: number; recent: QuickLink[]; tools: ServiceState[]; sync: SyncView | null; waiting: WaitItem[]; side: Omit<SideInput, 'later'> | null }
 type Go = (path: string, hash?: string) => void;
 
 // The Decisions lens's hand-archived pages, so Home leaves them out too.
@@ -149,7 +150,7 @@ function paintPage(d: HomeData, allShown: boolean, folded: Set<string>): string 
   const chats = allShown ? d.chats : d.chats.slice(0, PAGE_CHATS);
   const olderLine = older.length
     ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="Pages waiting more than ${FRESH_DAYS} days, in the Decisions lens">${plural(older.length, 'older page')} in Decisions</button>` : '';
-  const decide = d.pagesFailed ? none('Decision pages could not be listed')
+  const decide = d.pagesFailed ? pagesFailedHtml(d.pagesFailed)
     : (fresh.map(r => pageRow(r, true)).join('') || `<p class="fe-home-none fe-hp-calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></p>`) + olderLine;
   // A rail card lists its latest few, counts them all, and says where the rest are.
   const links = (id: string, o: { icon: string; tone: string; title: string; sub: string }, list: QuickLink[], empty: string, total: number, lens: string, lensName: string) =>
@@ -233,7 +234,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
     const mine = ++seq;
     const root = notesRoot();
     const [pages, docs, noteList, tools, sync, docRows, late] = await Promise.all([
-      notes.dpPages().then(rows => ({ rows, failed: false }), () => ({ rows: [] as DpRow[], failed: true })),
+      notes.dpPages().then(rows => ({ rows, failed: '' }), err => ({ rows: [] as DpRow[], failed: errorText(err) || 'No answer' })),
       notes.directionsDocs().catch(() => []),
       root ? notes.list(root).catch(() => keptNotesList<NoteMeta>(root) ?? []) : Promise.resolve([] as NoteMeta[]),
       layout === 'page' ? notes.services().catch(() => [] as ServiceState[]) : Promise.resolve([] as ServiceState[]),
@@ -253,7 +254,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
     data = {
       chats, pages: open, pagesFailed: pages.failed, repos,
       stats: homeStats({
-        waiting: splitByAge(open.filter(p => p.state === 'waiting'), FRESH_DAYS).recent.length,
+        waiting: pages.failed ? null : splitByAge(open.filter(p => p.state === 'waiting'), FRESH_DAYS).recent.length,
         asks: repos.reduce((s, r) => s + r.onYou, 0), askRepos: repos.filter(r => r.onYou).length,
         chats, recents: getRecents(), saved: getSaved(), notes: noteList,
       }),
@@ -396,6 +397,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
       app?.toast('Back tomorrow', 5000, { label: 'Undo', run: () => { laterPref.set(before); render(); } });
       return;
     }
+    if (hit('[data-a="retry"]')) { void load(); return; }
     if (hit('[data-more]')) { allShown = true; render(); return; }
     const act = hit('[data-hp-act]')?.dataset.hpAct;
     if (act) {

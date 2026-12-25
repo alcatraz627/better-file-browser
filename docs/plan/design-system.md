@@ -4,6 +4,9 @@ reader: anyone styling the explorer; the owner when judging the sample sheet
 
 # Design system
 
+**History, October 2026.** The roles below still hold, but the sizes, colours and timings have moved on. The live
+values are the tokens in `src/css/frame.ts` and the palettes in `src/css/base.ts`.
+
 <!-- sessions: bfb@2026-10-20 -->
 
 Every colour, size, gap and animation in the explorer comes from the tokens

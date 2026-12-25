@@ -136,7 +136,7 @@ button.row{background:none}
   text-align:center;color:var(--tx);font-size:var(--fs-md);line-height:1.5}
 :is(#fe-ql-body,#fe-page) .empty:not([data-inline]){padding-top:16vh}
 .empty p{margin:0}
-.empty-h{color:var(--dm);font-size:var(--fs-sm)}
+.empty-h{color:var(--dm);font-size:var(--fs-sm);overflow-wrap:anywhere}
 .empty-h kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--sp-2)}
 .empty-ico{display:inline-grid;place-items:center;width:34px;height:34px;margin-bottom:var(--sp-2);border-radius:50%;background:var(--s2);color:var(--dm)}
 .empty-ico svg{width:16px;height:16px}
@@ -2316,7 +2316,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw-chip{width:40px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--b) 55%,var(--a) 55%);box-shadow:inset 0 0 0 1px var(--bd2)}
 /* Editing: the reading width applies to Raw and Rich; Split gives each side
    half the pane and its own scroll. Problems mark their row in the gutter. */
-#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:none}
+#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:1800px}
 #fe.fe-column-xl #fe-fe-col{max-width:150ch}
 #fe.fe-column-lg #fe-fe-col{max-width:130ch}
 #fe.fe-column-md #fe-fe-col{max-width:80ch}
@@ -4664,6 +4664,7 @@ th.sorted{color:var(--tx)}
     folderOpen: svg('<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>'),
     copy: svg(COPY),
     copyPath: svg(COPY + '<path d="m13 18 5-5"/>'),
+    copyName: svg(COPY + '<path d="M12 12.5h6M15 12.5V18"/>'),
     attach: svg('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>'),
     opinion: svg('<path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="10" r="2"/><path d="M8 2v2M16 2v2"/>'),
     quote: svg('<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>'),

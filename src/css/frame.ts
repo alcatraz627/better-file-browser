@@ -265,7 +265,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw-chip{width:40px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--b) 55%,var(--a) 55%);box-shadow:inset 0 0 0 1px var(--bd2)}
 /* Editing: the reading width applies to Raw and Rich; Split gives each side
    half the pane and its own scroll. Problems mark their row in the gutter. */
-#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:none}
+#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:1800px}
 #fe.fe-column-xl #fe-fe-col{max-width:150ch}
 #fe.fe-column-lg #fe-fe-col{max-width:130ch}
 #fe.fe-column-md #fe-fe-col{max-width:80ch}

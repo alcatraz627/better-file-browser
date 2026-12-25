@@ -89,7 +89,7 @@ button.row{background:none}
   text-align:center;color:var(--tx);font-size:var(--fs-md);line-height:1.5}
 :is(#fe-ql-body,#fe-page) .empty:not([data-inline]){padding-top:16vh}
 .empty p{margin:0}
-.empty-h{color:var(--dm);font-size:var(--fs-sm)}
+.empty-h{color:var(--dm);font-size:var(--fs-sm);overflow-wrap:anywhere}
 .empty-h kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--sp-2)}
 .empty-ico{display:inline-grid;place-items:center;width:34px;height:34px;margin-bottom:var(--sp-2);border-radius:50%;background:var(--s2);color:var(--dm)}
 .empty-ico svg{width:16px;height:16px}

@@ -30,8 +30,11 @@ describe('Home in the sidebar', () => {
   });
   it('puts a note an agent left under Pick up, where nothing waits on you', () => {
     const i = input({ agentNotes: [{ kind: 'agent', key: 'agent:n.md', title: 'Found a leak', why: 'from claude-1', path: '/u/Notes/n.md', since: NOW, faded: false }], recents: [{ path: '/u/Notes/n.md', ts: NOW }] });
-    const html = paintSide(sideModel(i, false, NOW), i, new Set(), new Set(), false);
+    const html = paintSide(sideModel(i, false, NOW), i, new Set(), new Set(), '');
     expect(html).toMatch(/Nothing waits on you/);
+    const failed = paintSide(sideModel(i, false, NOW), i, new Set(), new Set(), 'No answer');
+    expect(failed, 'a list that could not be read never says nothing waits').not.toMatch(/Nothing waits on you/);
+    expect(failed).toMatch(/could not be listed[\s\S]*No answer[\s\S]*data-a="retry"/);
     expect(html).not.toMatch(/data-grp="waiting"/);
     expect(html.split('/u/Notes/n.md"').length - 1, 'listed once, though it was also opened lately').toBe(1);
   });

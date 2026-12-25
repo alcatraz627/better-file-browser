@@ -31,7 +31,7 @@ export function noteMenu(o: NotesShared, acts: NoteActs, go: (path: string) => v
       `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send…</span></div>`,
       `<div class="row fe-ctx-item" data-act="pi">${UI_ICON.tab}<span>Show on the Pi screen</span></div>`,
       `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span></div>`,
+      `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copyPath}<span>Copy path</span></div>`,
       `<div class="row fe-ctx-item" data-act="cp-title">${UI_ICON.copy}<span>Copy title</span></div>`,
       `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
       `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,

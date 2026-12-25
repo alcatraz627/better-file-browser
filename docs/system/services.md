@@ -30,7 +30,7 @@ write (profile Prefs only; a tab Pref is this tab's alone). `exportAll` backs
 Settings' export. `planImport` and `importPlan` back its import.
 
 Banned: `kvGet`, `kvSet` or `localStorage`/`sessionStorage` outside kv.ts and
-storage.ts (`js-storage`, 0).
+storage.ts (`js-storage`; the count left is in `e2e/system-baseline.json` and may only fall).
 
 ## Navigation: `src/nav.ts`
 
@@ -61,7 +61,7 @@ Checker findings are not errors: a `Diagnostic`'s message is a finding in the
 checker's words, and `detailOf(err)` passes a parser's words into a finding.
 
 Banned: showing an error's raw message in a toast or a template outside
-errors.ts (`js-message-shown`, 0).
+errors.ts (`js-message-shown`; the count left is in the baseline).
 
 ## Watching files: `src/watch.ts`
 

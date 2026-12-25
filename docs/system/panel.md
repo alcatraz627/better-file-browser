@@ -13,7 +13,7 @@ Settings and Help dialogs are Panels.
 | | |
 |---|---|
 | Class | `panel` |
-| Surface | `--card`, a `--pop-bd` hairline, `--pop-r` corner (12px), `--pop-sh` shadow |
+| Surface | `--card`, a `--pop-bd` hairline, `--pop-r` corner (14px), `--pop-sh` shadow |
 | Layout | a column; it clips its content to the corner |
 | Docked | `data-dock`: no corner, no border, no shadow; the place draws the seam |
 | Opens | rises in; the Scrim fades in |

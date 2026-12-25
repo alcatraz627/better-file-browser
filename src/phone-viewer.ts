@@ -7,8 +7,13 @@ import { UI_ICON } from './control-icons';
 const FAR = 56;   // how far a finger goes sideways before it is a swipe
 const KEPT = '#fe-ql-close,#fe-ql-prev,#fe-ql-next,#fe-ql-more,#fe-ql-dock,#fe-ql-size,#fe-ql-list,#fe-ql-modes *';
 
-/** A button's own words, without the key its tooltip names. */
-const words = (b: HTMLElement) => (b.title || b.ariaLabel || '').replace(/\s*\(.*\)$/, '');
+// Short names for the rows; a button with none here goes by its tooltip, without the key that names.
+const NAMES: Record<string, string> = {
+  'fe-ql-copy': 'Copy file', 'fe-ql-rename': 'Rename', 'fe-ql-open': 'Raw file', 'fe-ql-go': 'Open here', 'fe-ql-tab': 'Keep as a tab',
+  'fe-ql-app': 'Open on the Mac', 'fe-ql-app-more': 'Open with', 'fe-ql-term': 'Terminal', 'fe-ql-ai-btn': 'Ask',
+  fit: 'Fit', actual: 'Full size', rotate: 'Turn', flip: 'Mirror', copy: 'Copy picture', open: 'Open on the Mac', 'open-more': 'Open with',
+};
+const words = (b: HTMLElement) => NAMES[b.id || b.dataset.img || ''] ?? (b.title || b.ariaLabel || '').replace(/\s*\(.*\)$/, '');
 
 export function phoneViewer(): void {
   const hdr = document.getElementById('fe-ql-hdr'), body = document.getElementById('fe-ql-body'), shut = document.getElementById('fe-ql-close');

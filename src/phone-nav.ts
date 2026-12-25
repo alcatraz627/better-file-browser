@@ -30,7 +30,7 @@ function iconButton(id: string, icon: string, title: string): HTMLButtonElement 
 // The lenses behind each of the five tabs. A tab with several has a switch on top of its sheet.
 const TABS: { tab: string; name: string; also: [string, string][] }[] = [
   { tab: 'home', name: 'Home', also: [] },
-  { tab: 'places', name: 'Files', also: [['places', 'Places'], ['saved', 'Saved'], ['history', 'Recent'], ['search', 'Search']] },
+  { tab: 'places', name: 'Files', also: [['places', 'Places'], ['saved', 'Saved'], ['history', 'History'], ['search', 'Search']] },
   { tab: 'notes', name: 'Notes', also: [] },
   { tab: 'ask', name: 'Ask', also: [] },
   { tab: 'decisions', name: 'Waiting', also: [['decisions', 'Decisions'], ['comments', 'Comments']] },
@@ -112,8 +112,14 @@ export function floatingBar(fileMode: boolean, drawer: (open: boolean) => void):
       [item('fe-deep-btn', 'Subfolders', PI.folder), item('fe-hidden-btn', 'Hidden files', UI_ICON.eye), item('fe-keep-view', 'Keep this view', UI_ICON.pin), item('fe-bm-btn', 'Save', PI.bm)], false);
     return;
   }
-  const find = () => { fe.dataset.finding = ''; byId('fe-ff-q')?.focus(); };
-  mountFan(fe, 'file', [item('fe-fp-toc', 'Contents', UI_ICON.contents), item('fe-ff', 'Find', PI.search, find), item('fe-fp-cm', 'Comment', UI_ICON.comment), item('fe-rail-ask', 'Ask', PI.ask, lens('fe-rail-ask')), item('fe-fp-edit', 'Edit', UI_ICON.edit)],
+  // The contents or comments lie over the page here, so whatever opens next puts them away first.
+  const alone = (run: () => void) => () => {
+    const card = byId('fe-toc-rail');
+    if (card?.matches('.peek') && !card.hidden) press(card.dataset.tab === 'cm' ? 'fe-fp-cm' : 'fe-fp-toc');
+    run();
+  };
+  const find = alone(() => { fe.dataset.finding = ''; byId('fe-ff-q')?.focus(); });
+  mountFan(fe, 'file', [item('fe-fp-toc', 'Contents', UI_ICON.contents), item('fe-ff', 'Find', PI.search, find), item('fe-fp-cm', 'Comment', UI_ICON.comment), item('fe-rail-ask', 'Ask', PI.ask, alone(lens('fe-rail-ask'))), item('fe-fp-edit', 'Edit', UI_ICON.edit, alone(() => press('fe-fp-edit')))],
     [item('fe-page', 'Top', PI.down, () => byId('fe-page')?.scrollTo({ top: 0, behavior: 'smooth' })), item('fe-bm-btn', 'Save', PI.bm), item('fe-fp-raw', 'Raw text', UI_ICON.fmtCode), item('fe-fp-copy', 'Copy', UI_ICON.copy)], true);
   const done = iconButton('bfb-find-done', UI_ICON.close, 'Done finding');
   done.addEventListener('click', () => {

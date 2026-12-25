@@ -176,7 +176,7 @@ export function renderCrumbs(rawPath: string, segments: string[], trailing = fal
   for (const seg of segments) { acc += seg + '/'; crumbs.push({ label: seg, href: fileHref(acc) }); }
   const homeAt = home && (acc === home + '/' || acc.startsWith(home + '/')) ? home.split('/').length - 1 : -1;
   return crumbs.map((c, i) => {
-    const last = i === crumbs.length - 1, where = esc(decodeURIComponent(c.href.slice(7)));
+    const last = i === crumbs.length - 1, where = esc(decodeURIComponent(c.href.slice(fileBase().length)));
     const end = last && !trailing;
     const label = i === homeAt ? '~' : c.label;
     const pre = i < homeAt ? ' data-pre hidden' : '';

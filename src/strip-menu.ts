@@ -33,7 +33,7 @@ export function tabMenu(host: StripHost, o: TabMenuHost) {
   function openMenu(t: Tab, anchor: HTMLElement): void {
     const saved = isSaved(t.path);
     menu.innerHTML = [
-      `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
+      `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copyPath}<span>Copy path</span></div>`,
       `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
       `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? 'Unsave' : 'Save'}</span></div>`,
       host.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : '',

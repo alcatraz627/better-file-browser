@@ -154,7 +154,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.bot, T.green, 'On this Mac', 'Local models stay local.') +
       card(UI_ICON.edit, T.green, 'File changes', 'Ask for one. You see it, then Save.') +
       card(UI_ICON.quote, T.purple, 'Prompts', 'Settings, AI. Per model or folder.') +
-      card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, 'Gemini', 'Sends the file to Google.')) +
+      card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, 'Gemini and GPT', 'Send the file to Google or OpenAI.')) +
     cards('Comments',
       card(UI_ICON.comment, T.yellow, 'Comment', 'Select words first.', keyFor('fp-comment')) +
       card(UI_ICON.at, T.teal, 'Mention', '@claude answers in the file.') +
@@ -173,7 +173,7 @@ export const helpTabs = (): DialogTab[] => [
     cards('Where things live',
       card(UI_ICON.data, T.teal, 'Settings, Saved', 'In this browser.') +
       card(UI_ICON.tab, T.pink, 'Tabs', 'In this Chrome tab only.') +
-      card(UI_ICON.lock, T.green, 'Your files', 'Never leave the Mac, unless you ask Gemini.')) },
+      card(UI_ICON.lock, T.green, 'Your files', 'Leave the Mac only when you ask Gemini or GPT.')) },
 ];
 
 /// Draw every Help page again, after a key changed.

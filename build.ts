@@ -1,4 +1,6 @@
+import { writeFileSync } from 'node:fs';
 import * as esbuild from 'esbuild';
+import { KEYBOARD_DOC, keyboardDoc } from './keyboard-doc';
 
 const browser = { bundle: true, platform: 'browser', logLevel: 'info' } as const;
 
@@ -42,6 +44,7 @@ export const BUNDLES: esbuild.BuildOptions[] = [
 ];
 
 async function main() {
+  writeFileSync(KEYBOARD_DOC, keyboardDoc());
   const watch = process.argv.includes('--watch');
   const all = await Promise.all(BUNDLES.map(b => esbuild.context(b)));
   if (watch) {

@@ -6,7 +6,7 @@ reader: anyone designing or reviewing a screen of the explorer; the owner when j
 
 <!-- sessions: bfb@2026-10-20 -->
 
-`design-system.md` says what things are made of. This page says what a good
+The tokens in `src/css/frame.ts` say what things are made of. This page says what a good
 screen of this product is, so a review can say "this breaks principle 6"
 instead of listing another complaint. Each principle has a test you can run
 on a screenshot or by clicking. Sources and the longer argument are in
@@ -25,7 +25,7 @@ design language in `~/Code/Versable/versable-builder/docs/design-language/`.
    height, radius and font size per role on a screen; more than one value is
    a finding.
 3. **Scales are short and never extended on a page.** Every size, gap,
-   radius and opacity is a named step in `design-system.md`.
+   radius and opacity is a named step in `src/css/frame.ts`.
 
 **Visual language**
 

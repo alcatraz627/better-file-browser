@@ -2554,6 +2554,7 @@ ${text2}
     folderOpen: svg('<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>'),
     copy: svg(COPY),
     copyPath: svg(COPY + '<path d="m13 18 5-5"/>'),
+    copyName: svg(COPY + '<path d="M12 12.5h6M15 12.5V18"/>'),
     attach: svg('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>'),
     opinion: svg('<path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="10" r="2"/><path d="M8 2v2M16 2v2"/>'),
     quote: svg('<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>'),
@@ -30048,7 +30049,7 @@ button.row{background:none}
   text-align:center;color:var(--tx);font-size:var(--fs-md);line-height:1.5}
 :is(#fe-ql-body,#fe-page) .empty:not([data-inline]){padding-top:16vh}
 .empty p{margin:0}
-.empty-h{color:var(--dm);font-size:var(--fs-sm)}
+.empty-h{color:var(--dm);font-size:var(--fs-sm);overflow-wrap:anywhere}
 .empty-h kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--sp-2)}
 .empty-ico{display:inline-grid;place-items:center;width:34px;height:34px;margin-bottom:var(--sp-2);border-radius:50%;background:var(--s2);color:var(--dm)}
 .empty-ico svg{width:16px;height:16px}
@@ -32220,7 +32221,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw-chip{width:40px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--b) 55%,var(--a) 55%);box-shadow:inset 0 0 0 1px var(--bd2)}
 /* Editing: the reading width applies to Raw and Rich; Split gives each side
    half the pane and its own scroll. Problems mark their row in the gutter. */
-#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:none}
+#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:1800px}
 #fe.fe-column-xl #fe-fe-col{max-width:150ch}
 #fe.fe-column-lg #fe-fe-col{max-width:130ch}
 #fe.fe-column-md #fe-fe-col{max-width:80ch}
@@ -38510,7 +38511,7 @@ ${jump} jumps here` : "");
     function openMenu3(t, anchor) {
       const saved = isSaved(t.path);
       menu2.innerHTML = [
-        `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
+        `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copyPath}<span>Copy path</span></div>`,
         `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
         `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? "Unsave" : "Save"}</span></div>`,
         host3.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : "",
@@ -39055,7 +39056,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.edit, T.teal, "Speak into a form", "On any website, say what goes in its form and press again. Each change is listed, with Undo. Nothing is submitted.", "<kbd>\u2325\u21E7S</kbd>") + card(PI.gear, T.teal, "Speak to Settings", "Or to an open note: title, tags, colour, reminder. Each change is listed, with Undo.", keyFor("st-speak")) + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
-      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file, folder or pasted picture.", keyFor("lens-ask")) + card(UI_ICON.refresh, T.purple, "Ask another way", "Edit a question, ask again, or continue a stopped answer.") + card(UI_ICON.star, T.yellow, "Star a chat", "It stays on top of the list.") + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
+      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file, folder or pasted picture.", keyFor("lens-ask")) + card(UI_ICON.refresh, T.purple, "Ask another way", "Edit a question, ask again, or continue a stopped answer.") + card(UI_ICON.star, T.yellow, "Star a chat", "It stays on top of the list.") + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini and GPT", "Send the file to Google or OpenAI.")
     ) + cards(
       "Comments",
       card(UI_ICON.comment, T.yellow, "Comment", "Select words first.", keyFor("fp-comment")) + card(UI_ICON.at, T.teal, "Mention", "@claude answers in the file.") + card(UI_ICON.check, T.green, "Suggest", "Accept or reject edits.")
@@ -39068,7 +39069,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       card(PI.folder, T.blue, "Place", "A folder.") + card(UI_ICON.file, T.green, "File", "Something in it.") + card(UI_ICON.notes, T.orange, "Note", "A file you write here.") + card(UI_ICON.list, T.purple, "View", "How a place is shown.")
     ) + cards(
       "Where things live",
-      card(UI_ICON.data, T.teal, "Settings, Saved", "In this browser.") + card(UI_ICON.tab, T.pink, "Tabs", "In this Chrome tab only.") + card(UI_ICON.lock, T.green, "Your files", "Never leave the Mac, unless you ask Gemini.")
+      card(UI_ICON.data, T.teal, "Settings, Saved", "In this browser.") + card(UI_ICON.tab, T.pink, "Tabs", "In this Chrome tab only.") + card(UI_ICON.lock, T.green, "Your files", "Leave the Mac only when you ask Gemini or GPT.")
     ) }
   ];
   function drawHelp(root2) {
@@ -40052,7 +40053,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
             "What a right click shows. Drag to reorder; a line starts a new section.",
             `<div id="fe-st-menu-list" class="fe-st-lenses"></div>`
           ),
-          `<span class="sect-acts">${iconBtn2("fe-st-menu-reset", UI_ICON.reset, "Reset the file menu")}<button type="button" id="fe-st-menu-line" class="btn" data-size="lg" data-variant="outline" title="Split the longest section">${UI_ICON.add}Line</button></span>`
+          `<span class="sect-acts">${iconBtn2("fe-st-menu-reset", UI_ICON.reset, "Reset the file menu")}<button type="button" id="fe-st-menu-line" class="btn" data-size="sm" data-variant="outline" title="Split the longest section">${UI_ICON.add}Line</button></span>`
         ) + card3(
           "Icon rules",
           `
@@ -40366,7 +40367,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     }
     const homeAt = home && (acc === home + "/" || acc.startsWith(home + "/")) ? home.split("/").length - 1 : -1;
     return crumbs.map((c, i3) => {
-      const last = i3 === crumbs.length - 1, where2 = esc(decodeURIComponent(c.href.slice(7)));
+      const last = i3 === crumbs.length - 1, where2 = esc(decodeURIComponent(c.href.slice(fileBase().length)));
       const end = last && !trailing;
       const label = i3 === homeAt ? "~" : c.label;
       const pre = i3 < homeAt ? " data-pre hidden" : "";
@@ -42382,8 +42383,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     { id: "save", label: "Save", icon: PI.bm },
     { id: "rename", label: "Rename", icon: UI_ICON.rename, cmd: "list-rename" },
     { id: "ask", label: "Ask", icon: UI_ICON.ai },
-    { id: "cp-path", label: "Copy path", icon: UI_ICON.copy, cmd: "copy-path" },
-    { id: "cp-name", label: "Copy name", icon: UI_ICON.copy, cmd: "copy-name" },
+    { id: "cp-path", label: "Copy path", icon: UI_ICON.copyPath, cmd: "copy-path" },
+    { id: "cp-name", label: "Copy name", icon: UI_ICON.copyName, cmd: "copy-name" },
     { id: "cp-phone", label: "Copy link", icon: UI_ICON.phone },
     { id: "cp-text", label: "Copy contents", icon: UI_ICON.copy },
     { id: "keep", label: "Keep as tab", icon: UI_ICON.tab, cmd: "open-bg" },
@@ -44625,7 +44626,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send\u2026</span></div>`,
         `<div class="row fe-ctx-item" data-act="pi">${UI_ICON.tab}<span>Show on the Pi screen</span></div>`,
         `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copyPath}<span>Copy path</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-title">${UI_ICON.copy}<span>Copy title</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
@@ -52561,7 +52562,7 @@ ${s}` : s || null;
     const changed = o.notes.filter((x2) => (x2.mtime < 1e12 ? x2.mtime * 1e3 : x2.mtime) >= week).length;
     const sum = (a) => a.reduce((s, v) => s + v, 0);
     return [
-      { id: "waiting", label: "waiting on you", value: n(o.waiting), sub: o.waiting ? "pages to answer" : "nothing to answer", hot: o.waiting > 0 },
+      { id: "waiting", label: "waiting on you", value: o.waiting === null ? "?" : n(o.waiting), sub: o.waiting === null ? "could not be listed" : o.waiting ? "pages to answer" : "nothing to answer", hot: !!o.waiting },
       { id: "asks", label: "asks on you", value: n(o.asks), sub: o.asks ? `in ${plural6(o.askRepos, "repo")}` : "no repo needs you", hot: o.asks > 0 },
       { id: "asked", label: "questions", value: n(sum(asked)), sub: "this week", series: asked },
       { id: "opened", label: "places opened", value: n(opened3[6]), sub: "today", series: opened3 },
@@ -52660,6 +52661,11 @@ ${s}` : s || null;
     <div class="fe-hs-next-b"><button type="button" class="btn" data-variant="solid" data-size="sm" data-page="${esc(p.path)}" title="Open the questions">${UI_ICON.opinion}Answer</button><button type="button" class="btn" data-size="sm" data-later="${esc(p.slug)}" title="Back here tomorrow">${UI_ICON.clock}Later</button></div>
   </section>`;
   }
+  var pagesFailedHtml = (why) => emptyHtml(
+    "failed",
+    "Decision pages could not be listed",
+    { inline: true, hint: why, actions: [{ a: "retry", label: "Try again", title: "List the decision pages again" }] }
+  );
   function paintSide(m, i3, folded, opened3, pagesFailed) {
     const late = m.files.map((f) => row3({
       attr: `data-doc="${esc(f.path)}"`,
@@ -52672,13 +52678,13 @@ ${s}` : s || null;
     const d = m.directions;
     const dirs = d ? row3({ attr: `data-doc="${esc(d.path)}"`, icon: ico(UI_ICON.contents), title: "Directions", sub: [d.onYou ? `${d.onYou} on you` : "", d.ready ? `${d.ready} ready for an agent` : ""].filter(Boolean).join(" \xB7 ") || "nothing open" }) : "";
     const here2 = late.join("") + dirs;
-    const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : "") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
+    const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
     const pick2 = [
       ...i3.agentNotes.map((n) => ({ at: n.since, html: row3({ attr: `data-doc="${esc(n.path)}"`, icon: fileIcon(n.path), title: n.title, tip: shortPath(n.path, i3.home), sub: n.why, at: n.since }) })),
       ...m.recents.map((r) => ({ at: r.ts, html: row3({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base4(r.path), tip: shortPath(r.path, i3.home), sub: shortPath(r.path.replace(/\/$/, "").replace(/\/[^/]*$/, "") || "/", i3.home), at: r.ts }) })),
       ...m.chats.map((c) => ({ at: c.chat.at, html: row3({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base4(c.subject), tip: shortPath(c.subject, i3.home), at: c.chat.at }) }))
     ].sort((a, b) => b.at - a.at).map((x2) => x2.html).join("") + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : "");
-    const html = nextCard(m) + (here2 ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here2, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick2 ? section("pick", "Pick up", null, pick2, folded) : "");
+    const html = (pagesFailed ? pagesFailedHtml(pagesFailed) : nextCard(m)) + (here2 ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here2, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick2 ? section("pick", "Pick up", null, pick2, folded) : "");
     return html || emptyHtml("empty", "Nothing here yet");
   }
 
@@ -52773,7 +52779,7 @@ ${s}` : s || null;
     const { recent: fresh, older } = splitByAge(d.pages.filter((p) => p.state === "waiting"), FRESH_DAYS);
     const chats = allShown ? d.chats : d.chats.slice(0, PAGE_CHATS);
     const olderLine = older.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="Pages waiting more than ${FRESH_DAYS} days, in the Decisions lens">${plural5(older.length, "older page")} in Decisions</button>` : "";
-    const decide = d.pagesFailed ? none("Decision pages could not be listed") : (fresh.map((r) => pageRow(r, true)).join("") || `<p class="fe-home-none fe-hp-calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></p>`) + olderLine;
+    const decide = d.pagesFailed ? pagesFailedHtml(d.pagesFailed) : (fresh.map((r) => pageRow(r, true)).join("") || `<p class="fe-home-none fe-hp-calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></p>`) + olderLine;
     const links2 = (id, o, list5, empty, total, lens, lensName) => card4(id, { ...o, n: total }, list5.length ? `<div class="fe-hp-links">${list5.map(linkCard).join("")}</div>${total > list5.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="${lens}" data-size="sm" title="See them all in the sidebar">${total - list5.length} more in ${lensName}</button>` : ""}` : none(empty), folded);
     const waitRow = (w) => `<div class="fe-hp-link fe-hp-wait${w.faded ? " faded" : ""}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? " (waiting more than a week)" : ""}">${w.kind === "reminder" ? UI_ICON.clock : w.kind === "comment" ? UI_ICON.opinion : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
     const others = d.waiting.filter((w) => w.kind !== "decision");
@@ -52846,7 +52852,7 @@ ${s}` : s || null;
       const mine2 = ++seq2;
       const root2 = notesRoot();
       const [pages, docs, noteList, tools, sync, docRows2, late] = await Promise.all([
-        notes.dpPages().then((rows2) => ({ rows: rows2, failed: false }), () => ({ rows: [], failed: true })),
+        notes.dpPages().then((rows2) => ({ rows: rows2, failed: "" }), (err) => ({ rows: [], failed: errorText(err) || "No answer" })),
         notes.directionsDocs().catch(() => []),
         root2 ? notes.list(root2).catch(() => keptNotesList(root2) ?? []) : Promise.resolve([]),
         layout2 === "page" ? notes.services().catch(() => []) : Promise.resolve([]),
@@ -52871,7 +52877,7 @@ ${s}` : s || null;
         pagesFailed: pages.failed,
         repos,
         stats: homeStats({
-          waiting: splitByAge(open2.filter((p) => p.state === "waiting"), FRESH_DAYS).recent.length,
+          waiting: pages.failed ? null : splitByAge(open2.filter((p) => p.state === "waiting"), FRESH_DAYS).recent.length,
           asks: repos.reduce((s, r) => s + r.onYou, 0),
           askRepos: repos.filter((r) => r.onYou).length,
           chats,
@@ -53052,6 +53058,10 @@ ${s}` : s || null;
           laterPref.set(before);
           render();
         } });
+        return;
+      }
+      if (hit('[data-a="retry"]')) {
+        void load2();
         return;
       }
       if (hit("[data-more]")) {

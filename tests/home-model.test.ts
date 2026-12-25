@@ -47,6 +47,10 @@ describe('Home', () => {
       ['opened', 'today', false], ['saved', 'no tags yet', false], ['notes', '0 changed this week', false],
     ]);
   });
+  it('gives no count of pages it could not read', () => {
+    const s = homeStats({ waiting: null, asks: 0, askRepos: 0, chats: [], recents: [], saved: [], notes: [] });
+    expect([s[0].value, s[0].hot]).toEqual(['?', false]);
+  });
   it('splits times into the last seven local days, today last', () => {
     const now = new Date('2026-10-27T15:00:00').getTime();
     const d = new Date(now); d.setHours(0, 0, 0, 0);

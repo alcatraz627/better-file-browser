@@ -318,12 +318,13 @@ function waitingCount(): void {
   badge.dataset.size = 'sm';
   badge.hidden = true;
   dec.append(badge);
-  const count = () => Promise.all([notes.dpPages().catch(() => []), notes.docsIndex().catch(() => [])]).then(([pages, docs]) => {
+  // A list that cannot be read leaves the last count standing, rather than none.
+  const count = () => Promise.all([notes.dpPages(), notes.docsIndex().catch(() => [])]).then(([pages, docs]) => {
     const n = openPages(pages, new Set(archivedPref.get())).filter(r => r.state === 'waiting').length + docs.filter(d => d.open > 0 && forMe(d)).length;
     badge.textContent = String(n);
     badge.hidden = !n;
     badge.title = `${n} waiting on you`;
-  });
+  }, () => {});
   void count();
   setInterval(() => { if (!document.hidden && narrow()) void count(); }, 60_000);
 }

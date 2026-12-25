@@ -163,6 +163,7 @@ const CSS_BLOCK = /const [A-Z_]*CSS\s*=\s*`([\s\S]*?)`/g;
 const SHEETS = ['styles.ts', 'styles-ui.ts', 'styles-shell.ts'];
 // styles.ts joins its parts from src/css/; they are read as the one sheet they make, in the order
 // its `CSS = A + B + ...` line joins them, so every count stays whole. A part it cannot find is an error.
+const READ = new Set();   // the parts of src/css/ already counted as part of a sheet
 function mainSheet() {
   const text = readFileSync(join(SRC, 'styles.ts'), 'utf8');
   const from = Object.fromEntries([...text.matchAll(/import \{ (\w+) \} from ['"]\.\/css\/([\w-]+)['"]/g)].map(m => [m[1], m[2]]));
@@ -170,6 +171,7 @@ function mainSheet() {
   const lost = order.filter(n => !from[n]);
   if (!order.length || lost.length || order.length !== Object.keys(from).length)
     throw new Error(`styles.ts: cannot read its parts in order (${lost.join(', ') || 'the CSS = A + B line and the imports disagree'})`);
+  order.forEach(n => READ.add(from[n]));
   return order.map(n => {
     const blocks = [...readFileSync(join(SRC, 'css', from[n] + '.ts'), 'utf8').matchAll(CSS_BLOCK)];
     if (!blocks.length) throw new Error(`src/css/${from[n]}.ts holds no stylesheet`);
@@ -180,14 +182,24 @@ function mainSheet() {
 const withParts = (text, name) => !name.startsWith('styles') ? text : text.replace(/\$\{(\w+_CSS)\}/g, (all, part) => {
   const file = text.match(new RegExp(`import \\{ ${part} \\} from ['"]\\./css/([\\w-]+)['"]`))?.[1];
   if (!file) throw new Error(`${name}: cannot find the part ${part}`);
+  READ.add(file);
   return [...readFileSync(join(SRC, 'css', file + '.ts'), 'utf8').matchAll(CSS_BLOCK)].map(b => b[1]).join('');
 }).replace(/^import .*$/gm, '');   // an import's braces would read as a rule
-const srcFiles = () => [...SHEETS, ...readdirSync(SRC).filter(n => n.endsWith('.ts') && !SHEETS.includes(n))].flatMap(name => {
+const pageFiles = () => [...SHEETS, ...readdirSync(SRC).filter(n => n.endsWith('.ts') && !SHEETS.includes(n))].flatMap(name => {
   const text = name === 'styles.ts' ? mainSheet() : withParts(readFileSync(join(SRC, name), 'utf8'), name);
   if (name.startsWith('styles')) return [{ name, text, css: true }];
   const blocks = [...text.matchAll(CSS_BLOCK)].map((m, i) => ({ name: `${name}#css${i}`, text: m[1], css: true }));
   return [{ name, text, css: false }, ...blocks];
 });
+// A part no main sheet joins (the phone's, a decision page's) is a sheet of its own, so a new one is counted without being named here.
+const srcFiles = () => {
+  const files = pageFiles();
+  const own = readdirSync(join(SRC, 'css')).filter(n => n.endsWith('.ts') && !READ.has(n.slice(0, -3)))
+    .map(n => ({ name: `css/${n}#css`, text: [...readFileSync(join(SRC, 'css', n), 'utf8').matchAll(CSS_BLOCK)].map(b => b[1]).join(''), css: true }));
+  const empty = own.filter(f => !f.text).map(f => f.name);
+  if (empty.length) throw new Error(`no stylesheet found in ${empty.join(', ')}`);
+  return [...files, ...own];
+};
 
 const args = process.argv.slice(2);
 if (args.includes('--self-test')) {

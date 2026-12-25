@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bfb-docs: comments on markdown files, and their icons, for people and agents in a terminal.
+"""bfb-docs: comments on Markdown, code, web pages and pictures, and document icons, for people and agents in a terminal.
 
 The same comments bfb shows beside a document in the browser. Every command
 prints plain text, or JSON with --json. Writes say who wrote them on their
@@ -340,7 +340,7 @@ def main(argv=None):
     p.add_argument('--role', help='a label shown beside the author, for sub-agents')
     top = p.add_subparsers(dest='group', required=True)
 
-    cm = top.add_parser('comments', help='comments on markdown and HTML files').add_subparsers(dest='cmd', required=True)
+    cm = top.add_parser('comments', help='comments on Markdown, code, web pages and pictures').add_subparsers(dest='cmd', required=True)
     x = cm.add_parser('list', help='threads in a file or folder'); x.add_argument('target', nargs='?', default='.')
     g = x.add_mutually_exclusive_group()
     g.add_argument('--open', dest='state', action='store_const', const='open')

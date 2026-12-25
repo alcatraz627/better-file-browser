@@ -1,6 +1,7 @@
 # Mouse and key contract
 
-One table per surface: what each gesture and key does. The code follows this
+One table per surface: what each gesture and key does. The full list of keys is
+[Keyboard](keyboard.md), which the build writes from the key map. The code follows this
 file; `npm run e2e` exercises the rows marked with a check, and the tooltip
 sweep in the same run fails if any control lacks a title. Written 2026-09-15
 after the owner found the strip's middle and double clicks unreliable.
@@ -31,7 +32,7 @@ Conventions that hold everywhere:
 | ⇧⌘-click | range from the anchor ✓ | same |
 | click, in Tree | look | open or shut it in place ✓ |
 | double-click, in Tree | go | go, its fold left as it was ✓ |
-| right-click | context menu: Preview, Copy path, Copy name, Open in terminal; in Tree, its buttons along the top ✓ | same, no Preview; the buttons act inside it ✓ |
+| right-click | the file menu (`src/file-menu.ts`; Settings, Tools chooses its rows); in Tree, its buttons along the top ✓ | same, no Preview; the buttons act inside it ✓ |
 | right-click on the empty part | | the folder's own menu, with the views along the top ✓ |
 | right-click on the open menu | Chrome's menu ✓ | same ✓ |
 | hover | tip: path, type, size, modified, the gesture line | same |
@@ -48,9 +49,9 @@ Conventions that hold everywhere:
 | ⌘C | copy the selected paths |
 | ⌘F | focus the filter box; again, Chrome's find |
 | n | new note when a Notes folder is set |
-| t, w, p | keep, close, pin the current tab |
+| m, w, p | keep, close, pin the current tab |
 | [ ] | previous, next tab ✓ |
-| 1 to 9 | jump to a tab |
+| e 1 to e 9 | jump to a tab |
 | T (shift-t) | reopen the last closed tab, at its place ✓ |
 | ? , | open Help, open Settings ✓ |
 
@@ -71,7 +72,7 @@ Conventions that hold everywhere:
 Click goes to the tab here, else brings forward the Chrome tab that shows it, else keeps a new tab and goes
 there; middle click opens a Chrome tab; arrows and Enter work.
 
-`w` on a pinned or temporary tab does nothing. `p` on a temporary tab keeps
+`w` on a pinned tab does nothing; on a temporary tab it closes the page and goes to the next tab, or Home. `p` on a temporary tab keeps
 it and pins it.
 
 ## Feedback box
@@ -127,7 +128,7 @@ A file in a small window over the page that does not block it. It comes from the
 | paste or drop an image | saved under attachments/ and linked ✓ |
 | save after another program changed the file | conflict banner: reload from disk or overwrite ✓ |
 
-## Sidebar: Saved, Notes, Recent, Favorites, System
+## Sidebar: Places, Saved, Notes, History
 
 Sidebar rows are bookmarks, not listing rows. A click opens the place as a
 strip tab: the tab that already holds it is switched to, otherwise a new one
@@ -136,7 +137,7 @@ view (a row whose path carries a `#find` query) is the exception: a click
 navigates to the folder and applies the query, without keeping a strip tab,
 since a tab keyed by a path-plus-query would be odd.
 
-| Gesture | Saved, Recent, Favorites, System row | Notes row |
+| Gesture | Places, Saved, History row | Notes row |
 |---|---|---|
 | click | switch to its strip tab, or keep a new one, and go ✓ | open in the editor ✓ |
 | double-click on the label | rename (Saved) ✓ | rename |
@@ -150,7 +151,7 @@ since a tab keyed by a path-plus-query would be odd.
 | filter box | narrows by label, path, tag; Esc clears ✓ | |
 
 Each section heading has a collapse button. Its state persists across reloads;
-Settings can still hide Recent, Finder Favorites, or System entirely.
+Settings can still hide a list entirely.
 
 ## Path bar and toolbar
 
@@ -205,17 +206,16 @@ bar, the sidebar, the strip and the status bar sit in the same place on both
 - Right-click on a link to a file or folder anywhere (sidebar, path bar, Home, a
   document) opens the row menu for it. Selected words, text boxes and web links
   keep Chrome's.
-- Middle-click means one thing everywhere: a background strip tab. It used to
-  open a Chrome tab from rows, the sidebar and crumbs, and a strip tab only
-  from links inside a file. ⌘-click is still Chrome's.
+- Middle-click means one thing everywhere: a background strip tab. ⌘-click is
+  still Chrome's.
 
 ## Changed in the second pass, 2026-09-16
 
 - The file page no longer builds its own shell. It is the explorer shell in
   file mode, so nothing moves when a file opens.
 - Sidebar rows open as strip tabs, switching to an open one first; crumbs and
-  dropdown items go; ⌥ keeps a background tab everywhere; ⌘ and middle clicks
-  stay Chrome's. An earlier version of this pass made a saved file look in
+  dropdown items go; ⌥ keeps a background tab everywhere; ⌘ clicks stay
+  Chrome's. An earlier version of this pass made a saved file look in
   the panel, which the owner rejected: bookmarks open, they do not preview.
 
 ## Changed in the first pass, 2026-09-15
@@ -224,8 +224,7 @@ bar, the sidebar, the strip and the status bar sit in the same place on both
   on a kept tab no longer switches twice; cmd-click and shift-click reach
   Chrome instead of being swallowed.
 - Listing: the double-click goes through the `dblclick` event, so the timing
-  is Chrome's; middle-click on row whitespace opens a Chrome tab like the
-  name does.
+  is Chrome's; middle-click on row whitespace does what the name does.
 - Tooltips on every control that lacked one: crumbs, column headers, the crumb
   dropdown, dialog tabs, Settings inputs, the find case box, the AI explain
   button, the conflict and error buttons, ToC links. Rows and tiles gained a

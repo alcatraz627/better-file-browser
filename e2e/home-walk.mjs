@@ -5,7 +5,7 @@
 // Each row opens its thing, and Later holds a page back until tomorrow.
 //
 //   node e2e/home-walk.mjs      (BFB_THEME=light for the light theme)
-import { mkdirSync, writeFileSync, utimesSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, utimesSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, shot, applyTheme } from './harness.mjs';
 
@@ -133,6 +133,16 @@ try {
   const c = await calm.evaluate(() => ({ tone: document.querySelector('.fe-hs-next').dataset.tone, text: document.querySelector('.fe-hs-next').textContent.trim() }));
   check(c.tone === 'calm' && c.text === 'Nothing waits on you', `with nothing waiting the card says so: ${JSON.stringify(c)}`);
   await shot(calm, 'home-calm');
+
+  // A list of pages that cannot be read says so and offers another try; it never says nothing waits.
+  renameSync(reg, reg + '-away');
+  await calm.reload({ waitUntil: 'load' });
+  const failed = await calm.waitForFunction(() => { const h = document.getElementById('fe-home'); return h.querySelector('.empty[data-state="failed"] [data-a="retry"]') && h.textContent; }, { timeout: 15000 }).then(t => t.jsonValue(), () => '');
+  check(/could not be listed/.test(failed) && !/Nothing waits/.test(failed), `a failed list of pages is said as one: ${failed.trim().slice(0, 120)}`);
+  await shot(calm, 'home-failed');
+  renameSync(reg + '-away', reg);
+  await calm.click('#fe-home [data-a="retry"]');
+  check(await calm.waitForFunction(() => /Nothing waits on you/.test(document.getElementById('fe-home').textContent), { timeout: 15000 }).then(() => true, () => false), 'Try again lists them once they can be read');
 } catch (e) {
   check(false, `walk stopped: ${String(e.message).split('\n')[0]}`);
 } finally {

@@ -61,7 +61,8 @@ when narrow (Bars, slice 5). An icon button never shrinks below its size
 - Banned: size, padding, border, background, colour, font, cursor, display
   or transition set on one of the old button classes, or on a `.btn` reached
   through its context (`#bar .btn{height:…}`). `e2e/check-system.mjs` counts
-  these as `css-button-paint`, and the baseline is zero. Two exceptions: a
+  these as `css-part-paint`, and the count in `e2e/system-baseline.json` may only
+  fall. Two exceptions: a
   tab's buttons over its label (`.fe-tab:not(.on) .fe-tab-x`) keep their
   backing, and a glyph drawn inside a button (`::before`) is content.
 - Banned: text in a `data-icon` button. Use an icon (`UI_ICON.more`, `close`).

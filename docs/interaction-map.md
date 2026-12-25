@@ -1,5 +1,8 @@
 # Keys, gestures, and how the parts work together
 
+**History, September 2026.** Several keys and gestures below have changed. Use [Keyboard](keyboard.md) for keys and
+[the mouse and key contract](mouse-key-audit.md) for gestures.
+
 A reference for the file browser: what every key and gesture does on each
 surface, how the surfaces interact, common workflows, and current limits. Keys
 are shown as `code`.

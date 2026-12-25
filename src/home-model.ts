@@ -57,7 +57,8 @@ export function lastSevenDays(times: number[], now = Date.now()): number[] {
 
 /** The six numbers on Home, each one something the owner can act on. */
 export function homeStats(o: {
-  waiting: number; asks: number; askRepos: number;
+  /** Null when the decision pages could not be read. */
+  waiting: number | null; asks: number; askRepos: number;
   chats: { chat: { turns: { at: number }[] } }[];
   recents: { ts: number }[];
   saved: { tags?: string[] }[];
@@ -73,7 +74,7 @@ export function homeStats(o: {
   const changed = o.notes.filter(x => (x.mtime < 1e12 ? x.mtime * 1000 : x.mtime) >= week).length;
   const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
   return [
-    { id: 'waiting', label: 'waiting on you', value: n(o.waiting), sub: o.waiting ? 'pages to answer' : 'nothing to answer', hot: o.waiting > 0 },
+    { id: 'waiting', label: 'waiting on you', value: o.waiting === null ? '?' : n(o.waiting), sub: o.waiting === null ? 'could not be listed' : o.waiting ? 'pages to answer' : 'nothing to answer', hot: !!o.waiting },
     { id: 'asks', label: 'asks on you', value: n(o.asks), sub: o.asks ? `in ${plural(o.askRepos, 'repo')}` : 'no repo needs you', hot: o.asks > 0 },
     { id: 'asked', label: 'questions', value: n(sum(asked)), sub: 'this week', series: asked },
     { id: 'opened', label: 'places opened', value: n(opened[6]), sub: 'today', series: opened },

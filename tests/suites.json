@@ -65,7 +65,36 @@
    "set": "core",
    "alone": true,
    "count": "(\\d+) pass",
-   "proves": "the extension loads in Chrome, and browsing, preview, tabs, Saved and notes work"
+   "proves": "the extension loads in Chrome, and browsing, preview, tabs, Saved and notes work",
+   "when": [
+    "src/main.ts",
+    "src/app.ts",
+    "src/page.ts",
+    "src/web.ts",
+    "src/types.ts",
+    "src/utils.ts",
+    "src/el.ts",
+    "src/kv.ts",
+    "src/storage.ts",
+    "src/icons.ts",
+    "src/control-icons.ts",
+    "src/errors.ts",
+    "src/parse.ts",
+    "src/connection.ts",
+    "src/notes.ts",
+    "src/watch.ts",
+    "src/chrome.ts",
+    "src/module-paths.ts",
+    "src/design-page.ts",
+    "src/design-parts.ts",
+    "src/shared-keys.ts",
+    "src/crc32.ts",
+    "src/css-path.ts",
+    "src/sky.ts",
+    "src/live-sky.ts",
+    "src/random-look.ts",
+    "src/background.js"
+   ]
   },
   {
    "name": "mac: comments",
@@ -128,7 +157,9 @@
     "src/back-steps.ts",
     "src/button-sheet.ts",
     "src/toast.ts",
-    "src/css/listing.ts"
+    "src/css/listing.ts",
+    "src/grow-box.ts",
+    "src/drag-pan.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -170,7 +201,9 @@
    "when": [
     "src/dp-*.ts",
     "src/docview*.ts",
-    "src/css/decision-pages.ts"
+    "src/css/decision-pages.ts",
+    "src/recorder.ts",
+    "src/frame-look.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -197,7 +230,10 @@
    "when": [
     "src/ask*.ts",
     "src/llm*.ts",
-    "native/llm_host.py"
+    "native/llm_host.py",
+    "src/allow-folder.ts",
+    "src/bounded-read.ts",
+    "src/llm.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -212,7 +248,11 @@
     "src/page-*.ts",
     "src/preview-comments.ts",
     "src/comment-*.ts",
-    "src/comments-*.ts"
+    "src/comments-*.ts",
+    "src/mic-frame.ts",
+    "src/frame-keys.ts",
+    "src/panel-page.ts",
+    "src/panel-wire.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -225,7 +265,12 @@
    "set": "comments",
    "when": [
     "src/comment*.ts",
-    "src/doc-comments.ts"
+    "src/doc-comments.ts",
+    "src/file-page.ts",
+    "src/selection.ts",
+    "src/picture-link.ts",
+    "src/doc-page.ts",
+    "src/morph-view.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -239,7 +284,11 @@
    "when": [
     "native/office.py",
     "native/file_peek.py",
-    "src/archive*.ts"
+    "src/archive*.ts",
+    "src/office-view.ts",
+    "src/docx.ts",
+    "src/zip.ts",
+    "src/crc32.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -253,12 +302,83 @@
    "when": [
     "src/listing*.ts",
     "src/tree*.ts",
-    "src/folder-views.ts"
+    "src/folder-views.ts",
+    "src/render.ts",
+    "src/name-*.ts",
+    "src/filter-box.ts",
+    "src/row-*.ts",
+    "src/result-cursor.ts",
+    "src/selection.ts",
+    "src/sort-filter.ts",
+    "src/col-resize.ts",
+    "src/tile-fill.ts",
+    "src/gallery.ts",
+    "src/find.ts",
+    "src/text-window.ts",
+    "src/inline-edit.ts",
+    "src/changed-card.ts",
+    "src/button-sheet.ts",
+    "src/open-with.ts",
+    "src/open-worker.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
    "timeout": 5400,
    "proves": "a folder in every view, by click, key and right click"
+  },
+  {
+   "name": "page: sidebar and search",
+   "run": "node e2e/walks.mjs 'lens*' search-lens tool-lenses areas narrow-side sections-density network-disks icon-rules",
+   "set": "files",
+   "when": [
+    "src/sidebar.ts",
+    "src/side-*.ts",
+    "src/lens-*.ts",
+    "src/search-*.ts",
+    "src/deep-search.ts",
+    "src/name-match.ts",
+    "src/slow-regex.ts",
+    "src/places.ts",
+    "src/finder-places.ts",
+    "src/network-disks.ts",
+    "src/tool-lenses.ts",
+    "src/docs-lens.ts",
+    "src/areas.ts",
+    "src/tag-*.ts",
+    "src/reorder.ts",
+    "src/doc-icons.ts",
+    "src/doc-icon-ui.ts",
+    "src/find-doc.ts",
+    "src/saved*.ts",
+    "src/render.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "each list in the sidebar shows, filters and orders its rows, and a search finds what it should"
+  },
+  {
+   "name": "page: tabs and address",
+   "run": "node e2e/walks.mjs address path-bar keep main-surface first-screen",
+   "set": "files",
+   "when": [
+    "src/strip*.ts",
+    "src/nav.ts",
+    "src/address.ts",
+    "src/goto.ts",
+    "src/recent-menu.ts",
+    "src/main-surface.ts",
+    "src/listing-address.ts",
+    "src/tabs.ts",
+    "src/app.ts",
+    "src/page.ts",
+    "src/main.ts",
+    "src/doc-tabs.ts"
+   ],
+   "alone": true,
+   "count": "(\\d+) of \\d+ walks pass",
+   "timeout": 5400,
+   "proves": "a place opens where it was asked to, its address reopens it, and a kept tab stays"
   },
   {
    "name": "page: files",
@@ -271,7 +391,43 @@
     "src/renderers.ts",
     "src/markdown.ts",
     "src/export*.ts",
-    "src/image-*.ts"
+    "src/image-*.ts",
+    "src/editor*.ts",
+    "src/image-tools.ts",
+    "src/gallery.ts",
+    "src/doc-*.ts",
+    "src/docview*.ts",
+    "src/data-table.ts",
+    "src/diff-*.ts",
+    "src/line-diff.ts",
+    "src/code-nav.ts",
+    "src/symbols.ts",
+    "src/front-keys*.ts",
+    "src/gcc-refs.ts",
+    "src/heading-stack.ts",
+    "src/long-doc.ts",
+    "src/marked.ts",
+    "src/md-ui.ts",
+    "src/mermaid-runtime.ts",
+    "src/diagram-lab.ts",
+    "src/module-paths.ts",
+    "src/peek-window.ts",
+    "src/rail-box.ts",
+    "src/panel-size.ts",
+    "src/find-in-page.ts",
+    "src/copy-done.ts",
+    "src/open-with.ts",
+    "src/plain-colour.ts",
+    "src/slow-regex.ts",
+    "src/scroll-hold.ts",
+    "src/drag-pan.ts",
+    "src/find-doc.ts",
+    "src/morph-view.ts",
+    "src/notefmt.ts",
+    "src/web-shim.ts",
+    "src/icons.ts",
+    "src/watch.ts",
+    "src/vendor/**"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -288,7 +444,16 @@
     "src/home*.ts",
     "src/waiting.ts",
     "src/directions*.ts",
-    "src/feedback*.ts"
+    "src/feedback*.ts",
+    "src/places.ts",
+    "src/finder-places.ts",
+    "src/project-id.ts",
+    "src/resumes-*.ts",
+    "src/sync-state.ts",
+    "src/notebook.ts",
+    "src/recorder.ts",
+    "src/mic.ts",
+    "src/web-shim.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -307,7 +472,25 @@
     "src/settings*.ts",
     "src/motion.ts",
     "src/layer.ts",
-    "src/tabs*.ts"
+    "src/tabs*.ts",
+    "src/theme.ts",
+    "src/sky.ts",
+    "src/live-sky.ts",
+    "src/random-look.ts",
+    "src/motion-scale.ts",
+    "src/focus-nav.ts",
+    "src/help.ts",
+    "src/controls.ts",
+    "src/dialog.ts",
+    "src/toast.ts",
+    "src/tooltip.ts",
+    "src/empty-state.ts",
+    "src/resize.ts",
+    "src/colours.ts",
+    "src/frame-look.ts",
+    "src/side-*.ts",
+    "src/grow-box.ts",
+    "src/setting-actions.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -323,7 +506,12 @@
     "src/voice*.ts",
     "src/form-fields.ts",
     "src/site-say*.ts",
-    "native/hear.py"
+    "native/hear.py",
+    "src/mic*.ts",
+    "src/recorder.ts",
+    "src/say-*.ts",
+    "src/said-card.ts",
+    "src/speak-into.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -353,7 +541,11 @@
     "src/listing-input.ts",
     "src/css/phone.ts",
     "src/screen-fit.ts",
-    "native/web_server.py"
+    "native/web_server.py",
+    "src/web.ts",
+    "src/web-shim.ts",
+    "src/touch-zoom.ts",
+    "src/row-tip.ts"
    ],
    "alone": true,
    "count": "(\\d+) of \\d+ walks pass",
@@ -381,6 +573,27 @@
  ],
  "breaks": [
   {
+   "name": "Chrome never loads a build older than its source",
+   "file": "src/toast.ts",
+   "find": "ms = 2400",
+   "replace": "ms = 2500",
+   "suite": "built"
+  },
+  {
+   "name": "Home never says nothing waits when the decision pages could not be read",
+   "file": "src/home-side.ts",
+   "find": "(pagesFailed ? pagesFailedHtml(pagesFailed) : nextCard(m))",
+   "replace": "nextCard(m)",
+   "suite": "unit"
+  },
+  {
+   "name": "the comments on a phone give way to Find, Ask and Edit",
+   "file": "src/phone-nav.ts",
+   "find": "if (card?.matches('.peek') && !card.hidden)",
+   "replace": "if (false && card)",
+   "suite": "page: phone"
+  },
+  {
    "name": "a code file takes comments",
    "file": "src/file-page.ts",
    "find": "if (isMd || page.querySelector('.fe-cl')) state.comments",
@@ -393,13 +606,6 @@
    "find": "#fe[data-typing] #bfb-fan{display:none}",
    "replace": "#fe[data-typing]:has(#fe-main :is(textarea,input):focus) #bfb-fan{display:none}",
    "suite": "page: phone"
-  },
-  {
-   "name": "Chrome never loads a build older than its source",
-   "file": "src/toast.ts",
-   "find": "ms = 2400",
-   "replace": "ms = 2500",
-   "suite": "built"
   },
   {
    "name": "a bank PIN is never filled in by voice",
